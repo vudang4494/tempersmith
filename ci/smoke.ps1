@@ -7,6 +7,8 @@ New-Item -ItemType Directory -Force $Out, "$env:APPDATA\Tempersmith" | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
@@ -22,6 +24,9 @@ $p = Start-Process $Exe -PassThru
 Start-Sleep 12
 if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
 $a = Rect; "Cua so chinh: $($a | ConvertTo-Json -Compress)"; Shot "1-main.png"
+# Ctrl+C phải rơi vào cửa sổ app, không phải console đang chạy script này.
+[void][W.U]::SetCursorPos($a.X + 300, $a.Y + 12); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1
+if ([W.U]::GetForegroundWindow() -ne [W.U]::FindWindow([NullString]::Value, "Tempersmith")) { Shot "error.png"; throw "Cua so Tempersmith khong o phia truoc" }
 [void][W.U]::SetCursorPos(120, 300)
 $item = Get-Content -Raw "test\item-poe2.txt"
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)

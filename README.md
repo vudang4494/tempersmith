@@ -8,7 +8,7 @@ Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, p
 - **"I want this modifier."** Pick Life, a resistance, +skill levels and so on, and compare every way to get it: chance per use, cost per use, average cost to hit, and what you may lose.
 - **Knows when to stop.** Compares continuing, stopping and starting over within your budget.
 - **Plans from a white base.** Base choice, when to keep or drop a Magic item, and simulated cost for any class, damage type, defence and weapon.
-- **Live prices** for your league from poe.ninja (defaults to Hardcore), all editable.
+- **Current prices** for the Hardcore trade leagues of both games, from poe.ninja, refreshed hourly and editable.
 - Interface in Vietnamese and English.
 
 ![Every way to get a modifier, compared](docs/item.png)
@@ -25,7 +25,7 @@ Run the game in *Windowed Fullscreen* so the panel can appear on top. **Ctrl+Alt
 
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
 - Never sends input to the game, never reads its memory, files or screen.
-- Everything runs on your PC. It only contacts poe.ninja and GitHub, when you press an update button.
+- Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
 Grinding Gear Games does not approve individual tools and can change its policy. You use this at your own risk.
 

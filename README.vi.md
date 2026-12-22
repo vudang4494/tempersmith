@@ -8,7 +8,7 @@ Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên
 - **"Tôi muốn dòng này."** Chọn Máu, kháng, +level skill... rồi so mọi cách lấy: tỉ lệ mỗi lần, giá mỗi lần, trung bình tốn bao nhiêu, có thể mất dòng nào.
 - **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới, theo ngân sách của bạn.
 - **Lập kế hoạch từ base trắng.** Chọn base, khi nào giữ hay bỏ món Magic, chi phí mô phỏng cho mọi class, kiểu damage, phòng thủ và vũ khí.
-- **Giá thật** theo league của bạn từ poe.ninja (mặc định Hardcore), sửa tay được.
+- **Giá hiện tại** của league Hardcore trade ở cả hai game, lấy từ poe.ninja, làm mới mỗi giờ và sửa tay được.
 - Giao diện tiếng Việt và tiếng Anh.
 
 ![So mọi cách lấy một dòng](docs/item.png)
@@ -25,7 +25,7 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
 - Không gửi phím vào game, không đọc bộ nhớ, file hay màn hình của game.
-- Mọi thứ chạy trên máy bạn. App chỉ gọi poe.ninja và GitHub khi bạn bấm nút cập nhật.
+- Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 
 Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi chính sách. Bạn tự chịu trách nhiệm khi dùng.
 

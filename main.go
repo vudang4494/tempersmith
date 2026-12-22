@@ -1,4 +1,4 @@
-// Tempersmith: vỏ ứng dụng. Phục vụ giao diện trên máy người dùng và làm cầu nối tới clipboard, cửa sổ, poe.ninja.
+// Tempersmith: vỏ ứng dụng. Phục vụ giao diện trên máy người dùng và làm cầu nối tới clipboard, cửa sổ, bảng giá.
 // Không gửi phím, không đọc bộ nhớ hay file của game.
 package main
 
@@ -16,7 +16,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,30 +128,26 @@ func (a *app) data(game string) ([]byte, error) {
 	return local, nil
 }
 
-var ninja = &http.Client{Timeout: 20 * time.Second}
+var client = &http.Client{Timeout: 20 * time.Second}
+
+// priceFile do .github/workflows/prices.yml cập nhật mỗi giờ. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng.
+var priceFile = "https://raw.githubusercontent.com/vudang4494/tempersmith/prices/prices.json"
 
 func (a *app) prices(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	game, kind, league := q.Get("game"), q.Get("type"), q.Get("league")
-	if !games(game) || kind == "" || league == "" || len(league) > 80 {
-		http.Error(w, "thiếu game, type hoặc league", http.StatusBadRequest)
-		return
-	}
-	u := "https://poe.ninja/" + game + "/api/economy/exchange/current/overview?" + url.Values{"league": {league}, "type": {kind}}.Encode()
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, u, nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, priceFile, nil)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/vudang4494/tempersmith)")
-	res, err := ninja.Do(req)
+	res, err := client.Do(req)
 	if err != nil {
-		http.Error(w, "không nối được poe.ninja: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, "không tải được bảng giá: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		http.Error(w, "poe.ninja trả mã "+res.Status, http.StatusBadGateway)
+		http.Error(w, "GitHub trả mã "+res.Status, http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -239,7 +234,7 @@ func (a *app) routes() http.Handler {
 			fail(w, err)
 		}
 	})
-	m.HandleFunc("GET /api/ninja", a.prices)
+	m.HandleFunc("GET /api/prices", a.prices)
 	m.HandleFunc("GET /api/events", a.events)
 	m.HandleFunc("POST /api/watch", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 8))

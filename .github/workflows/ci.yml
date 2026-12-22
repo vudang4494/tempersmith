@@ -16,13 +16,15 @@ jobs:
       - run: node --test --test-reporter=spec test/core.test.mjs
   windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     needs: engine
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
       - run: go vet ./...
-      - run: go test -v ./...
+      - run: go test -v -timeout 90s ./...
+        timeout-minutes: 5
       - name: Build
         shell: bash
         run: |
@@ -32,6 +34,7 @@ jobs:
       - name: Run the real program and take screenshots
         shell: pwsh
         run: ./ci/smoke.ps1
+        timeout-minutes: 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:

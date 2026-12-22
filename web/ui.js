@@ -3,7 +3,7 @@ import { Ctx, Game, pickBases } from './core.js';
 import { isPenalty, keyName, keysOf, template, viLine } from './keys.js';
 import { parseItem, toState } from './parse.js';
 import { GOOD, keepList, linePlan, restartValue, simulate } from './planner.js';
-import { fromNinja, isGuess, ninjaUrl, table, TYPES } from './prices.js';
+import { isGuess, PRICE_FILE, table } from './prices.js';
 import { CLASSES, DEFENCES, OFFHANDS, SLOTS, STYLES, WEAPONS, needsOffhand, newCharacter, slotClass, weaponsFor } from './profiles.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
@@ -13,7 +13,7 @@ const T = (vi, en) => S.lang === 'vi' ? vi : en, L = a => S.lang === 'vi' ? a[0]
 const h = (tag, props, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); } e.append(...kids.flat(9).filter(k => k != null && k !== false).map(k => k.nodeType ? k : String(k))); return e; };
 
 // ---------- Trạng thái lưu lại ----------
-const DEFAULT = { lang: 'vi', tab: 'item', chars: [], cur: null, slot: 'body', prices: {}, custom: { poe1: {}, poe2: {} }, league: {}, watch: null, ilvl: {}, base: {} };
+const DEFAULT = { lang: 'vi', tab: 'item', chars: [], cur: null, slot: 'body', prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {} };
 let S = structuredClone(DEFAULT), G = {}, snap = null, item = null, wantFam = null, busy = '', message = '';
 async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
 async function load() {
@@ -23,7 +23,7 @@ async function load() {
 let saveTimer; function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { const j = JSON.stringify(S); if (HOST) api('state', { method: 'POST', body: j }).catch(e => { message = e.message; }); else try { localStorage.setItem('tempersmith', j); } catch { /* trình duyệt chặn lưu */ } }, 300); }
 
 const char = () => S.chars.find(c => c.id === S.cur) || S.chars[0];
-const priceSnap = g => S.prices[g] || snap[g], prices = g => table(priceSnap(g), G[g].data, S.custom[g]);
+const priceSnap = g => S.prices[g]?.date > snap[g].date ? S.prices[g] : snap[g], prices = g => table(priceSnap(g), G[g].data, S.custom[g]);
 const fmt = (x, g) => { if (!Number.isFinite(x)) return '?'; const d = priceSnap(g).divine, u = g === 'poe2' ? 'Exalted' : 'Chaos'; return x >= d ? `${+(x / d).toFixed(x / d < 10 ? 1 : 0)} Divine` : `${x < 0.01 ? '< 0.01' : +x.toFixed(x < 10 ? 2 : 0)} ${u}`; };
 const pct = p => p >= 0.995 ? '100%' : p < 0.001 ? '< 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
 const STOPS = [[75, 127, 168], [138, 95, 160], [181, 104, 60], [224, 166, 58], [243, 224, 160]];
@@ -173,17 +173,17 @@ function refresh() { if (item?.text) analyse(item.text); }
 // ---------- Giá và dữ liệu ----------
 let filter = '';
 function dataView() {
-  const g = char().game, sn = priceSnap(g), P = prices(g), league = S.league[g] || sn.league, names = Object.keys(P).filter(n => n.toLowerCase().includes(filter.toLowerCase())).sort();
-  return [h('h1', { style: 'font-size:1.35rem;margin-bottom:.8rem' }, T(`Giá ${g === 'poe2' ? 'PoE2' : 'PoE1'}`, `${g === 'poe2' ? 'PoE2' : 'PoE1'} prices`)), h('div', { className: 'row' }, h('label', { className: 'row' }, 'League', h('input', { value: league, size: 30, onchange: e => { S.league[g] = e.target.value.trim(); save(); } })), h('button', { className: 'main', disabled: !!busy, onclick: () => work(T('Đang lấy giá', 'Fetching prices'), () => updatePrices(g)) }, T('Cập nhật giá', 'Update prices')), h('span', { className: 'dim' }, T(`Giá ngày ${sn.date}, 1 Divine = ${sn.divine} ${g === 'poe2' ? 'Exalted' : 'Chaos'}, nguồn poe.ninja`, `Prices from ${sn.date}, 1 Divine = ${sn.divine} ${g === 'poe2' ? 'Exalted' : 'Chaos'}, source poe.ninja`))),
+  const g = char().game, sn = priceSnap(g), P = prices(g), names = Object.keys(P).filter(n => n.toLowerCase().includes(filter.toLowerCase())).sort();
+  return [h('h1', { style: 'font-size:1.35rem;margin-bottom:.8rem' }, T(`Giá ${g === 'poe2' ? 'PoE2' : 'PoE1'}`, `${g === 'poe2' ? 'PoE2' : 'PoE1'} prices`)), h('div', { className: 'row' }, h('b', null, sn.league), h('button', { className: 'main', disabled: !!busy, onclick: () => work(T('Đang lấy giá', 'Fetching prices'), updatePrices) }, T('Cập nhật giá', 'Update prices')), h('span', { className: 'dim' }, T(`Giá ngày ${sn.date}, 1 Divine = ${sn.divine} ${g === 'poe2' ? 'Exalted' : 'Chaos'}, nguồn poe.ninja`, `Prices from ${sn.date}, 1 Divine = ${sn.divine} ${g === 'poe2' ? 'Exalted' : 'Chaos'}, source poe.ninja`))),
     h('section', null, h('div', { className: 'row' }, h('h2', null, T('Sửa giá', 'Edit prices')), h('input', { placeholder: T('Tìm orb, essence, omen', 'Find an orb, essence, omen'), value: filter, oninput: e => { filter = e.target.value; const p = e.target.selectionStart; render(); const i = document.querySelector('#view input[placeholder]'); i.focus(); i.setSelectionRange(p, p); } })), h('div', { className: 'scroll' }, h('table', null, h('tbody', null, names.slice(0, 40).map(n => h('tr', null, h('td', null, n === 'Base' ? T('Một base trắng', 'One white base') : n === 'Bench' ? T('Một lần craft ở bench', 'One bench craft') : n, isGuess(sn, n) && S.custom[g][n] == null ? h('span', { className: 'dim' }, T(' (ước tính, nên sửa theo giá thật)', ' (estimate, please correct)')) : '', S.custom[g][n] != null ? h('span', { className: 'dim' }, T(' (bạn đã sửa)', ' (edited)')) : ''), h('td', { className: 'r' }, h('input', { type: 'number', step: 'any', min: 0, value: P[n], 'aria-label': n, onchange: e => { if (e.target.value === '') delete S.custom[g][n]; else S.custom[g][n] = Math.max(0, +e.target.value); save(); refresh(); render(); } }))))))), names.length > 40 && h('p', { className: 'dim' }, T(`Còn ${names.length - 40} mục, gõ tên để tìm.`, `${names.length - 40} more, type to search.`))),
     h('section', null, h('h2', null, T('Dữ liệu mod', 'Modifier data')), Object.keys(GAMES).map(k => h('p', null, `${k === 'poe2' ? 'PoE2' : 'PoE1'}: `, T(`${G[k].data.mods.length} mod, ${G[k].data.bases.length} base, bản ngày ${G[k].data.meta.date} (${G[k].data.meta.commit}). `, `${G[k].data.mods.length} modifiers, ${G[k].data.bases.length} bases, dated ${G[k].data.meta.date} (${G[k].data.meta.commit}). `))), HOST && h('div', { className: 'row', style: 'margin-top:.6rem' }, h('button', { disabled: !!busy, onclick: () => work(T('Đang kiểm tra dữ liệu mới', 'Checking for new data'), updateData) }, T('Tải dữ liệu mới từ Path of Building', 'Get the latest data from Path of Building'))),
       h('p', { className: 'dim', style: 'margin-top:.6rem' }, T('Tỉ lệ mod PoE1 là số thật trong game. PoE2 không công bố tỉ lệ, nên phần PoE2 dùng ước tính của cộng đồng: phần trăm có thể lệch, thứ tự các cách làm đáng tin hơn con số.', 'PoE1 odds use real in-game weights. PoE2 does not publish weights, so PoE2 odds are community estimates: trust the ranking of methods more than the exact number.'))),
     HOST && h('section', null, h('h2', null, T('Đọc đồ khi bấm Ctrl+C', 'Read items on Ctrl+C')), h('label', { className: 'row' }, h('input', { type: 'checkbox', checked: !!S.watch, onchange: e => { S.watch = e.target.checked; save(); api('watch', { method: 'POST', body: String(S.watch) }); } }), T('Hiện bảng gợi ý cạnh chuột mỗi khi tôi copy một món đồ', 'Show the panel next to my cursor whenever I copy an item')))];
 }
-async function updatePrices(g) {
-  const league = S.league[g] || priceSnap(g).league, out = [];
-  for (const t of TYPES[g]) out.push(HOST ? await (await api(`ninja?game=${g}&type=${t}&league=${encodeURIComponent(league)}`)).json() : await (await fetch(ninjaUrl(g, league, t))).json());
-  S.prices[g] = fromNinja(g, league, out, priceSnap(g)); refresh(); return T('Đã cập nhật giá', 'Prices updated');
+async function updatePrices() {
+  const r = HOST ? await api('prices') : await fetch(PRICE_FILE); if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const j = await r.json(); for (const g of Object.keys(GAMES)) if (j[g]?.p && j[g].divine > 0) S.prices[g] = j[g];
+  simCache.clear(); refresh(); return T('Đã cập nhật giá', 'Prices updated');
 }
 async function updateData() {
   let n = 0;
@@ -207,11 +207,16 @@ function render() {
   const kids = VIEWS[S.tab][0]().flat(9).filter(Boolean); $('view').replaceChildren(...(busy || message ? [h('p', { className: 'note', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Công cụ mã nguồn mở của cộng đồng. ', 'Open source community tool. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
+/** Giá cũ hơn 3 giờ thì tự lấy bảng mới; mất mạng thì vẫn dùng giá đang có. */
+async function freshPrices() {
+  const age = Math.min(...Object.keys(GAMES).map(g => new Date(priceSnap(g).date.replace(' UTC', 'Z').replace(' ', 'T')))); if (Date.now() - age < 3 * 36e5) return;
+  try { await updatePrices(); save(); render(); } catch { /* màn Giá vẫn ghi ngày của bảng đang dùng */ }
+}
 async function start() {
   await load(); snap = await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] = new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   if (!S.chars.length) { S.chars = [newCharacter('poe2', 'Witch'), newCharacter('poe1', 'Witch')]; S.cur = S.chars[0].id; }
-  render();
+  render(); freshPrices();
   document.addEventListener('paste', e => { if (e.target.tagName === 'INPUT') return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t)) { e.preventDefault(); open(t); } });
   if (HOST) { const ev = new EventSource('api/events'); ev.addEventListener('item', e => { document.body.classList.add('overlay'); open(JSON.parse(e.data)); scrollTo(0, 0); requestAnimationFrame(() => api('window', { method: 'POST', body: 'overlay' })); }); ev.addEventListener('mode', () => document.body.classList.remove('overlay')); if (S.watch) api('watch', { method: 'POST', body: 'true' }); }
 }

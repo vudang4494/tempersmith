@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -110,5 +111,27 @@ func TestItemEventsReachTheUI(t *testing.T) {
 	}
 	if got != "event: item" || s.Text() != `data: "Item Class: Rings\nRarity: Rare"` {
 		t.Fatalf("%q %q", got, s.Text())
+	}
+}
+
+func TestPricesComeFromTheRepositoryFile(t *testing.T) {
+	code := http.StatusOK
+	f := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.UserAgent(), "Tempersmith/") {
+			t.Errorf("User-Agent: %q", r.UserAgent())
+		}
+		w.WriteHeader(code)
+		_, _ = io.WriteString(w, `{"poe1":{}}`)
+	}))
+	defer f.Close()
+	defer func(old string) { priceFile = old }(priceFile)
+	priceFile = f.URL
+	_, link := start(t)
+	if c, b := get(t, link+"api/prices"); c != 200 || b != `{"poe1":{}}` {
+		t.Fatalf("%d %s", c, b)
+	}
+	code = http.StatusNotFound
+	if c, _ := get(t, link+"api/prices"); c != http.StatusBadGateway {
+		t.Fatalf("lỗi nguồn giá phải thành 502, nhận %d", c)
 	}
 }

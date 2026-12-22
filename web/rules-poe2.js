@@ -166,7 +166,7 @@ export const poe2 = {
       const tot = rm.reduce((a, q) => a + q.p, 0), rl = rm.map(q => ({ ...q, p: q.p / tot }));
       add(`pess:${x.n}${from}`, [...(om ? [[OMEN(om), 1]] : []), [x.n, 1]], `Xoá 1 ${from === 'PS' ? 'dòng' : from === 'P' ? 'prefix' : 'suffix'}, chắc chắn thêm dòng này`, `Removes a ${from === 'PS' ? 'mod' : from === 'P' ? 'prefix' : 'suffix'}, guarantees this modifier`, { safe: false, rm: rl, ev: avgRemove(rl, s => ctx.value(ctx.with(s, x.e, 'cr'))), p: w => w(x.e) ? 1 : 0, run: r => ctx.with(ctx.without(st, pickOne(rl, r)), x.e, 'cr'), gives: x.e.m, sure: true });
     }
-    // Forgemark (league Conquerors): đổi các dòng xấu tự chọn, kết quả bị khoá. Không có giá trên poe.ninja.
+    // Forgemark (league Conquerors): đổi các dòng xấu tự chọn, kết quả bị khoá.
     if (!st.mods.some(m => m.fr)) FORGE(ctx.base.c).forEach((n, i) => {
       if (i === 0 && ctx.ilvl > 64 && ctx.base.c !== 'Jewel') return;
       const min = GRADES[i][1], keep = st.mods.filter(m => !m.de); let bad = [], cur = keep;

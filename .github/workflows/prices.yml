@@ -1,0 +1,23 @@
+# Backend giá: mỗi giờ lấy poe.ninja một lần, đẩy một file vào nhánh "prices". App chỉ tải file đó.
+name: Prices
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node ci/prices.mjs
+      - name: Publish as a single commit on the prices branch
+        run: |
+          cd out && git init -q -b prices && git add prices.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Prices $(date -u +%FT%RZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" prices

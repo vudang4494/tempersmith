@@ -1,0 +1,20 @@
+// Lấy giá Hardcore từ poe.ninja, ghi ra một file nhỏ cho app tải. Chạy mỗi giờ trên GitHub Actions.
+// Tài liệu poe.ninja: app desktop không gọi API từ máy người dùng; dữ liệu PoE1 làm mới khoảng 15 phút, PoE2 khoảng 1 giờ.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fromNinja, hardcoreLeague, TYPES } from '../web/prices.js';
+
+const bundled = JSON.parse(readFileSync(new URL('../web/prices.json', import.meta.url), 'utf8')), out = {};
+const get = async path => {
+  const r = await fetch(`https://poe.ninja/${path}`, { headers: { 'User-Agent': 'Tempersmith price job (+https://github.com/vudang4494/tempersmith/issues)', Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  await new Promise(f => setTimeout(f, 1000)); // gọi lần lượt, cách nhau 1 giây
+  return r.json();
+};
+for (const g of Object.keys(TYPES)) {
+  const league = hardcoreLeague(await get(`${g}/api/economy/leagues`)), replies = [];
+  if (!league) throw new Error(`${g}: không thấy league Hardcore`);
+  for (const t of TYPES[g]) replies.push(await get(`${g}/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${t}`));
+  out[g] = fromNinja(league, replies, bundled[g]);
+  console.log(g, league, `1 Divine = ${out[g].divine}`, `${Object.keys(out[g].p).length} giá,`, 'chưa có giá mới:', out[g].guess.join(', '));
+}
+mkdirSync('out', { recursive: true }); writeFileSync('out/prices.json', JSON.stringify(out));

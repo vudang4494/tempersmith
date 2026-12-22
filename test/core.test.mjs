@@ -6,7 +6,7 @@ import { keysOf, mid, template, viLine } from '../web/keys.js';
 import { returned } from '../web/luadata.js';
 import { looksLikeItem, parseItem, toState } from '../web/parse.js';
 import { linePlan, restartValue, simulate } from '../web/planner.js';
-import { fromNinja, table } from '../web/prices.js';
+import { fromNinja, hardcoreLeague, table } from '../web/prices.js';
 import { CLASSES, SLOTS, newCharacter, slotClass } from '../web/profiles.js';
 import { poe1 } from '../web/rules-poe1.js';
 import { poe2 } from '../web/rules-poe2.js';
@@ -125,8 +125,10 @@ test('dừng tối ưu: trường hợp biết trước đáp án', () => { // V
 
 test('giá poe.ninja: quy đổi đúng, thiếu dữ liệu thì báo lỗi chứ không đoán', () => {
   const items = Array.from({ length: 12 }, (_, i) => ({ id: `x${i}`, name: `Item ${i}` })), lines = items.map((x, i) => ({ id: x.id, primaryValue: (i + 1) / 100 }));
-  const j = { core: { primary: 'divine', rates: { exalted: 100, chaos: 20 } }, items, lines }, r = fromNinja('poe2', 'L', [j], snap.poe2);
-  near(r.p['Item 0'], 1, 1e-9); near(r.divine, 100, 1e-9); assert.throws(() => fromNinja('poe2', 'L', [{ core: {}, lines: [] }], snap.poe2));
+  const j = { core: { primary: 'divine', rates: { exalted: 100, chaos: 20 } }, items, lines }, r = fromNinja('L', [j], snap.poe2);
+  assert.ok(r.guess.includes('Chaos Orb') && !r.guess.includes('Item 0'), 'món không có giá mới phải bị đánh dấu ước tính');
+  assert.equal(hardcoreLeague([{ id: 'Conquerors of Wraeclast' }, { id: 'HC SSF Conquerors of Wraeclast' }, { id: 'HC Conquerors of Wraeclast' }, { id: 'Hardcore' }]), 'HC Conquerors of Wraeclast');
+  near(r.p['Item 0'], 1, 1e-9); near(r.divine, 100, 1e-9); assert.throws(() => fromNinja('L', [{ core: {}, lines: [] }], snap.poe2));
 });
 
 test('phân loại dòng mod', () => {

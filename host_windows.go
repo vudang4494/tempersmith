@@ -87,6 +87,9 @@ func fatal(err error) {
 
 func down(vk uintptr) bool { r, _, _ := pKey.Call(vk); return r&0x8000 != 0 }
 
+// ctrlC: người chơi đang giữ Ctrl+C (hoặc Ctrl+Alt+C).
+func ctrlC() bool { return down(vkControl) && down('C') }
+
 func cursor() point { var p point; pCursor.Call(uintptr(unsafe.Pointer(&p))); return p }
 
 // readClipboard đọc đúng một lần. Game có thể đang giữ clipboard nên thử mở lại vài lần.
@@ -127,12 +130,12 @@ func isItem(s string) bool {
 
 // watchCopies: khi clipboard đổi NGAY SAU lúc người chơi tự bấm Ctrl+C thì đọc một lần.
 // Luật GGG: chỉ đọc clipboard một lần cho mỗi lần bấm phím. Clipboard đổi vì lý do khác thì không đọc.
-func watchCopies(a *app, onItem func(point)) {
+func watchCopies(a *app, copying func() bool, onItem func(point)) {
 	last, _, _ := pSeq.Call()
 	var pressed time.Time
 	var at point // vị trí chuột lúc bấm, tức là món đồ đang được soi
 	for range time.Tick(30 * time.Millisecond) {
-		if down(vkControl) && down('C') {
+		if copying() {
 			pressed, at = time.Now(), cursor()
 		}
 		seq, _, _ := pSeq.Call()
@@ -267,7 +270,7 @@ func runHost(a *app, link string, browser bool) {
 				v.Dispatch(func() { w.restore(true) })
 				a.emit("mode", "main")
 			}
-			go watchCopies(a, func(p point) { w.mu.Lock(); w.asked = p; w.mu.Unlock() })
+			go watchCopies(a, ctrlC, func(p point) { w.mu.Lock(); w.asked = p; w.mu.Unlock() })
 			go func() {
 				for range time.Tick(120 * time.Millisecond) {
 					if w.leaving() {
@@ -286,5 +289,5 @@ func runHost(a *app, link string, browser bool) {
 		fatal(err)
 	}
 	log.Print("Đang chạy tại ", link)
-	watchCopies(a, func(point) {}) // chạy tới khi người dùng đóng tiến trình
+	watchCopies(a, ctrlC, func(point) {}) // chạy tới khi người dùng đóng tiến trình
 }

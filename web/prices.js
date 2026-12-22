@@ -7,14 +7,19 @@ export function table(snap, data, custom = {}) {
 }
 export const isGuess = (snap, name) => !!snap.guess?.includes(name) || (snap.p[name] == null && Object.keys(snap.tier || {}).some(k => name.startsWith(k)));
 
-export const TYPES = { poe2: ['Currency', 'Essences', 'Ritual', 'Abyss'], poe1: ['Currency', 'Essence'] };
-export const ninjaUrl = (game, league, type) => `https://poe.ninja/${game}/api/economy/exchange/current/overview?league=${encodeURIComponent(league).replace(/%20/g, '+')}&type=${type}`;
-/** Gộp các phản hồi của poe.ninja thành một ảnh chụp giá. */
-export function fromNinja(game, league, replies, old) {
-  const unit = game === 'poe2' ? 'exalted' : 'chaos', p = {}; let divine = 0;
+/** Loại giá cần lấy ở poe.ninja (tài liệu: https://poe.ninja/docs/api). */
+export const TYPES = { poe2: ['Currency', 'Essences', 'Ritual', 'Abyss', 'Forgemarks'], poe1: ['Currency', 'Essence'] };
+/** Bảng giá do .github/workflows/prices.yml cập nhật mỗi giờ. App không gọi thẳng poe.ninja, đúng yêu cầu trong tài liệu của họ. */
+export const PRICE_FILE = 'https://raw.githubusercontent.com/vudang4494/tempersmith/prices/prices.json';
+/** League Hardcore có trade của mùa hiện tại; danh sách của poe.ninja xếp mùa hiện tại lên đầu. */
+export const hardcoreLeague = list => list.map(x => x.id).find(n => /^(HC|Hardcore) /.test(n) && !/SSF|Ruthless/i.test(n));
+
+/** Gộp các phản hồi của poe.ninja thành một ảnh chụp giá. Món không có giá mới giữ giá cũ và bị đánh dấu là ước tính. */
+export function fromNinja(league, replies, old) {
+  const unit = old.unit === 'Exalted Orb' ? 'exalted' : 'chaos', p = {}; let divine = 0;
   for (const j of replies) {
     if (!j?.lines?.length) continue;
-    const names = new Map((j.items || []).map(x => [x.id, x.name])), c = j.core || {};
+    const c = j.core || {}, names = new Map([...(c.items || []), ...(j.items || [])].map(x => [x.id, x.name]));
     const v = new Map(j.lines.map(l => [l.id, l.primaryValue])), inPrimary = id => id === c.primary ? 1 : v.get(id) ?? (c.rates?.[id] ? 1 / c.rates[id] : undefined);
     const u = inPrimary(unit); if (!u) continue; // không quy đổi được thì bỏ qua, không đoán
     divine ||= (inPrimary('divine') || 0) / u;
@@ -22,6 +27,5 @@ export function fromNinja(game, league, replies, old) {
   }
   if (Object.keys(p).length < 10) throw new Error('poe.ninja không có đủ giá cho league này');
   p[old.unit] = 1;
-  for (const g of old.guess || []) p[g] ??= old.p[g];
-  return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' '), p: { ...old.p, ...p } };
+  return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p } };
 }
