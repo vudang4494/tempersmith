@@ -136,15 +136,15 @@ func TestPricesComeFromTheRepositoryFile(t *testing.T) {
 	}
 }
 
-func TestWindowModeCarriesThePanelHeight(t *testing.T) {
+func TestPanelCommands(t *testing.T) {
 	a, link := start(t)
 	type call struct {
-		mode   string
+		cmd    string
 		height int
 	}
 	c := make(chan call, 4)
-	a.mode = func(m string, h int) { c <- call{m, h} }
-	for body, want := range map[string]call{"overlay 512": {"overlay", 512}, "overlay 99999": {"overlay", 900}, "main": {"main", 470}} {
+	a.panel = func(m string, h int) { c <- call{m, h} }
+	for body, want := range map[string]call{"show 512": {"show", 512}, "show 99999": {"show", 1400}, "hide": {"hide", 480}, "pin": {"pin", 480}} {
 		post(t, link+"api/window", body)
 		if got := <-c; got != want {
 			t.Fatalf("%q: %v", body, got)
@@ -152,6 +152,38 @@ func TestWindowModeCarriesThePanelHeight(t *testing.T) {
 	}
 	post(t, link+"api/window", "xoá hết")
 	if len(c) != 0 {
-		t.Fatal("chế độ lạ phải bị bỏ qua")
+		t.Fatal("lệnh lạ phải bị bỏ qua")
+	}
+	if code, b := get(t, link+"panel.html"); code != 200 || !strings.Contains(b, "window.TEMPERSMITH=1") {
+		t.Fatalf("bảng cạnh chuột: %d", code)
+	}
+}
+
+func TestSavingTellsTheOtherWindow(t *testing.T) {
+	a, link := start(t)
+	c := make(chan event, 2)
+	a.mu.Lock()
+	a.subs[c] = struct{}{}
+	a.mu.Unlock()
+	req, _ := http.NewRequest(http.MethodPost, link+"api/state", strings.NewReader(`{"lang":"vi"}`))
+	req.Header.Set("X-Client", "abc")
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Body.Close()
+	if e := <-c; e.name != "state" || e.data != `"abc"` {
+		t.Fatalf("%v", e)
+	}
+}
+
+func TestNewerVersionIsAnnounced(t *testing.T) {
+	for _, q := range []struct {
+		tag, have string
+		want      bool
+	}{{"v0.2.0", "0.1.0", true}, {"v0.10.0", "0.9.9", true}, {"v0.2.0", "0.2.0", false}, {"v0.1.9", "0.2.0", false}, {"v1.0.0", "dev-abc1234", false}, {"rác", "0.1.0", false}} {
+		if got := newer(q.tag, q.have); got != q.want {
+			t.Errorf("%s so với %s: %v", q.tag, q.have, got)
+		}
 	}
 }

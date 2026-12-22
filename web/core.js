@@ -1,5 +1,5 @@
 // Lõi tính toán: pool mod, xác suất, giá trị món đồ, chọn bước craft. Không phụ thuộc giao diện.
-import { expand, isPenalty, keysOf, mid, template } from './keys.js';
+import { expand, isPenalty, strip, keysOf, mid, template } from './keys.js';
 import { weights } from './profiles.js';
 
 const memo = (map, key, make) => { let v = map.get(key); if (v === undefined) map.set(key, v = make()); return v; };
@@ -22,7 +22,7 @@ export class Game {
     return memo(this.pools, [...tags].sort().join(), () => {
       const isJewel = base.c === 'Jewel', out = [];
       for (const m of this.data.mods) {
-        if (m.e && !m.w.some(([, n]) => n) || !!m.j !== isJewel) continue;
+        if (m.v || m.e && !m.w.some(([, n]) => n) || !!m.j !== isJewel) continue;
         const hit = m.w.find(([t]) => tags.has(t));
         if (hit && hit[1]) out.push({ m, w: hit[1], s: m.t, g: m.g, l: m.l, f: `${m.g}|${m.x.map(template).join('/')}`, d: !!m.d });
       }
@@ -39,33 +39,44 @@ export class Game {
 }
 
 /** Bối cảnh: một nhân vật + một base + item level. Mọi điểm số quy về thang 100 (3 prefix + 3 suffix bậc cao nhất hợp nhất). */
+const STEADY = new Set(['life', 'lifePct', 'mana', 'es', 'armour', 'evasion', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'allRes', 'str', 'dex', 'int', 'allAttr', 'spirit', 'spiritPct', 'ms', 'lifeRegen', 'manaRegen']);
+const ONCE = ['life', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'ms'];
 export class Ctx {
-  constructor(game, ch, base, ilvl, prices, inf = []) {
+  constructor(game, ch, base, ilvl, prices, inf = [], wornRes = {}) {
     Object.assign(this, { game, ch, base, ilvl, prices, inf });
     this.isWeapon = !!base.p;
-    this.w = weights(ch);
+    this.w = weights(ch, wornRes);
     this.lambda = 50 / Math.max(1, ch.budget); // tiêu hết ngân sách thì phải được ít nhất 50 điểm
-    this.all = game.pool(base, inf);
+    this.all = game.pool(base, inf).map(e => ({ ...e })); // bản riêng: điểm ghi lên từng dòng không được lẫn giữa hai nhân vật
     this.top = new Map(); // giá trị lớn nhất của từng loại dòng trên base này
     for (const e of this.all) for (const x of e.m.x) { const t = template(x); this.top.set(t, Math.max(this.top.get(t) || 0, Math.abs(mid(x)))); }
     this.norm = 1; this.modScore = new Map();
-    this.norm = 100 / Math.max(1, this.ideal(Infinity).reduce((a, e) => a + this.score(e.m), 0));
+    this.norm = 100 / Math.max(1, this.ideal(ilvl).reduce((a, e) => a + this.score(e.m), 0));
     this.modScore.clear();
     this.normal = this.all.filter(e => !e.d && e.l <= ilvl);
     this.desec = this.all.filter(e => e.l <= ilvl);
-    for (const e of this.all) e.sc = this.score(e.m);
-    this.distCache = new Map(); this.unitCache = new Map(); this.pathCacheM = new Map(); this.actCache = new Map();
+    this.bestSc = new Map();
+    for (const e of this.all) { e.sc = this.score(e.m); if (e.l <= ilvl && !e.d) this.bestSc.set(e.f, Math.max(this.bestSc.get(e.f) || 0, e.sc)); }
+    // Một định nghĩa duy nhất cho "bậc dùng được" và "dòng tốt", tính theo đúng item level của món đồ
+    const ideal = this.ideal(ilvl); this.goodSc = Math.max(1, 0.5 * ideal.reduce((a, e) => a + e.sc, 0) / Math.max(1, ideal.length));
+    for (const e of this.all) { e.ok = e.sc > 0 && e.sc >= 0.7 * (this.bestSc.get(e.f) || Infinity); e.good = e.sc >= this.goodSc; }
+    this.bits = new Map(); this.dupCache = new Map(); this.distCache = new Map(); this.unitCache = new Map(); this.pathCacheM = new Map(); this.actCache = new Map();
   }
 
   keyWeight(k) { return this.w[this.isWeapon && k === 'dmg_physical' ? 'locPhysPct' : k] || 0; }
 
-  lineScore(line) {
-    const parts = expand(line); if (parts.length > 1) return parts.reduce((a, x) => a + this.lineScore(x), 0);
-    const ks = keysOf(line); if (!ks.length) return 0;
-    const imp = ks.reduce((a, k) => a + this.keyWeight(k), 0) / ks.length;
-    const t = template(line), top = this.top.get(t) || this.game.globalTop.get(t) || Math.abs(mid(line)) || 1;
-    return imp * Math.min(1.15, Math.abs(mid(line)) / top) * (isPenalty(line) ? -1 : 1);
+  /** Điểm từng loại (khoá) của một dòng: { khoá: [điểm, phần "có mặt"] }. */
+  lineParts(line) {
+    const out = {}, lines = expand(line), bad = isPenalty(line), R = lines.map(l => { const t = template(l), top = this.top.get(t) || this.game.globalTop.get(t) || Math.abs(mid(l)) || 1; return Math.min(1.15, Math.abs(mid(l)) / top); });
+    // "+12% kháng Lửa và Băng" bằng một dòng 24%, không được lợi hai lần từ đường cong bên dưới
+    const joint = lines.length > 1 ? R.reduce((a, r) => a + r, 0) ** 0.6 / R.reduce((a, r) => a + r ** 0.6, 0) : 1;
+    lines.forEach((l, i) => { const ks = keysOf(l), r = R[i]; for (const k of ks) {
+      // Dòng phòng thủ: có dòng đó đã đáng giá phần lớn. Dòng damage: gần tỉ lệ thuận với con số. Dòng bắt buộc: thiếu nó thì món đồ hỏng, nên có mặt được cộng thêm.
+      const w = this.keyWeight(k) / ks.length, x = r ** (STEADY.has(k) ? 0.6 : 0.85) * joint, there = this.keyWeight(k) >= 88 ? w * 0.45 * Math.min(1, r / 0.35) : 0, o = out[k] ??= [0, 0]; o[0] += (bad ? -1 : 1) * w * x; if (!bad) o[1] = Math.max(o[1], there); else o[0] -= there;
+    } });
+    return out;
   }
+  lineScore(line) { let t = 0; const p = this.lineParts(line); for (const k in p) t += p[k][0] + p[k][1]; return t; }
   score(m) { return memo(this.modScore, m, () => this.norm * m.x.reduce((a, x) => a + this.lineScore(x), 0)); }
 
   /** Bộ mod tốt nhất có thể có, không trùng nhóm. */
@@ -81,21 +92,34 @@ export class Ctx {
 
   // ---------- Trạng thái ----------
   open(st, side) { return this.game.rules.caps(st.r, this.base)[side] - st.mods.reduce((a, m) => a + (m.s === side), 0); }
-  sum(st) { return st.mods.reduce((a, m) => a + m.sc, 0); }
+  sum(st) {
+    let t = 0, mask = 0, dup = false; for (const m of st.mods) { t += m.sc; const d = m.dup; if (d) { if (mask & d.mask) dup = true; mask |= d.mask; } }
+    if (!dup) return t;
+    const seen = new Map(); // có loại dòng bị lặp: phần "có mặt" chỉ tính một lần, kháng và Life cộng thêm thì giảm dần giá trị
+    for (const m of st.mods) if (m.dup) for (const [k, there, less] of m.dup.list) { const s = seen.get(k); if (s == null) { seen.set(k, there); continue; } t -= Math.min(s, there) + less; if (there > s) seen.set(k, there); }
+    return t;
+  }
+  /** Thông tin để nhận ra loại dòng lặp lại trong sum(). */
+  dupOf(lines) {
+    const list = []; let mask = 0;
+    for (const l of lines) { const p = this.lineParts(l); for (const k in p) { const i = ONCE.indexOf(k), must = this.keyWeight(k) >= 88; if (i < 0 && !must) continue; const bit = i >= 0 ? 1 << i : (this.bits.get(k) ?? (this.bits.set(k, 1 << Math.min(30, ONCE.length + this.bits.size)), this.bits.get(k))); mask |= bit; list.push([k, this.norm * p[k][1], i >= 0 && p[k][0] > 0 ? this.norm * 0.35 * p[k][0] : 0]); } }
+    return list.length ? { mask, list } : null;
+  }
   sig(st) { return `${st.r}|${st.mods.map(m => `${m.id}${m.fr ? 'f' : ''}${m.cr ? 'c' : ''}${m.de ? 'd' : ''}`).sort().join()}`; }
 
   /** Phân bố của "thêm một mod ngẫu nhiên": chỉ bên còn chỗ, không trùng nhóm, mod level >= min.
    *  Loại mod nào không có bậc đạt min thì vẫn ra được ở bậc cao nhất của nó. */
-  dist(st, { min = 0, sides = 'PS', desec = false, tag = null } = {}) {
+  dist(st, { min = 0, sides = 'PS', desec = false, src: from = null, mul = null } = {}) {
     const ok = [...sides].filter(s => this.open(st, s) > 0).join('');
     const used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
-    return memo(this.distCache, `${ok}|${min}|${desec}|${tag}|${used}`, () => {
-      const block = new Set(st.mods.map(m => m.g)), src = desec ? this.desec : this.normal;
+    return memo(this.distCache, `${ok}|${min}|${desec}|${from || ''}|${mul?.id || ''}|${used}`, () => {
+      const block = new Set(st.mods.map(m => m.g)), src = from ? this.special(from) : desec ? this.desec : this.normal;
       let list = src.filter(e => ok.includes(e.s) && !block.has(e.g));
       if (min) {
         const best = new Map(); for (const e of list) best.set(e.f, Math.max(best.get(e.f) || 0, e.l));
         list = list.filter(e => e.l >= min || (best.get(e.f) < min && e.l === best.get(e.f)));
       }
+      if (mul) list = list.map(e => ({ ...e, w: e.w * mul.f(e.m.k || []) })).filter(e => e.w > 0);
       const W = { P: 0, S: 0 }, E = { P: 0, S: 0 }, by = { P: [], S: [] };
       for (const e of list) { W[e.s] += e.w; E[e.s] += e.w * e.sc; by[e.s].push(e); }
       const total = W.P + W.S;
@@ -103,15 +127,30 @@ export class Ctx {
     });
   }
 
-  /** Trung bình điểm khi được chọn tốt nhất trong n lựa chọn (Well of Souls). Bên prefix / suffix định trước. */
-  bestOf(d, n) {
-    if (d.best?.n === n) return d.best;
-    const one = s => {
-      const L = [...d.by[s]].sort((a, b) => a.sc - b.sc), W = d.W[s]; if (!W) return 0;
-      let F = 0, out = 0; for (const e of L) { const G = F + e.w / W; out += e.sc * (G ** n - F ** n); F = G; } return out;
-    };
-    const P = one('P'), S = one('S');
-    return d.best = { n, meanP: P, meanS: S, mean: d.pP * P + (1 - d.pP) * S };
+  /** Pool chỉ mở bằng một nguyên liệu riêng: dòng Veiled ('veil'), dòng influence ('inf:shaper'). */
+  special(id) {
+    return memo(this.extra ??= new Map(), id, () => {
+      const inf = /^inf:(.*)/.exec(id)?.[1], key = `${this.base.q}_${inf}`, tags = new Set([...this.base.g, 'default']);
+      const L = inf ? this.game.pool(this.base, [inf]).filter(e => e.m.w.some(([t, n]) => t === key && n)).map(e => ({ ...e }))
+        : this.game.data.mods.filter(m => m.v).map(m => ({ m, w: m.w.find(([t]) => tags.has(t))?.[1] || 0, s: m.t, g: m.g, l: m.l, f: `${m.g}|${m.x.map(template).join('/')}`, T: 1, nT: 1 })).filter(e => e.w);
+      const best = new Map(); for (const e of L) { e.sc = this.score(e.m); if (e.l <= this.ilvl) best.set(e.f, Math.max(best.get(e.f) || 0, e.sc)); }
+      for (const e of L) { e.ok = e.sc > 0 && e.sc >= 0.7 * (best.get(e.f) || Infinity); e.good = e.sc >= this.goodSc; }
+      return L.filter(e => e.l <= this.ilvl);
+    });
+  }
+
+  /** Trung bình điểm khi được chọn dòng tốt nhất trong `pick` lựa chọn (Well of Souls, dòng Veiled). Bên prefix / suffix định trước.
+   *  lord: một lựa chọn chắc chắn là dòng của vị chúa đó. echo: xem xong được đổi cả bộ một lần. */
+  bestOf(d, { pick, lord, echo }) {
+    return memo(d.bests ??= new Map(), `${pick}${lord || ''}${echo ? '!' : ''}`, () => {
+      const one = s => {
+        const L = [...d.by[s]].sort((a, b) => a.sc - b.sc), W = d.W[s]; if (!W) return 0;
+        const isLord = e => lord && e.m.k?.includes(lord), WL = L.reduce((a, e) => a + (isLord(e) ? e.w : 0), 0), n = WL ? pick - 1 : pick;
+        let F = 0, G = 0, prev = 0; const P = []; for (const e of L) { F += e.w / W; if (WL && isLord(e)) G += e.w / WL; const c = Math.min(1, F) ** n * (WL ? Math.min(1, G) : 1); P.push([e.sc, c - prev]); prev = c; }
+        const mean = P.reduce((a, [v, p]) => a + v * p, 0); return echo ? P.reduce((a, [v, p]) => a + Math.max(v, mean) * p, 0) : mean;
+      };
+      const meanP = one('P'), meanS = one('S'); return { meanP, meanS, mean: d.pP * meanP + (1 - d.pP) * meanS };
+    });
   }
 
   // ---------- Giá trị ----------
@@ -146,18 +185,26 @@ export class Ctx {
     if (st.r !== 'R') return this.game.rules.pathVal(this, st);
     const oP = this.open(st, 'P'), oS = this.open(st, 'S'); if (oP <= 0 && oS <= 0) return 0;
     const anon = s => st.mods.reduce((a, m) => a + (m.s === s && m.g[0] === '#'), 0), used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
-    return memo(this.unitCache, `${oP}|${oS}|${anon('P')}|${anon('S')}|${this.game.rules.onceKey(st)}|${used}`, () => this.game.rules.openVal(this, st));
+    const kinds = st.mods.reduce((a, m) => a | (m.dup?.mask || 0), 0); // loại dòng đã có: hai món cùng số chỗ trống nhưng khác loại thì giá trị chỗ trống khác nhau
+    return memo(this.unitCache, `${oP}|${oS}|${anon('P')}|${anon('S')}|${kinds}|${this.game.rules.onceKey(st)}|${used}`, () => this.game.rules.openVal(this, st));
   }
   value(st) { return this.sum(st) + this.openVal(st); }
+  /** Như value nhưng ô trống chỉ tính theo số lượng, để lấy mẫu hàng nghìn món cho nhanh. */
+  quick(st) { return this.sum(st) + (st.r === 'R' ? this.openVal({ ...st, mods: st.mods.map(m => ({ ...m, g: `#${m.s}` })) }) : this.openVal(st)); }
 
   with(st, e, flag) { return { ...st, mods: [...st.mods, this.inst(e, flag)] }; }
-  inst(e, flag) { return { id: e.m.i, m: e.m, s: e.s, g: e.g, sc: e.sc ?? this.score(e.m), l: e.l, T: e.T, nT: e.nT, ...(flag && { [flag]: 1 }) }; }
+  inst(e, flag) { return { id: e.m.i, m: e.m, s: e.s, g: e.g, sc: e.sc ?? this.score(e.m), dup: memo(this.dupCache, e.m, () => this.dupOf(e.m.x)), l: e.l, T: e.T, nT: e.nT, ...(flag && { [flag]: 1 }) }; }
+  /** Đổi một dòng kháng sang nguyên tố khác, bậc tương đương (Flux của PoE2, Harvest của PoE1). */
+  swapRes(st, m, to) {
+    const T = this.all.filter(e => e.g === `${to}Resistance` && !e.d && e.m.x.length === 1).sort((a, b) => a.T - b.T), e = T.find(q => q.T >= (m.T || 1)) || T[T.length - 1];
+    return e ? this.with(this.without(st, m), e) : null;
+  }
   without(st, x) { return { ...st, mods: st.mods.filter(m => m !== x) }; }
 
   /** Giá trị kỳ vọng sau khi thêm 1 mod. */
   evAdd(st, o = {}) {
     const d = this.dist(st, o); if (!d.total) return null;
-    const m = o.pick ? this.bestOf(d, o.pick) : d, base = this.sum(st);
+    const m = o.pick ? this.bestOf(d, o) : d, base = this.sum(st);
     const after = s => this.openVal({ ...st, mods: [...st.mods, { s, g: `#${s}`, sc: 0, id: '#', ...(o.flag && { [o.flag]: 1 }) }] });
     return base + (d.W.P ? d.pP * (m.meanP + after('P')) : 0) + (d.W.S ? (1 - d.pP) * (m.meanS + after('S')) : 0);
   }
@@ -173,16 +220,30 @@ export class Ctx {
   /** Xác suất ra được mod thoả điều kiện. */
   pAdd(st, o, want) {
     const d = this.dist(st, o); if (!d.total) return 0;
-    const p = s => d.W[s] ? d.by[s].reduce((a, e) => a + (want(e) ? e.w : 0), 0) / d.W[s] : 0;
-    const f = x => o.pick ? 1 - (1 - x) ** o.pick : x;
-    return d.pP * f(p('P')) + (1 - d.pP) * f(p('S'));
+    const p = s => {
+      if (!d.W[s]) return 0; let a = 0, l = 0, WL = 0; for (const e of d.by[s]) { const hit = want(e), lord = o.lord && e.m.k?.includes(o.lord); if (hit) a += e.w; if (lord) { WL += e.w; if (hit) l += e.w; } }
+      a /= d.W[s]; if (!o.pick) return a;
+      const x = 1 - (1 - a) ** (WL ? o.pick - 1 : o.pick) * (WL ? 1 - l / WL : 1); return o.echo ? 1 - (1 - x) ** 2 : x;
+    };
+    return d.pP * p('P') + (1 - d.pP) * p('S');
   }
   draw(st, o, rng) {
     const d = this.dist(st, o); if (!d.total) return null;
     const side = rng() < d.pP ? 'P' : 'S', one = (L, W) => { let r = rng() * W; for (const e of L) if ((r -= e.w) <= 0) return e; return L[L.length - 1]; };
     if (!o.pick) return one(d.by[side], d.W[side]);
-    let best = null; for (let i = 0; i < o.pick; i++) { const e = one(d.by[side], d.W[side]); if (!best || e.sc > best.sc) best = e; }
-    return best;
+    const lords = o.lord ? d.by[side].filter(e => e.m.k?.includes(o.lord)) : [];
+    const look = () => { let best = null; for (let i = 0; i < o.pick; i++) { const e = i || !lords.length ? one(d.by[side], d.W[side]) : one(lords, lords.reduce((a, q) => a + q.w, 0)); if (!best || e.sc > best.sc) best = e; } return best; };
+    const x = look(); return o.echo && x.sc < this.bestOf(d, { pick: o.pick, lord: o.lord })[side === 'P' ? 'meanP' : 'meanS'] ? look() : x;
+  }
+
+  /** Rút trọn một món Rare n dòng: rút từ cả pool, trùng nhóm hay hết chỗ thì rút lại. Cùng phân bố với rút từng dòng nhưng nhanh hơn nhiều. */
+  fillRandom(st, n, o, rng) {
+    const d = this.dist({ r: 'R', mods: [] }, o), cum = d.cum ??= d.list.map((e => w => e += w.w)(0)), cap = { P: this.open(st, 'P'), S: this.open(st, 'S') }, used = new Set(st.mods.map(m => m.g)), out = [...st.mods];
+    for (let guard = 0; out.length < n && guard < 400 && cum.length; guard++) {
+      const x = rng() * d.total; let a = 0, b = cum.length - 1; while (a < b) { const k = a + b >> 1; if (cum[k] > x) b = k; else a = k + 1; }
+      const e = d.list[a]; if (!cap[e.s] || used.has(e.g)) continue; cap[e.s]--; used.add(e.g); out.push(this.inst(e));
+    }
+    return { ...st, mods: out };
   }
 
   /** Các mod có thể bị xoá, kèm xác suất. */
@@ -206,40 +267,44 @@ export class Ctx {
   }
   best(st) { const a = this.actions(st)[0]; return a && a.priced && a.net > 0.05 ? a : null; }
 
-  /** Muốn có một loại dòng (theo nhóm mod): mọi cách, tỉ lệ thành công mỗi lần, và mức roll thường nhận được. */
-  waysFor(st, fam) {
-    const want = e => e.f === fam, out = [], tiers = this.all.filter(e => e.f === fam && !e.d && e.l <= this.ilvl), group = tiers[0]?.g, side = tiers[0]?.s;
+  /** Muốn có một loại dòng: các cách đáng làm, cách nên dùng đứng đầu. Tỉ lệ là tỉ lệ ra bậc dùng được. */
+  waysFor(st, fam, n = 3) {
+    const keep2 = st.mods.filter(m => m.sc >= this.goodSc).length >= 2; // món đã có 2 dòng tốt: không coi "đập lại cả món" là cách lấy thêm một dòng
+    const out = [], tiers = this.all.filter(e => e.f === fam && !e.d && e.l <= this.ilvl), ok = tiers.filter(e => e.ok), group = tiers[0]?.g, side = tiers[0]?.s, max = this.ch.budget * 1.5;
     for (const a of this.actions(st)) {
-      // essence và bench cho dòng cùng loại nhưng không nằm trong pool thường: so theo nhóm mod
-      const p = a.sure ? (a.gives.g === group && a.gives.t === side ? 1 : 0) : a.p ? Math.min(1, a.p(want)) : 0; if (p <= 0) continue;
-      let sc = 0, w = 0; if (a.sure) { sc = this.score(a.gives); w = 1; } else for (const e of tiers) { const q = a.p(x => x === e); sc += q * e.sc; w += q; }
-      out.push({ ...a, chance: p, avg: w ? sc / w : 0, per: a.priced ? a.cost / p : Infinity, worth: p * (w ? sc / w : 0) - this.lambda * (a.priced ? a.cost : 0) });
+      if (a.all && keep2) continue;
+      const p = a.sure ? (a.gives.g === group && a.gives.t === side ? 1 : 0) : a.p ? Math.min(1, a.p(e => e.f === fam && e.ok)) : 0; if (p < 0.0005) continue;
+      const sc = a.sure ? this.score(a.gives) : ok.reduce((x, e) => x + e.sc, 0) / (ok.length || 1), lose = (a.rm || []).reduce((x, q) => x + q.p * Math.max(0, q.m.sc), 0) + (a.all ? this.sum(st) : 0);
+      out.push({ ...a, chance: p, lose, worth: p * sc - lose - this.lambda * (a.priced ? a.cost : 0) });
     }
-    return out.sort((x, y) => (y.safe - x.safe) || (y.priced - x.priced) || y.worth - x.worth);
+    // Bỏ cách vừa đắt hơn vừa kém hơn một cách khác, và cách vượt xa ngân sách
+    const good = out.filter(a => a.priced && a.cost <= max), keep = good.filter(a => !good.some(b => b !== a && b.cost <= a.cost && b.chance >= a.chance && b.lose <= a.lose + 0.01 && (b.cost < a.cost || b.chance > a.chance || b.id < a.id)));
+    return keep.sort((x, y) => y.worth - x.worth).slice(0, n);
   }
 
   /** Các dòng nên có mà món đồ còn thiếu, theo thứ tự quan trọng. */
   wants(st, n = 8) {
-    const used = new Set(st.mods.map(m => m.g)), seen = new Set(), out = [];
+    const used = new Set(st.mods.map(m => m.g)), seen = new Set(), kinds = new Set(), out = []; // kinds: ba dòng "giảm hiệu ứng xấu" khác nhau chỉ nhắc một
     const list = this.all.filter(e => !e.d && e.l <= this.ilvl && !used.has(e.g)).sort((a, b) => b.sc - a.sc);
     for (const e of list) {
-      if (e.sc <= 0 || seen.has(e.g)) continue;
-      seen.add(e.g); out.push({ e, open: this.open(st.r === 'R' ? st : { ...st, r: 'R' }, e.s) > 0 }); if (out.length >= n) break;
+      if (e.sc <= 0 || seen.has(e.g)) continue; const k = e.m.x.flatMap(keysOf).join() + (e.m.x.some(x => /increased/.test(x)) ? '%' : ''); if (kinds.has(k)) continue;
+      seen.add(e.g); kinds.add(k); out.push({ e, open: this.open(st.r === 'R' ? st : { ...st, r: 'R' }, e.s) > 0 }); if (out.length >= n) break;
     }
     return out;
   }
 }
 
+/** Món mới phải hơn bấy nhiêu điểm mới đáng bỏ món đang có: làm lại tốn công đập nhiều base, không chỉ tốn orb. */
+export const slack = good => good > 0 ? 8 : 2;
+
 export function rngFrom(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/** Giải bài toán dừng tối ưu: W = E[max(V, W)] - c. samples: các giá trị V của một lần thử. */
-export function stopValue(samples, cost) {
-  const v = Float64Array.from(samples).sort(), n = v.length, tail = new Float64Array(n + 1);
-  for (let i = n - 1; i >= 0; i--) tail[i] = tail[i + 1] + v[i];
-  let lo = v[0] - cost - 1, hi = v[n - 1];
-  const f = W => { let a = 0, b = n; while (a < b) { const k = a + b >> 1; if (v[k] > W) b = k; else a = k + 1; } return (tail[a] - (n - a) * W) / n - cost; };
-  for (let i = 0; i < 60; i++) { const W = (lo + hi) / 2; if (f(W) > 0) lo = W; else hi = W; }
-  return lo;
+/** Đập lại tới khi ưng: chọn ngưỡng nhận tốt nhất. samples: giá trị của từng lần thử, cost: giá một lần (đã đổi ra điểm).
+ *  Ngưỡng phải có ít nhất `least` mẫu đạt, để không tin vào một hai lần may hiếm hoi trong mẫu. W: giá trị trung bình sau khi trừ chi phí, T: ngưỡng nhận. */
+export function stopValue(samples, cost, least = 12) {
+  const v = Float64Array.from(samples).sort(), n = v.length; let sum = 0, best = { W: -1e9, T: v[0] };
+  for (let i = n - 1; i >= 0; i--) { sum += v[i]; const k = n - i; if (k < Math.min(least, n) || i && v[i - 1] === v[i]) continue; const W = sum / k - cost * n / k; if (W > best.W) best = { W, T: v[i] }; }
+  return best;
 }
 
 // Base chỉ có từ nguồn đặc biệt: không gợi ý mặc định, nhưng vẫn đọc và tính được khi người chơi có

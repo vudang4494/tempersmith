@@ -1,17 +1,23 @@
 # Tempersmith
 
-Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: nên thêm dòng nào tiếp, dùng orb, essence, omen hay xương Abyss, tỉ lệ ra bao nhiêu và tốn bao nhiêu. [English](README.md)
+Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: dùng gì tiếp, tỉ lệ bao nhiêu, tốn bao nhiêu, và lúc nào nên dừng. [English](README.md)
 
-![Bảng gợi ý cạnh chuột](docs/overlay.png)
+![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.png)
 
-- **Tự điền cách lấp từng ô trống.** Mỗi prefix hoặc suffix còn trống ghi luôn bước nên làm ("Dòng 4: Preserved Jawbone", "Dòng 5: Exalted Orb") kèm tỉ lệ ra từng dòng hữu ích.
-- **"Tôi muốn dòng này."** Chọn Máu, kháng, +level skill... rồi so mọi cách lấy: tỉ lệ mỗi lần, giá mỗi lần, giá chia tỉ lệ, có thể mất dòng nào.
-- **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới, theo ngân sách của bạn.
-- **Lập kế hoạch từ base trắng.** Chọn base, khi nào giữ hay bỏ món Magic, chi phí mô phỏng cho mọi class, kiểu damage, phòng thủ và vũ khí.
-- **Giá hiện tại** của league Hardcore trade ở cả hai game, lấy từ poe.ninja, làm mới mỗi giờ và sửa tay được.
-- Giao diện tiếng Việt và tiếng Anh.
+<img src="docs/panel.png" width="460" align="right" alt="Bảng gợi ý cạnh chuột">
 
-![So mọi cách lấy một dòng](docs/item.png)
+- **Từng dòng một.** Dòng 3 dùng Greater Essence of the Body, dòng 4 dùng Exalted Orb hoặc Preserved Rib, kèm tỉ lệ ra từng dòng hữu ích.
+- **"Tôi muốn dòng này."** Chọn Life, kháng hay +level skill, app liệt kê mọi cách đáng làm, cách tốt nhất đứng đầu.
+- **Nói rõ vì sao.** Mỗi bước có lý do, nơi lấy nguyên liệu, chi phí cả lộ trình và phải làm gì nếu trượt.
+- **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới theo ngân sách, có mô phỏng để kiểm lại.
+- **Theo đúng nhân vật.** Class, kiểu damage, loại giáp, kháng còn thiếu và món đang mặc.
+- **Kế hoạch từ base trắng** cho mọi ô đồ.
+- **Giá Hardcore trade** của cả hai game, làm mới mỗi giờ từ poe.ninja, sửa tay được.
+- Tiếng Việt và tiếng Anh.
+
+<br clear="right">
+
+![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
 
 ## Cài đặt
 
@@ -33,7 +39,7 @@ Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi c
 
 PoE1 dùng tỉ lệ thật trong game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
 
-Chưa tính: alloy, catalyst, recombinator, Fracturing Orb, Bloodvial (PoE2); fossil, Harvest, Eldritch, metamod, veiled, orb influence (PoE1).
+App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Bloodvial, Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb) chỉ được giải thích trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
 
 Cách tính, cách build và nguồn dữ liệu: xem [README tiếng Anh](README.md).
 

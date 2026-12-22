@@ -19,12 +19,13 @@ function Shot($name) {
   $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
   [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Left, $b.Top, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path $Out) $name))
 }
-function Rect { $h = [W.U]::FindWindow([NullString]::Value, "Tempersmith"); if ($h -eq [IntPtr]::Zero) { throw "Khong thay cua so Tempersmith" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r); [pscustomobject]@{ W = $r.R - $r.L; H = $r.B - $r.T; X = $r.L; Y = $r.T; Top = ([W.U]::GetWindowLong($h, -20) -band 8) -ne 0 } }
+function Rect($title = "Tempersmith") { $h = [W.U]::FindWindow([NullString]::Value, $title); if ($h -eq [IntPtr]::Zero) { throw "Khong thay cua so $title" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r); [pscustomobject]@{ W = $r.R - $r.L; H = $r.B - $r.T; X = $r.L; Y = $r.T; Top = ([W.U]::GetWindowLong($h, -20) -band 8) -ne 0 } }
 $p = Start-Process $Exe -PassThru
 Start-Sleep 12
 if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
 $a = Rect; "Cua so chinh: $($a | ConvertTo-Json -Compress)"; Shot "1-main.png"
 if ($a.X -lt 0 -or $a.Y -lt 0) { throw "Cua so tran ra ngoai man hinh" }
+$hide = Rect "Tempersmith panel"; if ($hide.X -gt -30000) { throw "Bang phai nam ngoai man hinh khi chua dung" }
 # Ctrl+C phải rơi vào cửa sổ app, không phải console đang chạy script này.
 [void][W.U]::SetCursorPos($a.X + 300, $a.Y + 12); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1
 if ([W.U]::GetForegroundWindow() -ne [W.U]::FindWindow([NullString]::Value, "Tempersmith")) { Shot "error.png"; throw "Cua so Tempersmith khong o phia truoc" }
@@ -34,10 +35,14 @@ $item = Get-Content -Raw "test\item-poe2.txt"
 Set-Clipboard -Value $item; Start-Sleep -Milliseconds 120
 [W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
 Start-Sleep 4
-$b = Rect; "Bang noi: $($b | ConvertTo-Json -Compress)"; Shot "2-overlay.png"
-if (-not $b.Top -or $b.W -ge $a.W) { throw "Bang noi khong hien dung" }
+$b = Rect "Tempersmith panel"; "Bang canh chuot: $($b | ConvertTo-Json -Compress)"; Shot "2-panel.png"
+if (-not $b.Top -or $b.X -lt 0 -or $b.W -ge $a.W -or $b.H -lt 200) { throw "Bang khong hien dung" }
+$m = Rect; if ($m.W -ne $a.W -or $m.X -ne $a.X) { throw "Cua so chinh bi doi kich thuoc" }
+Start-Sleep 3; $b2 = Rect "Tempersmith panel"; if ($b2.H -ne $b.H) { throw "Bang doi chieu cao sau khi tinh xong" }
 [void][W.U]::SetCursorPos(1000, 740); Start-Sleep 2
-$c = Rect; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-after.png"
-if ($c.Top -or $c.W -ne $a.W) { throw "Cua so khong tro ve nhu cu" }
+$c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
+if ($c.X -gt -30000) { throw "Bang khong tu an" }
+# Mở Kho craft trong cửa sổ chính để chụp
+[void][W.U]::SetCursorPos($a.X + 443, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
 Stop-Process $p
 "OK"

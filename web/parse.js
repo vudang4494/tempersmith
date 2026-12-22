@@ -17,6 +17,8 @@ export function parseItem(text, games, preferred) {
   for (const g of order) if (games[g] && (it.base = findBase(games[g], names, rarity))) { it.game = g; break; }
   if (!it.base) return { ...it, error: 'base' };
 
+  const q = /^Quality(?: \([^)]*\))?: \+?(\d+)%/m.exec(text), k = /^Sockets: (.+)$/m.exec(text);
+  it.quality = q ? +q[1] : 0; it.sockets = k ? (k[1].match(/S/g) || []).length : 0; it.runes = (text.match(/\(rune\)\s*$/gm) || []).length;
   for (const s of secs.slice(1)) {
     const lv = /^Item Level: (\d+)/.exec(s[0]); if (lv) { it.ilvl = +lv[1]; continue; }
     if (s.length === 1 && DEAD[s[0]]) { it.flags.push(DEAD[s[0]]); continue; }
@@ -62,7 +64,7 @@ export function toState(ctx, it) {
   const cands = [...ctx.all, ...extra(ctx)];
   const make = (e, src, lines) => { // giữ điểm theo con số thật trên đồ, không theo trung bình của bậc
     const real = ctx.norm * lines.reduce((a, l) => a + ctx.lineScore(l), 0);
-    return { ...ctx.inst(e), sc: real, txt: src.raw || lines, ...(src.fr && { fr: 1 }), ...(src.de && { de: 1 }), ...((src.cr || /^Essences$|^of the Essence$/.test(src.name || '')) && { cr: 1 }) };
+    return { ...ctx.inst(e), sc: real, dup: ctx.dupOf(lines), txt: src.raw || lines, ...(src.fr && { fr: 1 }), ...(src.de && { de: 1 }), ...((src.cr || /^Essences$|^of the Essence$/.test(src.name || '')) && { cr: 1 }) };
   };
   const pseudo = (side, src, lines) => { unsure++; return make({ m: { i: `?${lines.join('|')}`, x: lines }, s: side, g: `?${lines.map(template).join('|')}`, l: 0, T: 0, nT: 0, sc: 0 }, src, lines); };
 

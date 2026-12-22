@@ -4,9 +4,9 @@ import { returned, assignments, list } from './luadata.js';
 const ARMOUR = ['amulet', 'belt', 'body', 'boots', 'gloves', 'helmet', 'jewel', 'quiver', 'ring', 'shield'];
 export const GAMES = {
   poe1: { repo: 'PathOfBuildingCommunity/PathOfBuilding', bases: [...ARMOUR, 'axe', 'bow', 'claw', 'dagger', 'mace', 'staff', 'sword', 'wand'],
-    files: ['ModExplicit', 'ModJewel', 'ModMaster', 'Essence'] },
+    files: ['ModExplicit', 'ModJewel', 'ModMaster', 'Essence', 'ModEldritch', 'ModVeiled'] },
   poe2: { repo: 'PathOfBuildingCommunity/PathOfBuilding-PoE2', bases: [...ARMOUR, 'bow', 'crossbow', 'dagger', 'focus', 'mace', 'sceptre', 'spear', 'staff', 'sword', 'talisman', 'traptool', 'wand', 'axe', 'claw', 'flail'],
-    files: ['ModItem', 'ModItemExclusive', 'ModVeiled', 'ModJewel', 'Essence', 'ModRunes'] },
+    files: ['ModItem', 'ModItemExclusive', 'ModVeiled', 'ModJewel', 'Essence', 'ModRunes', 'LiquidEmotions', 'ModBloodmarked'] },
 };
 export const dataFiles = game => [...GAMES[game].files, ...GAMES[game].bases.map(b => `Bases/${b}`)];
 export const rawUrl = (game, ref, f) => `https://raw.githubusercontent.com/${GAMES[game].repo}/${ref}/src/Data/${f}.lua`;
@@ -16,7 +16,7 @@ const DROP_TAGS = new Set(['genesis_tree_caster', 'genesis_tree_minion', 'ezomyt
 function mod(id, v, extra) {
   const w = list(v.weightKey), n = list(v.weightVal);
   return { i: id, t: v.type === 'Prefix' ? 'P' : 'S', a: v.affix || '', x: list(v), l: v.level || 1, g: v.group,
-    w: w.map((k, j) => [k, n[j] || 0]), ...extra };
+    w: w.map((k, j) => [k, n[j] || 0]), ...(list(v.modTags).length && { k: list(v.modTags) }), ...extra };
 }
 
 /** Lớp món đồ dùng trong bảng essence và trong giao diện. */
@@ -27,6 +27,24 @@ export function itemClass(b) {
   if (b.type === 'Trap') return 'TrapTool';
   return b.type;
 }
+
+/* Alloy PoE2 1.0: mỗi loại cho một dòng chắc chắn theo lớp đồ. Bảng lớp đồ: allthings.how (đọc 22/12/2026); con số lấy từ Path of Building. */
+const BODY = 'Body Armour', MARTIAL = ['Bow', 'Crossbow', 'Spear', 'Warstaff', 'One Hand Mace', 'Two Hand Mace', 'One Hand Sword', 'Two Hand Sword', 'One Hand Axe', 'Two Hand Axe', 'Talisman', 'Dagger', 'Claw', 'Flail', 'TrapTool'], CAST = ['Staff', 'Wand', 'Sceptre'], SHIELD = ['TowerShield', 'CrestShield', 'Targe', 'Buckler'];
+const ALLOY = {
+  'Runic Alloy': [[['Ring'], 'MaximumRunicWard1'], [['Amulet'], 'MaximumRunicWardPercent1'], [['Belt'], 'RunicWardRechargeRate1']],
+  'Adaptive Alloy': [[['Staff'], 'DamageAsExtraFireTwoHandWhileMissingRunicWard1'], [['Wand'], 'DamageAsExtraFireWhileMissingRunicWard1'], [['Gloves'], 'AttackSpeedIfMissingWardRecently1']],
+  'Protective Alloy': [[['Belt'], 'RecoverRunicWardOnCharmUse1'], [[...MARTIAL, ...CAST], 'MaximumRunicWardWeapon1'], [SHIELD, 'RunicWardOnBlock1']],
+  'Expansive Alloy': [[['Gloves'], 'RemnantPickupRange1'], [[BODY], 'PresenceAreaOfEffect1'], [['Helmet'], 'ManaCostEfficiency1'], [['Boots'], 'TemporaryMinionSkillLimit1']],
+  'Swift Alloy': [[['Gloves'], 'CastSpeedGloves1'], [['Ring'], 'AttackSpeedRing1'], [['Belt'], 'FlaskChargesPerSecond1'], [[...SHIELD, 'Focus'], 'TotemPlacementSpeed1']],
+  'Cyclonic Alloy': [[[BODY], 'ReducedSlowPotency1'], [['Boots'], 'SkillEffectDuration1'], [['Gloves'], 'DamagingAilmentDuration1'], [['Helmet'], 'ArchonDuration1']],
+  'Prismatic Alloy': [[['Gloves'], 'ElementalPenetration1'], [MARTIAL, 'AilmentMagnitude1'], [['Focus', 'Staff', 'Wand'], 'ExposureEffect1'], [['Sceptre'], 'MinionDamagingAilmentMagnitude1']],
+  'Mystic Alloy': [[['Helmet'], 'SpellAreaOfEffect1'], [['Gloves'], 'AttackAreaOfEffect1'], [['Boots'], 'SpiritOnBoots1'], [['Quiver'], 'ChanceToChain1'], [CAST, 'MaximumElementalInfusions1']],
+  'Sovereign Alloy': [[[...MARTIAL, ...CAST], 'EffectOfSocketedAugments1'], [[BODY, 'Helmet', 'Gloves', 'Boots', ...SHIELD, 'Focus'], 'LocalWardIncreasePercent1'], [['Ring', 'Amulet', 'Belt'], 'EffectOfResistanceMods1']],
+  'Celestial Alloy': [[['Staff', 'Wand'], 'SpellLevelManaHybrid1'], [MARTIAL, 'AccuracyCritChanceHybrid1']],
+  'Transcendent Alloy': [[['Staff'], 'CastSpeedDamageAsExtraColdHybrid1'], [['Focus', 'Wand'], 'CastSpeedDamageAsExtraColdHybridOneHand1'], [MARTIAL, 'AttributeIncreasedLocalPhysicalDamageHybrid1']],
+  "The Runebinder's Alloy": [[['Staff'], 'NaturesArchon1'], [['Wand'], 'ElementalSkillLimit1'], [['Sceptre'], 'PuppeteerStacks1'], [['Crossbow'], 'BallistaLimit1'], [['Bow'], 'MarkEffect']],
+  "The Runefather's Alloy": [[['One Hand Mace', 'Two Hand Mace'], 'RetainGlory1'], [['Warstaff'], 'BellLimit1'], [['Spear'], 'MeleeStrikeRange1'], [['Talisman'], 'LightningDamageIgnites1']],
+};
 
 const explicit = v => v.type === 'Prefix' || v.type === 'Suffix';
 const rolls = v => explicit(v) && list(v.weightVal).some(Boolean);
@@ -67,6 +85,21 @@ function buildPoe2(files) {
     }
     if (Object.keys(by).length) essences.push({ n: e.name, l: e.tierLevel, m: by });
   }
+  const alloys = [];
+  for (const [n, rows] of Object.entries(ALLOY)) {
+    const by = {}; for (const [cls, k] of rows) { const id = `Alloy${k}`, src = all[id]; if (!src) continue; if (!byId[id]) push(mod(id, src, { e: 1 })); for (const c of cls) by[c] = id; }
+    if (Object.keys(by).length) alloys.push({ n, m: by });
+  }
+  // Liquid Emotion: Alloy của jewel, tra theo tên jewel. Một loại có thể cho prefix hoặc suffix.
+  const jewels = returned(need('ModJewel'));
+  for (const e of Object.values(returned(need('LiquidEmotions')))) {
+    const by = {};
+    for (const [n, sides] of Object.entries(e.mods)) { const ids = Object.values(sides).filter(id => jewels[id] && explicit(jewels[id])); for (const id of ids) if (!byId[id]) push(mod(id, jewels[id], { j: 1, e: 1 })); if (ids.length) by[(e.radiusJewel ? 'Time-Lost ' : '') + n] = ids; }
+    if (Object.keys(by).length) alloys.push({ n: e.name, m: by, j: 1 });
+  }
+  // Dòng Bloodforged: 1 lọ cho 1 dòng ngẫu nhiên trong danh sách của lớp đồ
+  const VIAL = { karui: 'Bloodvial of Komaki', ezomyte: 'Bloodvial of Eldra', maraketh: 'Bloodvial of Rithva', vampire: 'Bloodvial of Sevira' };
+  const blood = Object.values(returned(need('ModBloodmarked'))).map(v => { const w = list(v.weightKey), n = list(v.weightVal); return { x: list(v), w: w.map((k, i) => [k, n[i] || 0]), v: list(v.modTags).map(t => VIAL[/conquerors_(\w+)_mod/.exec(t)?.[1]]).filter(Boolean) }; });
   const bases = [];
   for (const f of GAMES.poe2.bases) for (const b of Object.values(assignments(need(`Bases/${f}`), 'itemBases')))
     bases.push(baseItem(b.name, b, itemClass(b), b.tags?.not_for_sale || b.tags?.demigods));
@@ -74,7 +107,7 @@ function buildPoe2(files) {
   for (const [n, slots] of Object.entries(returned(need('ModRunes')))) for (const [slot, r] of Object.entries(slots)) {
     const x = list(r); if (x.length) runes.push({ n, s: slot, y: r.type, x, l: r.levelReq || 1 });
   }
-  return { mods, bases, essences, runes };
+  return { mods, bases, essences, runes, alloys, blood };
 }
 
 function buildPoe1(files) {
@@ -98,10 +131,19 @@ function buildPoe1(files) {
     const x = list(v); if (/cannot be changed|Cannot roll|Can have/i.test(x.join())) continue; // metamod: không phải dòng chỉ số
     bench.push({ i: `Bench${bench.length}`, t: v.type === 'Prefix' ? 'P' : 'S', a: v.affix || '', x, l: v.level || 1, g: v.group, w: [], c: Object.keys(v.types || {}) });
   }
+  for (const [id, v] of Object.entries(returned(need('ModVeiled')))) if (rolls(v)) push(mod(id, v, { v: 1 }));
+  // Implicit Eldritch: gộp 6 bậc của cùng một dòng, bỏ dòng chỉ có tác dụng khi gặp boss
+  const eld = new Map();
+  for (const [id, v] of Object.entries(returned(need('ModEldritch')))) {
+    const T = /EldritchImplicit(?:[A-Za-z]*)(\d)$/.exec(id), x = list(v); if (!T || !/Exarch|Eater/.test(v.type) || /while a (unique|pinnacle)|Presence/i.test(x.join()) || !x.length) continue;
+    const key = `${v.type}|${id.slice(0, -1)}`, w = list(v.weightKey), n = list(v.weightVal), c = w.filter((k, j) => n[j] && ['helmet', 'gloves', 'boots', 'body_armour'].includes(k)); if (!c.length) continue;
+    const e = eld.get(key) || { y: v.type === 'Exarch' ? 'x' : 'e', c: Object.fromEntries(c.map(k => [k, n[w.indexOf(k)]])), g: v.group, x: [] }; e.x[+T[1] - 1] = x.join('\n'); eld.set(key, e);
+  }
+  const eldritch = [...eld.values()].filter(e => e.x.length === 6 && !e.x.includes(undefined));
   const bases = [];
   for (const f of GAMES.poe1.bases) for (const [n, b] of Object.entries(assignments(need(`Bases/${f}`), 'itemBases')))
     bases.push(baseItem(n, b, b.type, b.tags?.demigods || b.tags?.experimental_base));
-  return { mods, bases, essences, bench, runes: [] };
+  return { mods, bases, essences, bench, eldritch, runes: [], alloys: [] };
 }
 
 export function buildData(game, files, meta) {

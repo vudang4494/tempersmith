@@ -3,7 +3,7 @@ import { ELEMENTS } from './keys.js';
 
 export const SLOTS = [
   ['weapon', 'Vũ khí', 'Weapon'], ['offhand', 'Tay trái', 'Off-hand'], ['helmet', 'Mũ', 'Helmet'], ['body', 'Áo', 'Body Armour'], ['gloves', 'Găng', 'Gloves'],
-  ['boots', 'Giày', 'Boots'], ['belt', 'Đai', 'Belt'], ['amulet', 'Dây chuyền', 'Amulet'], ['ring', 'Nhẫn', 'Ring'],
+  ['boots', 'Giày', 'Boots'], ['belt', 'Đai', 'Belt'], ['amulet', 'Dây chuyền', 'Amulet'], ['ring', 'Nhẫn 1', 'Ring 1'], ['ring2', 'Nhẫn 2', 'Ring 2'],
 ];
 export const WEAPONS = {
   poe2: { Wand: 'Wand', Staff: 'Staff', Sceptre: 'Sceptre', Bow: 'Bow', Crossbow: 'Crossbow', Spear: 'Spear', Warstaff: 'Quarterstaff', 'One Hand Mace': 'One Hand Mace', 'Two Hand Mace': 'Two Hand Mace',
@@ -21,11 +21,11 @@ export const DEFENCES = { es: ['Energy Shield', ['es'], 'int_armour'], ar: ['Arm
 const els = (prefix, on, w, off = 0) => Object.fromEntries(ELEMENTS.map(e => [`${prefix}_${e}`, on.includes(e) ? w : off]));
 const ELE = ['fire', 'cold', 'lightning'];
 const spell = el => ({ lvlSpell: 95, lvlAll: 95, ...els('lvl', [el], 100), spellDmg: 78, ...els('dmg', [el], 60), ...els('extra', ELEMENTS, 62), extra_physical: 40, ...els('spAdd', ELEMENTS, 45, 0), [`spAdd_${el}`]: 65,
-  cs: 70, crit: 40, critSpell: 48, critDmg: 38, critDmgSpell: 48, mana: 42, manaRegen: 32, spellProj: 35, infusion: 30, exposure: ELE.includes(el) ? 28 : 0, curse: 15, powerCh: 15, wither: el === 'chaos' ? 30 : 0, minDmg: 0 });
-const attack = ele => ({ as: 72, crit: 52, critDmg: 50, critDmgAtk: 50, lvlMelee: 75, lvlProj: 75, lvlAttack: 78, lvlAll: 60, lvlSock: 45, acc: 34, addProj: 70, bolts: 60, bowDmg: 55, pierce: 25, projSpeed: 20, lifeLeech: 28, manaLeech: 15, lifeHit: 15, weaponSpec: 25, rage: 20, frenzyCh: 20, ailMag: 15,
+  cs: 70, crit: 40, critSpell: 48, critDmg: 38, critDmgSpell: 48, mana: 42, manaRegen: 32, spellProj: 35, infusion: 30, exposure: ELE.includes(el) ? 28 : 0, curse: 15, powerCh: 15, wither: el === 'chaos' ? 30 : 0, minDmg: 0, pen: ELE.includes(el) ? 62 : 0, aoe: 30, dbl: 45, manaEff: 22, duration: 10, skillLimit: 18, totemSpd: 6 });
+const attack = ele => ({ as: 72, crit: 52, critDmg: 50, critDmgAtk: 50, lvlMelee: 75, lvlProj: 75, lvlAttack: 78, lvlAll: 60, lvlSock: 45, acc: 34, addProj: 70, bolts: 60, bowDmg: 55, pierce: 25, projSpeed: 20, lifeLeech: 28, manaLeech: 15, lifeHit: 15, weaponSpec: 25, rage: 20, frenzyCh: 20, ailMag: 15, aoe: 26, chain: 40, dbl: 50, range: 20, skillLimit: 12, totemSpd: 6, pen: ele ? 62 : 6,
   ...(ele ? { ...els('loc', ELE, 82), loc_physical: 25, locPhysPct: 15, eleAtk: 76, ...els('atk', ELE, 60), atk_physical: 30, ...els('dmg', ELE, 40), ...els('extra', ELE, 60) }
     : { loc_physical: 90, locPhysPct: 100, ...els('loc', ELE, 18), atk_physical: 62, ...els('atk', ELE, 20), dmg_physical: 40, dot: 20, extra_physical: 60 }) });
-const minion = { lvlMinion: 100, spirit: 88, spiritPct: 100, allyDmg: 85, allyAS: 58, allyCrit: 32, allyCritDmg: 28, allyCS: 18, ...els('allyAdd', ELEMENTS, 30), minLife: 45, presArea: 22, minDmg: 85, minAS: 62, minCrit: 30, minMS: 25, minDef: 30, allyRes: 12, lvlAll: 95, mana: 25, cs: 15 };
+const minion = { lvlMinion: 100, spirit: 88, spiritPct: 100, allyDmg: 85, allyAS: 58, allyCrit: 32, allyCritDmg: 28, allyCS: 18, ...els('allyAdd', ELEMENTS, 30), minLife: 45, presArea: 22, minDmg: 85, minAS: 62, minCrit: 30, minMS: 25, minDef: 30, minAil: 18, minLimit: 34, minCount: 60, allyRes: 12, duration: 8, lvlAll: 95, mana: 25, cs: 15 };
 
 // w: vũ khí hợp lệ; d: mặc định
 export const STYLES = {
@@ -52,10 +52,18 @@ export const CLASSES = {
 };
 
 const COMMON = { life: 82, lifePct: 62, fireRes: 60, coldRes: 60, lightRes: 60, allRes: 68, chaosRes: 48, maxRes: 62, ms: 100, str: 14, dex: 14, int: 14, allAttr: 28, mana: 18, manaRegen: 14, lifeRegen: 22, rarity: 8, stunThr: 14, stunRec: 6,
+  resEff: 30, augEff: 26, slow: 12, physTaken: 46, actSpd: 60,
   recoupLife: 20, critDef: 26, physRed: 34, ailDef: 12, block: 46, flask: 12, charm: 8, lifeKill: 6, manaKill: 6, recoupMana: 8 };
 
-/** Bảng trọng số cuối cùng của một nhân vật. */
-export function weights(ch) {
+/** Bốn mức người chơi chọn cho từng loại dòng. */
+export const LEVELS = [['Không cần', 'Not needed', 0], ['Có thì tốt', 'Nice to have', 26], ['Cần', 'Wanted', 62], ['Bắt buộc', 'Must have', 100]];
+export const levelOf = w => w >= 88 ? 3 : w >= 44 ? 2 : w >= 13 ? 1 : 0;
+const RES = { fireRes: 'fire', coldRes: 'cold', lightRes: 'light', chaosRes: 'chaos' }, CAP = 75;
+/** Còn thiếu bao nhiêu kháng nếu bỏ món đang mặc ở ô này ra. null: người chơi chưa nhập chỉ số. */
+export function resGap(ch, k, worn = 0) { const v = ch.stats?.[RES[k]]; return v == null || v === '' ? null : CAP - (+v - worn); }
+
+/** Bảng trọng số cuối cùng của một nhân vật. wornRes: kháng do món đang mặc ở ô này cho. */
+export function weights(ch, wornRes = {}) {
   const w = { ...COMMON };
   for (const [k, v] of Object.entries(STYLES[ch.style].k)) w[k] = Math.max(w[k] || 0, v);
   const def = DEFENCES[ch.def][1];
@@ -63,20 +71,23 @@ export function weights(ch) {
   if (def.includes('es')) w.esRecharge = 24;
   if (def.includes('evasion')) { w.deflect = 34; w.suppress = 72; }
   if (def.includes('armour')) w.armEle = 40;
-  for (const k of ch.need || []) w[k] = Math.min(100, Math.max(w[k] || 0, 40) + 28);
   // Mức ưu tiên sống sót: hc 1.2, cân bằng 1, damage 0.75
   const f = { hc: 1.2, mid: 1, dmg: 0.75 }[ch.safety] ?? 1;
   for (const k of [...Object.keys(COMMON), 'es', 'armour', 'evasion', 'esRecharge', 'deflect', 'suppress', 'armEle'])
     if (!['mana', 'manaRegen', 'rarity', 'str', 'dex', 'int', 'ms'].includes(k)) w[k] = Math.min(100, (w[k] || 0) * f);
-  return { ...w, ...(ch.custom || {}) };
+  // Kháng: tính theo số còn thiếu tới 75%. Dư rồi thì gần như vô giá trị, thiếu nhiều thì quan trọng ngang Life.
+  const need = []; for (const k of Object.keys(RES)) { const g = resGap(ch, k, wornRes[k]); if (g == null) { if (k !== 'chaosRes') need.push(1); continue; } const q = Math.max(0.12, Math.min(1.3, g / 30)); w[k] = Math.min(100, w[k] * q); if (k !== 'chaosRes') need.push(q); }
+  w.allRes = Math.min(100, w.allRes * need.reduce((a, x) => a + x, 0) / 3);
+  for (const [k, l] of Object.entries(ch.want || {})) w[k] = LEVELS[l][2];
+  return w;
 }
 
 export function newCharacter(game, cls) {
   const [style, def, weapon, offhand] = CLASSES[game][cls];
-  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: game === 'poe2' ? 100 : 150, safety: 'hc', need: [] };
+  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: game === 'poe2' ? 100 : 150, safety: 'hc', want: {}, stats: {}, worn: {} };
 }
 
 /** Các lớp đồ của từng ô. */
 export function slotClass(ch, slot) {
-  return { weapon: ch.weapon, offhand: needsOffhand(ch.weapon) && ch.offhand !== 'none' ? ch.offhand : null, helmet: 'Helmet', body: 'Body Armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring' }[slot];
+  return { weapon: ch.weapon, offhand: needsOffhand(ch.weapon) && ch.offhand !== 'none' ? ch.offhand : null, helmet: 'Helmet', body: 'Body Armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring' }[slot];
 }

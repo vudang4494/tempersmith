@@ -1,17 +1,23 @@
 # Tempersmith
 
-Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, press Ctrl+C, and a panel opens next to your cursor: what to add next, which orb, essence, omen or bone to use, the exact odds, and the cost. [Tiếng Việt](README.vi.md)
+Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, press Ctrl+C, and a panel opens next to your cursor: what to use next, the odds, the cost, and when to stop. [Tiếng Việt](README.vi.md)
 
-![The panel shown next to the cursor](docs/overlay.png)
+![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.png)
 
-- **Fills in the empty slots for you.** Each open prefix or suffix shows the recommended step ("Mod 4: Preserved Jawbone", "Mod 5: Exalted Orb") with the chance of every useful result.
-- **"I want this modifier."** Pick Life, a resistance, +skill levels and so on, and compare every way to get it: chance per use, cost per use, cost divided by chance, and what you may lose.
-- **Knows when to stop.** Compares continuing, stopping and starting over within your budget.
-- **Plans from a white base.** Base choice, when to keep or drop a Magic item, and simulated cost for any class, damage type, defence and weapon.
-- **Current prices** for the Hardcore trade leagues of both games, from poe.ninja, refreshed hourly and editable.
-- Interface in Vietnamese and English.
+<img src="docs/panel.png" width="460" align="right" alt="The panel shown next to the cursor">
 
-![Every way to get a modifier, compared](docs/item.png)
+- **Modifier by modifier.** Modifier 3 needs a Greater Essence of the Body, modifier 4 an Exalted Orb or a Preserved Rib, each with the chance of every useful result.
+- **"I want this one."** Pick Life, a resistance or a skill level and see every sensible way to get it, best first.
+- **Tells you why.** Every step comes with its reason, where to get the material, the cost of the whole route, and what to do if it misses.
+- **Knows when to stop.** Continuing, stopping and starting over are compared within your budget, and checked by simulation.
+- **Fits your character.** Class, damage type, armour, the resistances you still lack and what you already wear.
+- **Plans from a white base** for any slot.
+- **Hardcore trade prices** of both games, refreshed hourly from poe.ninja and editable.
+- Vietnamese and English.
+
+<br clear="right">
+
+![Materials by item state, with what each one does on your item type](docs/materials.png)
 
 ## Install
 
@@ -44,7 +50,14 @@ Grinding Gear Games does not approve individual tools and can change its policy.
 
 For PoE2, pool totals match published community measurements exactly for Evasion boots and within 1% for one-hand maces (`test/core.test.mjs`). Other weapon and caster weights are less certain. Trust the ranking of methods more than the last digit.
 
-Not modelled yet: alloys, catalysts, recombinators, Fracturing Orb, Bloodvials, Homogenising omens (PoE2); fossils, Harvest, Eldritch implicits, metamods, veiled orbs, influence orbs (PoE1).
+### What is covered
+
+| | Used in the advice | Explained in Materials only |
+|---|---|---|
+| PoE2 | orbs of every grade, essences, bones with side, lord and Echoes omens, alloys, Liquid Emotions, forgemarks, Fluxes, runes, catalysts | Bloodvials, Fracturing Orb, Coronation, Homogenising and Sanctification omens, Sanguar, Vaal |
+| PoE1 | orbs, essences, fossils (1 or 2 at a time), Harvest reforges and resistance swaps, bench, multiple bench crafts, side locks, Eldritch, influence and veiled orbs, catalysts | special fossils, Harvest enchants, Awakener's Orb, Orb of Dominance, Fracturing Orb, Vaal |
+
+A method only shows up in the advice when it has a current Hardcore price, or one you typed in. Recombinators are not covered. Assumptions are marked `[giả định]` in the rules files.
 
 ## Develop
 
@@ -55,10 +68,10 @@ node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # reb
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/core.js` is game-independent. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
-Modifier data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Font: Be Vietnam Pro (OFL).
+Modifier data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

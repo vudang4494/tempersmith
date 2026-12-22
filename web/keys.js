@@ -22,11 +22,15 @@ const RULES = [
   [/^allies .*regenerate/, 'allyRegen'], [/^allies .*resist/, 'allyRes'],
   [/presence area/, 'presArea'],
   [/^minions (deal|have) .*increased damage/, 'minDmg'], [/^minions .*attack and cast speed/, 'minAS'],
+  [/^minions .*magnitude of damaging ailments/, 'minAil'], [/temporary minion skills/, 'minLimit'], [/maximum number of (raised zombies|skeletons|spectres)/, 'minCount'],
   [/^minions .*maximum life/, 'minLife'], [/^minions .*critical/, 'minCrit'], [/^minions .*movement/, 'minMS'], [/^minions/, 'minDef'],
   [/level of all minion/, 'lvlMinion'], [/level of all trap/, 'lvlTrap'], [/level of all melee/, 'lvlMelee'],
   [/level of all projectile/, 'lvlProj'], [/level of all attack/, 'lvlAttack'],
   [new RegExp(`level of all (${EL})( spell)? skill`), m => `lvl_${m[1]}`],
   [/level of all spell/, 'lvlSpell'], [/level of all skill/, 'lvlAll'], [/level of (all|socketed)/, 'lvlSock'],
+  [/penetrates? .*elemental resist/, 'pen'], [/explicit resistance modifier/, 'resEff'], [/effect of socketed augment/, 'augEff'], [/slowing potency/, 'slow'],
+  [/physical damage from hits taken as/, 'physTaken'], [/double damage/, 'dbl'], [/action speed/, 'actSpd'], [/mana cost efficiency/, 'manaEff'], [/to weapon range|strike range/, 'range'],
+  [/ballista totem limit|limit for elemental/, 'skillLimit'], [/totem placement/, 'totemSpd'], [/area of effect/, 'aoe'], [/chance to chain/, 'chain'], [/skill effect duration/, 'duration'],
   [/increased maximum life$/, 'lifePct'], [/to maximum life$/, 'life'],
   [/increased maximum mana$/, 'manaPct'], [/to maximum mana$/, 'mana'], [/mana regeneration rate/, 'manaRegen'],
   [/life regeneration|regenerate # life|# life per second/, 'lifeRegen'],
@@ -52,7 +56,7 @@ const RULES = [
   [/critical (hit|strike) chance/, 'crit'], [/critical (damage bonus|strike multiplier)/, 'critDmg'],
   [/projectile speed/, 'projSpeed'], [/pierce/, 'pierce'], [/additional (projectile|arrow)/, m => /spell/.test(m.input) ? 'spellProj' : 'addProj'], [/additional bolt/, 'bolts'],
   [/flask/, 'flask'], [/charm/, 'charm'], [/curse/, 'curse'], [/withered/, 'wither'], [/decay/, 'decay'], [/exposure/, 'exposure'], [/infusion/, 'infusion'],
-  [/ignite|flammability|freeze|shock/, 'ailAtk'], [/damaging ailments/, 'ailMag'], [/trap limit/, 'trapLimit'], [/throwing traps/, 'trapCd'],
+  [/ignite|flammability|freeze|shock/, 'ailAtk'], [/damaging ailments|magnitude of ailments/, 'ailMag'], [/trap limit/, 'trapLimit'], [/throwing traps/, 'trapCd'],
   [/power charge/, 'powerCh'], [/frenzy charge/, 'frenzyCh'], [/endurance charge/, 'enduCh'], [/rage/, 'rage'],
   [/aftershock|fissure|warcries|break .*armour|glory|shapeshift|shade|darkness|grenade|penalty from using skills/, 'weaponSpec'],
   [/thorns|reflects/, 'thorns'], [/stun/, 'stun'], [/attribute requirements/, 'attrReq'], [/light radius/, 'light'], [/ward/, 'ward'],
@@ -80,21 +84,24 @@ export function keysOf(line) {
 // ---- Tên tiếng Việt / tiếng Anh ngắn của từng khoá ----
 const E = { fire: ['Lửa', 'Fire'], cold: ['Băng', 'Cold'], lightning: ['Sét', 'Lightning'], chaos: ['Chaos', 'Chaos'], physical: ['vật lý', 'Physical'] };
 const N = {
-  life: ['Máu', 'Life'], lifePct: ['% máu tối đa', '% Life'], mana: ['Mana', 'Mana'], manaPct: ['% mana tối đa', '% Mana'], manaRegen: ['Hồi mana', 'Mana regen'], lifeRegen: ['Hồi máu', 'Life regen'],
-  es: ['Energy Shield', 'Energy Shield'], armour: ['Armour', 'Armour'], evasion: ['Evasion', 'Evasion'], esRecharge: ['Nạp Energy Shield', 'ES recharge'], deflect: ['Deflection', 'Deflection'],
+  life: ['Life', 'Life'], lifePct: ['% Life', '% Life'], mana: ['Mana', 'Mana'], manaPct: ['% Mana', '% Mana'], manaRegen: ['Hồi mana', 'Mana regen'], lifeRegen: ['Hồi Life', 'Life regen'],
+  es: ['Energy Shield', 'Energy Shield'], armour: ['Armour', 'Armour'], evasion: ['Evasion', 'Evasion'], esRecharge: ['Energy Shield nạp nhanh', 'ES recharge'], deflect: ['Deflection', 'Deflection'],
   armEle: ['Armour chặn nguyên tố', 'Armour to elemental'], physRed: ['Giảm damage vật lý', 'Phys reduction'], critDef: ['Giảm damage chí mạng nhận vào', 'Crit defence'], suppress: ['Chặn Spell (Suppress)', 'Suppress'], block: ['Block', 'Block'],
   fireRes: ['Kháng Lửa', 'Fire res'], coldRes: ['Kháng Băng', 'Cold res'], lightRes: ['Kháng Sét', 'Lightning res'], chaosRes: ['Kháng Chaos', 'Chaos res'], allRes: ['Mọi kháng nguyên tố', 'All ele res'], maxRes: ['Kháng tối đa', 'Max res'],
   str: ['Strength', 'Strength'], dex: ['Dexterity', 'Dexterity'], int: ['Intelligence', 'Intelligence'], allAttr: ['Mọi thuộc tính', 'All attributes'],
-  ms: ['Tốc độ chạy', 'Move speed'], spirit: ['Spirit', 'Spirit'], spiritPct: ['% Spirit', '% Spirit'], rarity: ['Độ hiếm đồ rơi', 'Rarity'], stunThr: ['Chống choáng', 'Stun threshold'], stunRec: ['Hồi choáng', 'Stun recovery'], ailDef: ['Giảm hiệu ứng xấu', 'Ailment defence'],
-  recoupLife: ['Damage nhận hồi thành máu', 'Life recoup'], recoupMana: ['Damage nhận hồi thành mana', 'Mana recoup'], lifeLeech: ['Hút máu', 'Life leech'], manaLeech: ['Hút mana', 'Mana leech'], lifeKill: ['Máu khi giết', 'Life on kill'], manaKill: ['Mana khi giết', 'Mana on kill'], lifeHit: ['Máu khi đánh trúng', 'Life on hit'],
+  ms: ['Movement Speed', 'Movement Speed'], spirit: ['Spirit', 'Spirit'], spiritPct: ['% Spirit', '% Spirit'], rarity: ['Độ hiếm đồ rơi', 'Rarity'], stunThr: ['Chống choáng', 'Stun threshold'], stunRec: ['Hồi choáng', 'Stun recovery'], ailDef: ['Giảm hiệu ứng xấu', 'Ailment defence'],
+  recoupLife: ['Damage nhận hồi thành Life', 'Life recoup'], recoupMana: ['Damage nhận hồi thành mana', 'Mana recoup'], lifeLeech: ['Hút Life', 'Life leech'], manaLeech: ['Hút mana', 'Mana leech'], lifeKill: ['Life khi giết', 'Life on kill'], manaKill: ['Mana khi giết', 'Mana on kill'], lifeHit: ['Life khi đánh trúng', 'Life on hit'],
   lvlMinion: ['+Level Minion', '+Minion level'], lvlTrap: ['+Level Trap', '+Trap level'], lvlMelee: ['+Level Melee', '+Melee level'], lvlProj: ['+Level Projectile', '+Projectile level'], lvlAttack: ['+Level Attack', '+Attack level'], lvlSpell: ['+Level mọi Spell', '+Spell level'], lvlAll: ['+Level mọi Skill', '+All skill level'], lvlSock: ['+Level gem trong đồ', '+Socketed gems'],
-  minDmg: ['Damage Minion', 'Minion damage'], minAS: ['Tốc độ đánh Minion', 'Minion speed'], minLife: ['Máu Minion', 'Minion life'], minCrit: ['Chí mạng Minion', 'Minion crit'], minMS: ['Tốc độ chạy Minion', 'Minion move speed'], minDef: ['Phòng thủ Minion', 'Minion defence'],
-  allyDmg: ['Damage đồng minh gần bạn', 'Ally damage'], allyAS: ['Tốc độ đánh đồng minh', 'Ally attack speed'], allyCS: ['Tốc độ cast đồng minh', 'Ally cast speed'], allyCrit: ['Chí mạng đồng minh', 'Ally crit'], allyCritDmg: ['Damage chí mạng đồng minh', 'Ally crit damage'], allyRegen: ['Hồi máu đồng minh', 'Ally regen'], allyRes: ['Kháng đồng minh', 'Ally res'], presArea: ['Vùng Presence', 'Presence area'],
+  minDmg: ['Damage Minion', 'Minion damage'], minAS: ['Tốc độ đánh và cast Minion', 'Minion speed'], minLife: ['Life Minion', 'Minion life'], minCrit: ['Chí mạng Minion', 'Minion crit'], minMS: ['Movement Speed Minion', 'Minion move speed'], minDef: ['Phòng thủ Minion', 'Minion defence'],
+  allyDmg: ['Damage đồng minh gần bạn', 'Ally damage'], allyAS: ['Tốc độ đánh đồng minh', 'Ally attack speed'], allyCS: ['Tốc độ cast đồng minh', 'Ally cast speed'], allyCrit: ['Chí mạng đồng minh', 'Ally crit'], allyCritDmg: ['Damage chí mạng đồng minh', 'Ally crit damage'], allyRegen: ['Hồi Life đồng minh', 'Ally regen'], allyRes: ['Kháng đồng minh', 'Ally res'], presArea: ['Vùng Presence', 'Presence area'],
   eleAtk: ['% damage nguyên tố đòn đánh', '% Ele attack damage'], spellDmg: ['% Spell Damage', '% Spell damage'], bowDmg: ['Damage Bow', 'Bow damage'], locPhysPct: ['% damage vật lý vũ khí', '% Weapon physical'],
   as: ['Tốc độ đánh', 'Attack speed'], cs: ['Tốc độ cast', 'Cast speed'], acc: ['Accuracy', 'Accuracy'], crit: ['Tỉ lệ chí mạng', 'Crit chance'], critDmg: ['Damage chí mạng', 'Crit damage'], critSpell: ['Chí mạng Spell', 'Spell crit'], critDmgSpell: ['Damage chí mạng Spell', 'Spell crit damage'],
   projSpeed: ['Tốc độ đạn', 'Projectile speed'], pierce: ['Xuyên mục tiêu', 'Pierce'], addProj: ['Thêm đạn / mũi tên', 'Extra projectiles'], spellProj: ['Thêm đạn Spell', 'Extra spell projectiles'], bolts: ['Thêm bolt', 'Extra bolts'],
   flask: ['Flask', 'Flask'], charm: ['Charm', 'Charm'], curse: ['Curse mạnh hơn', 'Curse effect'], wither: ['Withered', 'Withered'], decay: ['Decay', 'Decay'], exposure: ['Exposure', 'Exposure'], infusion: ['Infusion', 'Infusion'], ailAtk: ['Gây hiệu ứng nguyên tố', 'Ailment chance'], ailMag: ['Bleed / Poison / Ignite mạnh hơn', 'Ailment magnitude'],
   trapLimit: ['Giới hạn Trap', 'Trap limit'], trapCd: ['Hồi chiêu Trap', 'Trap cooldown'], powerCh: ['Power Charge', 'Power Charge'], frenzyCh: ['Frenzy Charge', 'Frenzy Charge'], enduCh: ['Endurance Charge', 'Endurance Charge'], rage: ['Rage', 'Rage'], weaponSpec: ['Dòng riêng của vũ khí', 'Weapon special'],
+  minAil: ['Bleed / Poison / Ignite của Minion', 'Minion ailments'], minLimit: ['Giới hạn Minion tạm thời', 'Temporary minion limit'], minCount: ['Thêm số Minion tối đa', 'Maximum minions'], pen: ['Xuyên kháng nguyên tố', 'Elemental penetration'], resEff: ['Dòng kháng trên món này mạnh hơn', 'Resistance mods stronger'], augEff: ['Rune, Soul Core trong món mạnh hơn', 'Socketed augments stronger'],
+  slow: ['Ít bị làm chậm', 'Slow resistance'], physTaken: ['Đổi damage vật lý nhận vào sang nguyên tố', 'Phys taken as element'], dbl: ['Cơ hội gây damage gấp đôi', 'Double damage'], actSpd: ['Action Speed', 'Action speed'], manaEff: ['Skill tốn ít mana', 'Mana cost efficiency'], range: ['Tầm đánh', 'Weapon range'],
+  skillLimit: ['Giới hạn skill', 'Skill limit'], totemSpd: ['Tốc độ đặt Totem', 'Totem placement speed'], aoe: ['Vùng ảnh hưởng', 'Area of effect'], chain: ['Cơ hội Chain', 'Chain chance'], duration: ['Thời lượng skill', 'Skill duration'],
   thorns: ['Phản damage', 'Thorns'], stun: ['Gây choáng', 'Stun'], attrReq: ['Giảm yêu cầu thuộc tính', 'Attribute req.'], light: ['Tầm sáng', 'Light radius'], ward: ['Ward', 'Ward'], dot: ['Damage theo thời gian', 'DoT multiplier'],
 };
 const EN = {
@@ -110,7 +117,7 @@ export function keyName(k, lang = 'vi') {
 export const ELEMENTS = Object.keys(E);
 
 /** Dòng làm hại nhân vật ("-10% to all Maximum...", "15% less maximum Life", "25% reduced effect"). */
-export const isPenalty = line => /(^|[^\d(])-\d/.test(line) || / less /.test(line) || / reduced /.test(line) && !keysOf(line).some(k => ['attrReq', 'ailDef', 'critDef', 'flask', 'charm', 'stun'].includes(k));
+export const isPenalty = line => /(^|[^\d(])-\d/.test(line) || / less /.test(line) || / reduced /.test(line) && !keysOf(line).some(k => ['attrReq', 'ailDef', 'critDef', 'flask', 'charm', 'stun', 'slow'].includes(k));
 
 /** Dòng mod diễn giải ngắn bằng tiếng Việt: "Kháng Lửa: +35%". Trả '' nếu chưa có trong từ điển. */
 export function viLine(line) {

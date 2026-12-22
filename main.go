@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,7 +40,8 @@ type app struct {
 	token string
 	host  string
 	watch atomic.Bool
-	mode  func(string, int) // đổi cửa sổ: "main", hoặc "overlay" kèm chiều cao nội dung
+	panel func(cmd string, height int) // bảng cạnh chuột: show (kèm chiều cao nội dung), hide, pin, unpin; main: mở cửa sổ chính
+	open  func(link string) error      // mở trang phát hành bằng trình duyệt mặc định
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
@@ -51,9 +53,6 @@ func (a *app) emit(name string, v any) {
 		return
 	}
 	data := string(b)
-	if s, ok := v.(string); ok && name == "mode" {
-		data = s
-	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for c := range a.subs {
@@ -155,6 +154,60 @@ func (a *app) prices(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.Copy(w, io.LimitReader(res.Body, maxBody))
 }
 
+const repo = "vudang4494/tempersmith"
+
+var releaseAPI = "https://api.github.com/repos/" + repo + "/releases/latest"
+
+// latest cho biết có bản mới hơn bản đang chạy không. Không có mạng thì trả lỗi, giao diện bỏ qua.
+func (a *app) latest(w http.ResponseWriter, r *http.Request) {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, releaseAPI, nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	req.Header.Set("User-Agent", "Tempersmith/"+version)
+	res, err := client.Do(req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer res.Body.Close()
+	var rel struct {
+		Tag string `json:"tag_name"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&rel) != nil {
+		http.Error(w, "GitHub trả mã "+res.Status, http.StatusBadGateway)
+		return
+	}
+	out := map[string]string{"version": version, "newer": ""}
+	if newer(rel.Tag, version) {
+		out["newer"] = rel.Tag
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// newer so hai số phiên bản dạng 1.2.3. Bản tự build (dev) không bị nhắc.
+func newer(tag, have string) bool {
+	parse := func(s string) (v [3]int, ok bool) {
+		p := strings.Split(strings.TrimPrefix(s, "v"), ".")
+		if len(p) != 3 {
+			return v, false
+		}
+		for i, x := range p {
+			n, err := strconv.Atoi(x)
+			if err != nil {
+				return v, false
+			}
+			v[i] = n
+		}
+		return v, true
+	}
+	x, ok1 := parse(tag)
+	y, ok2 := parse(have)
+	return ok1 && ok2 && slices.Compare(x[:], y[:]) > 0
+}
+
 func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	f, ok := w.(http.Flusher)
 	if !ok {
@@ -193,11 +246,13 @@ func (a *app) routes() http.Handler {
 	fail := func(w http.ResponseWriter, err error) { http.Error(w, err.Error(), http.StatusBadRequest) }
 	m := http.NewServeMux()
 	m.Handle("/", http.FileServerFS(sub))
-	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		b, _ := webFS.ReadFile("web/index.html")
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(strings.Replace(string(b), "<script", "<script>window.TEMPERSMITH=1</script>\n<script", 1)))
-	})
+	for path, file := range map[string]string{"GET /{$}": "web/index.html", "GET /panel.html": "web/panel.html"} {
+		m.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
+			b, _ := webFS.ReadFile(file)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(strings.Replace(string(b), "<script", "<script>window.TEMPERSMITH=1</script>\n<script", 1)))
+		})
+	}
 	m.HandleFunc("GET /data/{file}", func(w http.ResponseWriter, r *http.Request) {
 		g := strings.TrimSuffix(r.PathValue("file"), ".json")
 		if !games(g) {
@@ -223,7 +278,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /api/state", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.save("state.json", r.Body, nil); err != nil {
 			fail(w, err)
+			return
 		}
+		a.emit("state", r.Header.Get("X-Client")) // cửa sổ kia đọc lại nhân vật, giá
 	})
 	m.HandleFunc("POST /api/data/{game}", func(w http.ResponseWriter, r *http.Request) {
 		g := r.PathValue("game")
@@ -243,15 +300,24 @@ func (a *app) routes() http.Handler {
 	})
 	m.HandleFunc("POST /api/window", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 16))
-		name, size, _ := strings.Cut(string(b), " ")
-		if a.mode == nil || (name != "main" && name != "overlay") {
+		cmd, size, _ := strings.Cut(string(b), " ")
+		if a.panel == nil || !slices.Contains([]string{"show", "hide", "pin", "unpin", "main"}, cmd) {
 			return
 		}
 		height, err := strconv.Atoi(size)
 		if err != nil {
-			height = 470
+			height = 480
 		}
-		a.mode(name, min(max(height, 200), 900))
+		a.panel(cmd, min(max(height, 80), 1400))
+	})
+	m.HandleFunc("GET /api/version", a.latest)
+	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, _ *http.Request) { // chỉ mở được đúng một trang
+		if a.open == nil {
+			return
+		}
+		if err := a.open("https://github.com/" + repo + "/releases/latest"); err != nil {
+			fail(w, err)
+		}
 	})
 	// Đường dẫn có mã ngẫu nhiên và kiểm tra Host: trang web khác trong trình duyệt không gọi vào được.
 	inner := http.StripPrefix("/"+a.token, m)

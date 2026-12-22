@@ -29,11 +29,10 @@ var (
 	pCursor      = user32.NewProc("GetCursorPos")
 	pSetPos      = user32.NewProc("SetWindowPos")
 	pGetRect     = user32.NewProc("GetWindowRect")
-	pGetLong     = user32.NewProc("GetWindowLongPtrW")
 	pSetLong     = user32.NewProc("SetWindowLongPtrW")
-	pGetPlace    = user32.NewProc("GetWindowPlacement")
-	pSetPlace    = user32.NewProc("SetWindowPlacement")
 	pForeground  = user32.NewProc("SetForegroundWindow")
+	pShow        = user32.NewProc("ShowWindow")
+	pIconic      = user32.NewProc("IsIconic")
 	pFindWindow  = user32.NewProc("FindWindowW")
 	pMonitorAt   = user32.NewProc("MonitorFromPoint")
 	pMonitorInfo = user32.NewProc("GetMonitorInfoW")
@@ -44,34 +43,26 @@ var (
 )
 
 const (
-	title          = "Tempersmith"
-	vkControl      = 0x11
-	cfUnicode      = 13
-	wsOverlapped   = 0x00CF0000
-	wsPopup        = 0x80000000
-	exNoActivate   = 0x08000000
-	exToolWindow   = 0x00000080
-	swpNoActivate  = 0x0010
-	swpFrame       = 0x0020
-	swpShow        = 0x0040
-	swShowMinNoAct = 7
+	title         = "Tempersmith"
+	panelTitle    = "Tempersmith panel"
+	vkControl     = 0x11
+	cfUnicode     = 13
+	wsPopup       = 0x80000000
+	exNoActivate  = 0x08000000
+	exToolWindow  = 0x00000080
+	swpNoActivate = 0x0010
+	swpFrame      = 0x0020
+	swpShow       = 0x0040
 )
 
 var ( // chỉ số âm phải đi qua biến để đổi kiểu
 	gwlStyle   = -16
 	gwlExStyle = -20
 	topMost    = -1
-	noTopMost  = -2
-	hwndBottom = 1
 )
 
 type point struct{ X, Y int32 }
 type rect struct{ L, T, R, B int32 }
-type placement struct {
-	Len, Flags, Show uint32
-	Min, Max         point
-	Normal           rect
-}
 type monitorInfo struct {
 	Size          uint32
 	Monitor, Work rect
@@ -154,19 +145,15 @@ func watchCopies(a *app, copying func() bool, onItem func(point)) {
 	}
 }
 
-type window struct {
-	h       uintptr
-	mu      sync.Mutex
-	overlay bool
-	asked   point // chỗ bấm Ctrl+C gần nhất
-	origin  point
-	style   uintptr
-	ex      uintptr
-	place   placement
+// Bảng cạnh chuột là một cửa sổ riêng, dựng sẵn và để ngoài màn hình nên hiện ra ngay.
+type panel struct {
+	h      uintptr
+	mu     sync.Mutex
+	shown  bool
+	pinned bool
+	asked  point // chỗ bấm Ctrl+C gần nhất
+	origin point
 }
-
-func (w *window) long(i int) uintptr       { r, _, _ := pGetLong.Call(w.h, uintptr(i)); return r }
-func (w *window) setLong(i int, v uintptr) { pSetLong.Call(w.h, uintptr(i), v) }
 
 // workArea là phần màn hình chứa điểm p, trừ taskbar.
 func workArea(p point) rect {
@@ -176,89 +163,105 @@ func workArea(p point) rect {
 	return mi.Work
 }
 
-// fit thu cửa sổ lại nếu màn hình nhỏ, để thanh tiêu đề không bị tràn ra ngoài.
-func (w *window) fit() {
+// fit thu cửa sổ chính lại nếu màn hình nhỏ, để thanh tiêu đề không bị tràn ra ngoài.
+func fit(h uintptr) {
 	var r rect
-	pGetRect.Call(w.h, uintptr(unsafe.Pointer(&r)))
+	pGetRect.Call(h, uintptr(unsafe.Pointer(&r)))
 	a := workArea(point{(r.L + r.R) / 2, (r.T + r.B) / 2})
 	width, height := min(r.R-r.L, a.R-a.L), min(r.B-r.T, a.B-a.T)
 	x, y := a.L+(a.R-a.L-width)/2, a.T+(a.B-a.T-height)/2
-	pSetPos.Call(w.h, 0, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 4)
+	pSetPos.Call(h, 0, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 4)
 }
 
-// showOverlay đưa cửa sổ thành bảng nổi cạnh chuột, không cướp quyền điều khiển của game.
-func (w *window) showOverlay(tall int) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	c := w.asked
-	if !w.overlay {
-		w.style, w.ex = w.long(gwlStyle), w.long(gwlExStyle)
-		w.place.Len = uint32(unsafe.Sizeof(w.place))
-		pGetPlace.Call(w.h, uintptr(unsafe.Pointer(&w.place)))
+const away = -32000 // toạ độ ngoài mọi màn hình
+
+// prepare biến cửa sổ thường thành bảng nổi: không viền, không hiện ở taskbar, không cướp quyền điều khiển của game.
+func (p *panel) prepare() {
+	set := func(i int, v uintptr) { pSetLong.Call(p.h, uintptr(i), v) }
+	pShow.Call(p.h, 0)
+	set(gwlStyle, wsPopup)
+	set(gwlExStyle, exNoActivate|exToolWindow)
+	pos := away
+	pSetPos.Call(p.h, uintptr(topMost), uintptr(pos), uintptr(pos), 460, 480, swpNoActivate|swpFrame|swpShow)
+}
+
+func (p *panel) show(tall int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.pinned || !p.shown {
+		p.origin = p.asked
 	}
-	w.overlay, w.origin = true, c
-	scale := 1.0
+	c, scale := p.origin, 1.0
 	if pDpi.Find() == nil {
-		if d, _, _ := pDpi.Call(w.h); d > 0 {
+		if d, _, _ := pDpi.Call(p.h); d > 0 {
 			scale = float64(d) / 96
 		}
 	}
 	area := workArea(c)
-	width, height := int32(640*scale), min(int32(float64(tall)*scale), area.B-area.T)
+	width, height := int32(460*scale), min(int32(float64(tall)*scale), area.B-area.T)
 	x, y := c.X+int32(28*scale), c.Y-height/3
 	if x+width > area.R { // không đủ chỗ bên phải thì sang trái
 		x = c.X - width - int32(28*scale)
 	}
 	x, y = max(x, area.L), min(max(y, area.T), area.B-height)
-	w.setLong(gwlStyle, w.style&^wsOverlapped&^0x21000000|wsPopup)
-	w.setLong(gwlExStyle, w.ex|exNoActivate|exToolWindow)
-	pSetPos.Call(w.h, uintptr(topMost), uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpNoActivate|swpFrame|swpShow)
+	p.shown = true
+	pSetPos.Call(p.h, uintptr(topMost), uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpNoActivate|swpShow)
 }
 
-// restore trả cửa sổ về như trước. front: người chơi muốn xem đầy đủ.
-func (w *window) restore(front bool) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if !w.overlay {
-		return
-	}
-	w.overlay = false
-	w.setLong(gwlStyle, w.style&^wsPopup|wsOverlapped)
-	w.setLong(gwlExStyle, w.ex)
-	z, flags := uintptr(hwndBottom), uintptr(swpNoActivate)
-	if front {
-		z, flags = 0, 0
-		w.place.Show = 1
-	} else if w.place.Show == 2 {
-		w.place.Show = swShowMinNoAct
-	} else {
-		w.place.Show = 4 // hiện nhưng không cướp quyền điều khiển
-	}
-	pSetPos.Call(w.h, uintptr(noTopMost), 0, 0, 0, 0, 3|swpNoActivate|swpFrame)
-	pSetPlace.Call(w.h, uintptr(unsafe.Pointer(&w.place)))
-	pSetPos.Call(w.h, z, 0, 0, 0, 0, 3|flags)
-	if front {
-		pForeground.Call(w.h)
-	}
+func (p *panel) hide() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.shown, p.pinned = false, false
+	pos := away
+	pSetPos.Call(p.h, uintptr(topMost), uintptr(pos), uintptr(pos), 0, 0, swpNoActivate|1)
 }
 
 // leaving: chuột đã rời món đồ và không nằm trên bảng.
-func (w *window) leaving() bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if !w.overlay {
+func (p *panel) leaving() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.shown || p.pinned {
 		return false
 	}
 	var r rect
-	pGetRect.Call(w.h, uintptr(unsafe.Pointer(&r)))
+	pGetRect.Call(p.h, uintptr(unsafe.Pointer(&r)))
 	c := cursor()
 	const pad, far = 30, 140
 	if c.X > r.L-pad && c.X < r.R+pad && c.Y > r.T-pad && c.Y < r.B+pad {
-		w.origin = c // đã vào bảng: từ đây tính khoảng cách theo bảng
+		p.origin = c // đã vào bảng: từ đây tính khoảng cách theo bảng
 		return false
 	}
-	dx, dy := int64(c.X-w.origin.X), int64(c.Y-w.origin.Y)
+	dx, dy := int64(c.X-p.origin.X), int64(c.Y-p.origin.Y)
 	return dx*dx+dy*dy > far*far
+}
+
+// newPanel dựng cửa sổ bảng. Thư viện luôn cho cửa sổ hiện ra ngay khi tạo, nên một luồng khác đẩy nó ra ngoài màn hình tức thì.
+func newPanel(a *app, link string) *panel {
+	done := make(chan struct{})
+	go func() {
+		t, _ := windows.UTF16PtrFromString(panelTitle)
+		pos := away
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(time.Millisecond):
+				if h, _, _ := pFindWindow.Call(0, uintptr(unsafe.Pointer(t))); h != 0 {
+					pSetPos.Call(h, 0, uintptr(pos), uintptr(pos), 0, 0, swpNoActivate|1|4)
+					return
+				}
+			}
+		}
+	}()
+	v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), WindowOptions: webview2.WindowOptions{Title: panelTitle, Width: 460, Height: 480, IconId: 2}})
+	close(done)
+	if v == nil {
+		return nil
+	}
+	p := &panel{h: uintptr(v.Window())}
+	p.prepare()
+	v.Navigate(link + "panel.html")
+	return p
 }
 
 func openBrowser(link string) error {
@@ -274,29 +277,49 @@ func runHost(a *app, link string, browser bool) {
 		}
 		return
 	}
+	a.open = openBrowser
 	if !browser {
-		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1200, Height: 900, Center: true, IconId: 2}}); v != nil {
+		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1360, Height: 900, Center: true, IconId: 2}}); v != nil {
 			defer v.Destroy()
-			w := &window{h: uintptr(v.Window())}
-			w.fit()
-			a.mode = func(m string, height int) {
-				if m == "overlay" { // giao diện đã tính xong và vẽ xong
-					v.Dispatch(func() { w.showOverlay(height) })
-					return
-				}
-				v.Dispatch(func() { w.restore(true) })
-				a.emit("mode", "main")
-			}
-			go watchCopies(a, ctrlC, func(p point) { w.mu.Lock(); w.asked = p; w.mu.Unlock() })
-			go func() {
-				for range time.Tick(120 * time.Millisecond) {
-					if w.leaving() {
-						v.Dispatch(func() { w.restore(false) })
-						a.emit("mode", "main")
-					}
-				}
-			}()
+			main := uintptr(v.Window())
+			fit(main)
 			v.Navigate(link)
+			front := func() {
+				if m, _, _ := pIconic.Call(main); m != 0 {
+					pShow.Call(main, 9)
+				}
+				pForeground.Call(main)
+			}
+			if p := newPanel(a, link); p != nil {
+				a.panel = func(cmd string, height int) {
+					v.Dispatch(func() {
+						switch cmd {
+						case "show":
+							p.show(height)
+						case "pin", "unpin":
+							p.mu.Lock()
+							p.pinned = cmd == "pin"
+							p.mu.Unlock()
+						case "main":
+							p.hide()
+							front()
+						default:
+							p.hide()
+						}
+					})
+				}
+				go func() {
+					for range time.Tick(120 * time.Millisecond) {
+						if p.leaving() {
+							v.Dispatch(p.hide)
+						}
+					}
+				}()
+				go watchCopies(a, ctrlC, func(at point) { p.mu.Lock(); p.asked = at; p.mu.Unlock() })
+			} else {
+				go watchCopies(a, ctrlC, func(point) {})
+			}
+			front()
 			v.Run()
 			return
 		}

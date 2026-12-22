@@ -1,0 +1,29 @@
+// Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
+import { NOTE, S, T, analyse, api, art, extras, famName, fmt, h, listen, load, outlook, outlookFacts, pct, rail, useName, verdict, versus } from './common.js';
+
+const box = document.getElementById('panel'); let pinned = false;
+const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
+const btn = (icon, label, f, on) => h('button', { className: 'tool', title: label, 'aria-label': label, 'aria-pressed': on == null ? null : String(on), onclick: f }, art(icon));
+
+let shown = null;
+function foot(d) {
+  const g = d.it.game, o = outlook(d, () => { if (shown === d) { const f = box.querySelector('.pfoot'); if (f) f.replaceWith(foot(d)); } }), F = outlookFacts(d, o), fix = d.r.status === 'stop' && d.r.repairs[0], more = extras(d)[0];
+  if (o) return h('p', { className: 'pfoot' }, o === 'wait' ? T('Đang tính cả lộ trình…', 'Working out the whole route…') : F.length ? (o.fresh ? `${F[0][0]}: ${F[0][1]}` : T(`Làm hết: ${F[0][1]}, thường được ${F[1][1]}`, `Whole route: ${F[0][1]}, usually ${F[1][1]}`)) : T('Chưa đủ dữ liệu để tính cả lộ trình', 'Not enough data for the whole route'));
+  if (fix) return h('p', { className: 'pfoot' }, T('Thay dòng kém: ', 'Replace the weak one: '), useName(fix.use), `, ${fmt(fix.cost, g)}, `, fix.sure ? T('chắc chắn', 'guaranteed') : T(`${pct(fix.chance)} ra dòng có ích`, `${pct(fix.chance)} for a useful one`));
+  return more ? h('p', { className: 'pfoot' }, h('b', null, more[0]), `. ${more[1]}`) : null;
+}
+export function draw(d) {
+  shown = d; const it = d.it, tools = h('div', { className: 'tools' }, btn('pin', T('Ghim bảng', 'Pin'), () => { pinned = !pinned; send(pinned ? 'pin' : 'unpin'); draw(d); }, pinned), btn('open', T('Xem đầy đủ', 'Full view'), () => send('main')), btn('close', T('Đóng', 'Close'), () => { pinned = false; send('hide'); }));
+  box.className = ''; if (d.error) { box.replaceChildren(h('header', { className: 'phead' }, h('h1', null, it.name || '?'), tools), h('p', { className: 'pfoot' }, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.'))); return; }
+  const v = verdict(d), { r } = d, given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
+  box.replaceChildren(...[
+    h('header', { className: `phead ${it.rarity}` }, h('h1', null, it.name), tools, h('p', null, it.name !== it.base.n ? `${it.base.n}, ` : '', `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
+    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), rail(d),
+    wants.length ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', foot(d)].filter(Boolean));
+}
+function show(text) { const d = analyse(text); if (!d) return; draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${Math.ceil(box.getBoundingClientRect().height)}`); }
+
+await load();
+listen({ item: show, state: load });
+window.tempersmith = { show, draw, S };
+document.body.dataset.ready = '1';
