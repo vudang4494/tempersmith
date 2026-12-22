@@ -37,6 +37,9 @@ Set-Clipboard -Value $item; Start-Sleep -Milliseconds 120
 Start-Sleep 4
 $b = Rect "Tempersmith panel"; "Bang canh chuot: $($b | ConvertTo-Json -Compress)"; Shot "2-panel.png"
 if (-not $b.Top -or $b.X -lt 0 -or $b.W -ge $a.W -or $b.H -lt 200) { throw "Bang khong hien dung" }
+# Viền dưới phải cùng màu với viền trên: đáy bảng không bị cắt
+$i = New-Object Drawing.Bitmap 1, $b.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.X + 230, $b.Y, 0, 0, $i.Size); $top = $i.GetPixel(0, 0).ToString(); $end = $i.GetPixel(0, $b.H - 1).ToString()
+if ($top -ne $end) { throw "Day bang bi cat: vien tren $top, vien duoi $end" }
 $m = Rect; if ($m.W -ne $a.W -or $m.X -ne $a.X) { throw "Cua so chinh bi doi kich thuoc" }
 Start-Sleep 3; $b2 = Rect "Tempersmith panel"; if ($b2.H -ne $b.H) { throw "Bang doi chieu cao sau khi tinh xong" }
 [void][W.U]::SetCursorPos(1000, 740); Start-Sleep 2

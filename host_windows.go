@@ -152,6 +152,7 @@ type panel struct {
 	shown  bool
 	pinned bool
 	asked  point // chỗ bấm Ctrl+C gần nhất
+	anchor point // chỗ bảng đang bám vào
 	origin point
 }
 
@@ -189,9 +190,23 @@ func (p *panel) show(tall int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if !p.pinned || !p.shown {
-		p.origin = p.asked
+		p.origin, p.anchor = p.asked, p.asked
 	}
-	c, scale := p.origin, 1.0
+	p.shown = true
+	p.place(tall)
+}
+
+// resize đổi chiều cao của bảng đang hiện mà không đổi chỗ bám. Bảng đã ẩn thì không hiện lại.
+func (p *panel) resize(tall int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.shown {
+		p.place(tall)
+	}
+}
+
+func (p *panel) place(tall int) {
+	c, scale := p.anchor, 1.0
 	if pDpi.Find() == nil {
 		if d, _, _ := pDpi.Call(p.h); d > 0 {
 			scale = float64(d) / 96
@@ -204,7 +219,6 @@ func (p *panel) show(tall int) {
 		x = c.X - width - int32(28*scale)
 	}
 	x, y = max(x, area.L), min(max(y, area.T), area.B-height)
-	p.shown = true
 	pSetPos.Call(p.h, uintptr(topMost), uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpNoActivate|swpShow)
 }
 
@@ -296,6 +310,8 @@ func runHost(a *app, link string, browser bool) {
 						switch cmd {
 						case "show":
 							p.show(height)
+						case "size":
+							p.resize(height)
 						case "pin", "unpin":
 							p.mu.Lock()
 							p.pinned = cmd == "pin"

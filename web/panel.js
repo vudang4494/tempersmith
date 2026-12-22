@@ -21,8 +21,13 @@ export function draw(d) {
     v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), rail(d),
     wants.length ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', foot(d)].filter(Boolean));
 }
-function show(text) { const d = analyse(text); if (!d) return; draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${Math.ceil(box.getBoundingClientRect().height)}`); }
+const tall = () => Math.ceil(box.getBoundingClientRect().height); let sent = 0;
+function show(text) { const d = analyse(text); if (!d) return; draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
+// Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
+new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
 
+// Font phải có sẵn trước lần hiện đầu, vì chiều cao được đo ngay khi vẽ
+await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
 await load();
 listen({ item: show, state: load });
 window.tempersmith = { show, draw, S };

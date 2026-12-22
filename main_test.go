@@ -144,7 +144,7 @@ func TestPanelCommands(t *testing.T) {
 	}
 	c := make(chan call, 4)
 	a.panel = func(m string, h int) { c <- call{m, h} }
-	for body, want := range map[string]call{"show 512": {"show", 512}, "show 99999": {"show", 1400}, "hide": {"hide", 480}, "pin": {"pin", 480}} {
+	for body, want := range map[string]call{"show 512": {"show", 512}, "show 99999": {"show", 1400}, "size 600": {"size", 600}, "hide": {"hide", 480}, "pin": {"pin", 480}} {
 		post(t, link+"api/window", body)
 		if got := <-c; got != want {
 			t.Fatalf("%q: %v", body, got)

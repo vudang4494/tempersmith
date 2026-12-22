@@ -301,7 +301,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /api/window", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 16))
 		cmd, size, _ := strings.Cut(string(b), " ")
-		if a.panel == nil || !slices.Contains([]string{"show", "hide", "pin", "unpin", "main"}, cmd) {
+		if a.panel == nil || !slices.Contains([]string{"show", "size", "hide", "pin", "unpin", "main"}, cmd) {
 			return
 		}
 		height, err := strconv.Atoi(size)
