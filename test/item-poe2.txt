@@ -1,0 +1,19 @@
+Item Class: Sceptres
+Rarity: Rare
+Skull Song
+Hallowed Sceptre
+--------
+Spirit: 160 (augmented)
+--------
+Requires: Level 61, 108 Int
+--------
+Item Level: 79
+--------
+Grants Skill: Level 17 Skeletal Warrior Minion
+--------
+{ Prefix Modifier "Duke's" (Tier: 2) }
+53(51-55)% increased Spirit
+{ Prefix Modifier "Opalescent" (Tier: 5) — Mana }
++83(80-89) to maximum Mana
+{ Suffix Modifier "of the Tutor" (Tier: 3) — Life, Minion }
+Minions have 38(36-40)% increased maximum Life

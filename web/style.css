@@ -1,0 +1,67 @@
+/* Màu lấy từ thang màu tôi thép: thép nguội (xanh) -> tím -> đồng -> vàng -> vàng rơm (nóng nhất). */
+@font-face { font-family: BVN; src: url(font/be-vietnam-pro-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: BVN; src: url(font/be-vietnam-pro-latin-600-normal.woff2); font-weight: 600; }
+@font-face { font-family: BVN; src: url(font/be-vietnam-pro-vietnamese-400-normal.woff2); font-weight: 400; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: BVN; src: url(font/be-vietnam-pro-vietnamese-600-normal.woff2); font-weight: 600; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+:root { --steel: #232c33; --bench: #2d3840; --groove: #1a2228; --edge: #45535d; --text: #e9eeee; --dim: #a3b3b8; --straw: #f3e0a0; --gold: #e0a63a; --bad: #e08a78; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { font: 15px/1.5 BVN, "Segoe UI", sans-serif; background: var(--steel); color: var(--text); font-variant-numeric: tabular-nums; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, p { margin: 0; } h2 { font-size: 1.2rem; line-height: 1.35; } h3 { font-size: 1rem; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--bench); border: 1px solid var(--edge); border-radius: 4px; padding: .35rem .8rem; }
+button:hover { border-color: var(--gold); } button[aria-pressed=true], button[aria-current=page] { background: var(--straw); color: #232018; border-color: var(--straw); }
+button.main { background: var(--gold); color: #221a08; border-color: var(--gold); font-weight: 600; }
+select, input { background: var(--groove); border: 1px solid var(--edge); border-radius: 4px; padding: .35rem .5rem; min-width: 0; }
+input[type=checkbox] { accent-color: var(--gold); } input[type=number] { width: 6.5rem; }
+:focus-visible { outline: 2px solid var(--straw); outline-offset: 2px; }
+.dim { color: var(--dim); } .en { color: var(--dim); font-size: .84rem; } .warn { color: var(--bad); } .num { white-space: nowrap; }
+
+header { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; padding: .6rem 1.2rem; background: var(--groove); }
+header nav { display: flex; flex-wrap: wrap; gap: .25rem; } header nav button { background: none; border-color: transparent; }
+header nav button[aria-current=page] { background: var(--straw); }
+header .who { margin-left: auto; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 1.4rem 1.2rem 2.5rem; outline: none; }
+footer { padding: .7rem 1.2rem; color: var(--dim); font-size: .8rem; background: var(--groove); }
+section { margin-top: 2rem; }
+
+/* ---- Món đồ ---- */
+.item-head { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; align-items: baseline; justify-content: space-between; }
+.verdict { margin: .8rem 0 1.1rem; padding: .9rem 1.1rem; background: var(--groove); border-left: 6px solid var(--gold); }
+.verdict.stop { border-color: #7fa9c4; } .verdict.drop { border-color: var(--bad); }
+.verdict h2 { font-size: 1.35rem; } .verdict p { margin-top: .2rem; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
+.slots h3 { padding-bottom: .35rem; }
+.slot { min-height: 4.4rem; margin-bottom: .4rem; padding: .5rem .7rem .5rem .95rem; position: relative; background: var(--bench); }
+.slot::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--heat, #55646c); }
+.slot b { font-weight: 600; } .slot .meta { float: right; color: var(--dim); font-size: .82rem; margin-left: .6rem; }
+.slot.open { background: none; outline: 1px dashed var(--edge); outline-offset: -1px; } .slot.open::before { display: none; }
+.slot.open.next { outline: 2px solid var(--gold); outline-offset: -2px; }
+.slot .how { color: var(--straw); font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .6rem 0; } .chips button { padding: .25rem .7rem; } .chips button[disabled] { opacity: .5; cursor: default; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; } th { text-align: left; font-weight: 400; color: var(--dim); font-size: .84rem; } th, td { padding: .45rem .8rem .45rem 0; vertical-align: top; } tr + tr td, thead + tbody tr:first-child td { border-top: 1px solid #3a4750; }
+td.r, th.r { text-align: right; padding-right: 0; padding-left: .8rem; }
+.odds { display: inline-block; min-width: 4rem; font-weight: 600; } .bar { display: block; height: 5px; width: 7.5rem; background: var(--groove); margin-top: .25rem; } .bar i { display: block; height: 100%; }
+
+/* ---- Kế hoạch ---- */
+.plan { display: grid; grid-template-columns: 12.5rem 1fr; gap: 1.6rem; }
+.gear { display: flex; flex-direction: column; gap: .2rem; } .gear button { text-align: left; background: none; border-color: transparent; padding: .45rem .7rem; } .gear button[aria-current=page] { background: var(--bench); color: var(--text); border-color: var(--gold); } .gear small { display: block; color: var(--dim); }
+ol.steps { list-style: none; margin: .8rem 0 0; padding: 0; counter-reset: s; } ol.steps > li { counter-increment: s; position: relative; padding: 0 0 1.1rem 2.7rem; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; line-height: 1.8rem; text-align: center; background: var(--straw); color: #232018; font-weight: 600; }
+ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: .87rem; top: 2.1rem; bottom: .3rem; width: 2px; background: var(--edge); }
+.facts { display: flex; flex-wrap: wrap; gap: .4rem 2.4rem; margin: .8rem 0; } .facts dt { color: var(--dim); font-size: .84rem; } .facts dd { margin: 0; font-size: 1.15rem; font-weight: 600; } .facts dl { margin: 0; }
+ul.mods { margin: .4rem 0 0; padding: 0; list-style: none; columns: 2; column-gap: 2rem; } ul.mods li { break-inside: avoid; padding: .25rem 0 .25rem .8rem; border-left: 5px solid var(--heat); margin-bottom: .3rem; }
+
+/* ---- Biểu mẫu ---- */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .9rem 1.4rem; } .form label { display: grid; gap: .2rem; align-content: start; } .form label > span { color: var(--dim); font-size: .86rem; } .checks { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; } .checks label { display: flex; gap: .4rem; align-items: center; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; } textarea { width: 100%; min-height: 8rem; background: var(--groove); color: inherit; border: 1px solid var(--edge); font: .86rem/1.45 Consolas, monospace; padding: .6rem; }
+.note { background: var(--bench); padding: .8rem 1rem; margin-bottom: 1.2rem; } .empty { max-width: 44rem; } .empty h1 { font-size: 1.7rem; line-height: 1.3; margin-bottom: .6rem; } .empty ol { padding-left: 1.2rem; }
+kbd { background: var(--groove); border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 3px; padding: 0 .4rem; font: inherit; }
+
+/* ---- Bảng nổi cạnh chuột trong game ---- */
+body.overlay header, body.overlay footer, body.overlay .full { display: none; } body.overlay { border: 2px solid var(--gold); } body.overlay main { padding: .7rem .8rem; } html:has(body.overlay) { font-size: 13px; }
+body:not(.overlay) .compact { display: none; } body.overlay .slot { min-height: 0; } body.overlay .verdict { margin: .5rem 0 .6rem; padding: .55rem .8rem; } body.overlay .verdict h2 { font-size: 1.15rem; } body.overlay .slots { gap: 0 .5rem; } body.overlay table.compact { margin-top: .3rem; } body.overlay table.compact td { padding-top: .25rem; padding-bottom: .25rem; }
+@media (max-width: 760px) { .plan { grid-template-columns: 1fr; } .gear { flex-direction: row; flex-wrap: wrap; } .gear small { display: none; } ul.mods { columns: 1; } body:not(.overlay) .slots { grid-template-columns: 1fr; } header .who { margin-left: 0; } }
+@media (prefers-reduced-motion: no-preference) { .bar i { transition: width .25s; } }

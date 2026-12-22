@@ -1,0 +1,20 @@
+//go:build !windows
+
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+)
+
+// Ngoài Windows chỉ có giao diện trong trình duyệt, dán món đồ bằng Ctrl+V.
+func runHost(_ *app, link string, _ bool) {
+	fmt.Println("Mở trong trình duyệt:", link)
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt)
+	<-c
+}
+
+func fatal(err error) { log.Fatal(err) }

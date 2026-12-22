@@ -1,0 +1,37 @@
+# Chạy bản .exe thật trên Windows, giả lập người chơi bấm Ctrl+C lên một món đồ, chụp màn hình trước và sau.
+# Phím chỉ được giả lập trong kiểm thử này; chương trình không bao giờ gửi phím.
+param([string]$Exe = "dist\Tempersmith.exe", [string]$Out = "shots")
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force $Out, "$env:APPDATA\Tempersmith" | Out-Null
+'{"watch":true}' | Set-Content -Encoding ascii "$env:APPDATA\Tempersmith\state.json"
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace W -Name U -MemberDefinition @'
+[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+[DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+public struct RECT { public int L, T, R, B; }
+'@
+function Shot($name) {
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Left, $b.Top, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path $Out) $name))
+}
+function Rect { $h = [W.U]::FindWindow([NullString]::Value, "Tempersmith"); if ($h -eq [IntPtr]::Zero) { throw "Khong thay cua so Tempersmith" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r); [pscustomobject]@{ W = $r.R - $r.L; H = $r.B - $r.T; X = $r.L; Y = $r.T; Top = ([W.U]::GetWindowLong($h, -20) -band 8) -ne 0 } }
+$p = Start-Process $Exe -PassThru
+Start-Sleep 12
+if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
+$a = Rect; "Cua so chinh: $($a | ConvertTo-Json -Compress)"; Shot "1-main.png"
+[void][W.U]::SetCursorPos(120, 300)
+$item = Get-Content -Raw "test\item-poe2.txt"
+[W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
+Set-Clipboard -Value $item; Start-Sleep -Milliseconds 120
+[W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+Start-Sleep 4
+$b = Rect; "Bang noi: $($b | ConvertTo-Json -Compress)"; Shot "2-overlay.png"
+if (-not $b.Top -or $b.W -ge $a.W) { throw "Bang noi khong hien dung" }
+[void][W.U]::SetCursorPos(1000, 740); Start-Sleep 2
+$c = Rect; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-after.png"
+if ($c.Top -or $c.W -ne $a.W) { throw "Cua so khong tro ve nhu cu" }
+Stop-Process $p
+"OK"

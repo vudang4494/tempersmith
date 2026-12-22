@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test --test-reporter=spec test/core.test.mjs
+  windows:
+    runs-on: windows-latest
+    needs: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go vet ./...
+      - run: go test -v ./...
+      - name: Build
+        shell: bash
+        run: |
+          v=${GITHUB_REF_NAME#v}; [[ $GITHUB_REF == refs/tags/* ]] || v=dev-${GITHUB_SHA::7}
+          mkdir -p dist && go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$v" -o dist/Tempersmith.exe .
+          cd dist && sha256sum Tempersmith.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Run the real program and take screenshots
+        shell: pwsh
+        run: ./ci/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempersmith-windows
+          path: |
+            dist/
+            shots/
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: tempersmith-windows }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/Tempersmith.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "Tempersmith $GITHUB_REF_NAME" --generate-notes
