@@ -115,8 +115,9 @@ func readClipboard() string {
 	return ""
 }
 
+// isItem nhận món đồ và gem. Riêng Meta gem của PoE2 được game copy ra mà thiếu dòng "Item Class:".
 func isItem(s string) bool {
-	return strings.HasPrefix(s, "Item Class:") && strings.Contains(s, "\nRarity:")
+	return strings.HasPrefix(s, "Item Class:") && strings.Contains(s, "\nRarity:") || strings.HasPrefix(s, "Rarity: Gem")
 }
 
 // watchCopies: khi clipboard đổi NGAY SAU lúc người chơi tự bấm Ctrl+C thì đọc một lần.

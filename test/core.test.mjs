@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Ctx, Game, pickBases, rngFrom, stopValue } from '../web/core.js';
-import { keysOf, mid, template, viLine } from '../web/keys.js';
+import { isPenalty, keyName, keysOf, mid, template, viLine } from '../web/keys.js';
 import { returned } from '../web/luadata.js';
 import { looksLikeItem, parseItem, toState } from '../web/parse.js';
 import { advise, compare, prepare, resOf } from '../web/advice.js';
@@ -10,7 +10,7 @@ import { CATALOG, entryOf, fits, rowsOf } from '../web/catalog.js';
 import { catalysts, eldritch } from '../web/finish.js';
 import { keepList, restartValue, route, simulate } from '../web/planner.js';
 import { fromNinja, hardcoreLeague, table } from '../web/prices.js';
-import { CLASSES, SLOTS, newCharacter, slotClass } from '../web/profiles.js';
+import { CLASSES, SLOTS, newCharacter, slotClass, weights } from '../web/profiles.js';
 import { poe1 } from '../web/rules-poe1.js';
 import { poe2 } from '../web/rules-poe2.js';
 
@@ -327,4 +327,12 @@ test('Kho craft: mọi mục có đủ chữ hai thứ tiếng, nguồn, và b�
     for (const i of ['essence', 'alloy', 'bone', 'forge', 'blood', 'pessence']) { const it = CATALOG[g].flatMap(s => s.items).find(x => x.id === i); if (it && fits(it, ctx.base.c)) assert.ok(rowsOf(it, ctx, P).length, `${i} rỗng trên ${base}`); }
   }
   for (const [g, n, id] of [['poe2', 'Greater Essence of the Body', 'essence'], ['poe2', 'Perfect Essence of the Body', 'pessence'], ['poe2', 'Preserved Rib', 'bone'], ['poe2', 'Incurable Hide', 'forge'], ['poe2', 'Mystic Alloy', 'alloy'], ['poe1', 'Aberrant Fossil', 'fossil'], ['poe1', 'Wild Crystallised Lifeforce', 'harvest'], ['poe1', "Shaper's Exalted Orb", 'inf']]) assert.equal(entryOf(g, n)?.id, id, n);
+});
+
+test('gần như mọi dòng mod đều được nhận ra và có tên', () => {
+  for (const [g, most] of [['poe2', 40], ['poe1', 45]]) { const d = JSON.parse(readFileSync(new URL(`../web/data/${g}.json`, import.meta.url), 'utf8')), miss = new Set(); let n = 0; for (const m of d.mods) for (const x of m.x) { const ks = keysOf(x); if (!ks.length) { n++; miss.add(x); } for (const k of ks) for (const l of ['vi', 'en']) assert.ok(keyName(k, l) && keyName(k, l) !== k, k); } assert.ok(n <= most, `${g}: ${n} dòng chưa nhận ra: ${[...miss].slice(0, 5)}`); }
+  assert.deepEqual(keysOf('Remnants can be collected from 45% further away'), ['remnant']); assert.deepEqual(keysOf('12% increased Damage with Spears'), ['wpn_spear']); assert.equal(keyName('wpn_spear'), '% damage với Spear'); assert.equal(isPenalty('-6 Physical Damage taken from Attack Hits'), false); assert.equal(isPenalty('10% reduced maximum Life'), true);
+});
+test('damage với một loại vũ khí chỉ có giá trị với người cầm vũ khí đó', () => {
+  const bow = newCharacter('poe2', 'Ranger'), mace = newCharacter('poe2', 'Warrior'); assert.ok(weights(bow).bowDmg > 20); assert.ok(!weights(bow).wpn_mace); assert.ok(weights(mace).wpn_mace > 20); assert.equal(weights(mace).bowDmg, 0);
 });

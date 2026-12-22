@@ -87,4 +87,6 @@ func TestClipboardIsReadOnlyAfterCtrlC(t *testing.T) {
 	copyWithKeys(ring + " 3")
 	expect("bấm Ctrl+C lên món đồ", true)
 	expect("mỗi lần bấm chỉ đọc một lần", false)
+	copyWithKeys("Rarity: Gem\r\nDemon Magus\r\n--------\r\nMeta\r\nLevel: 14")
+	expect("Meta gem không có dòng Item Class", true)
 }

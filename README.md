@@ -19,6 +19,17 @@ Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, p
 
 ![Materials by item state, with what each one does on your item type](docs/materials.png)
 
+## Which gems help, which do nothing?
+
+![A Demon Magus setup: Remnant Resonance fits but does next to nothing, and the app says why](docs/gems.png)
+
+- **Every support that fits** a skill, explained and ranked by how much damage it adds.
+- **Supports that do nothing are called out**, with the reason: wrong damage type, turns off your Infusions, needs a Charge nobody makes.
+- **Your setups**, Meta gems such as Demon Magus included: which support reaches which skill, who makes and who uses each Infusion, what to put in the open slot.
+- **In game:** point at a gem and press Ctrl+C. For an Uncut Support Gem you see what to cut.
+
+The × figure is an estimate on top of ordinary gear and passives. Use it to compare supports, not as real DPS.
+
 ## Install
 
 Download `Tempersmith.exe` from [Releases](../../releases) and run it. No installer. Needs Windows 10 or 11 with the WebView2 runtime (included in Windows 11; without it the app opens in your browser).
@@ -62,16 +73,17 @@ A method only shows up in the advice when it has a current Hardcore price, or on
 ## Develop
 
 ```sh
-node --test test/core.test.mjs          # engine: rules, odds, item reader, simulation
+node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems
 go test ./...                           # local server; on Windows also the clipboard rule
-node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild data from local clones
+node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
+node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
-Modifier data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
+Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

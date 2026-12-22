@@ -4,6 +4,7 @@ import { GAMES } from './build-data.js';
 import { sourceOf } from './catalog.js';
 import { Game } from './core.js';
 import { finish } from './finish.js';
+import { Gems } from './gems.js';
 import { keyName, keysOf, viLine } from './keys.js';
 import { parseItem } from './parse.js';
 import { route, simulate } from './planner.js';
@@ -12,7 +13,7 @@ import { CLASSES, SLOTS, newCharacter, slotClass } from './profiles.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
 
-export const HOST = !!window.TEMPERSMITH, RULES = { poe1, poe2 }, G = {};
+export const HOST = !!window.TEMPERSMITH, RULES = { poe1, poe2 }, G = {}, GEMS = {};
 const ME = Math.random().toString(36).slice(2);
 export const T = (vi, en) => S.lang === 'vi' ? vi : en, L = a => S.lang === 'vi' ? a[0] : a[1];
 export const h = (tag, props, ...kids) => {
@@ -28,9 +29,10 @@ let bundled = null, saveTimer;
 export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
 export async function load() {
   let raw = null; try { raw = HOST ? await (await api('state')).json() : JSON.parse(localStorage.getItem('tempersmith') || 'null'); } catch { /* lần đầu chạy */ }
-  S = { ...structuredClone(DEFAULT), ...raw }; for (const c of S.chars) { c.want ??= {}; c.stats ??= {}; c.worn ??= {}; }
+  S = { ...structuredClone(DEFAULT), ...raw }; for (const c of S.chars) { c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; }
   bundled ??= await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
+  await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
   if (!S.chars.length) { S.chars = [newCharacter('poe2', 'Witch'), newCharacter('poe1', 'Witch')]; S.cur = S.chars[0].id; }
   document.documentElement.lang = S.lang;
 }

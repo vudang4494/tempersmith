@@ -3,7 +3,7 @@
 param([string]$Exe = "dist\Tempersmith.exe", [string]$Out = "shots")
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force $Out, "$env:APPDATA\Tempersmith" | Out-Null
-'{"watch":true}' | Set-Content -Encoding ascii "$env:APPDATA\Tempersmith\state.json"
+Copy-Item "test\state-smoke.json" "$env:APPDATA\Tempersmith\state.json"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
@@ -47,5 +47,13 @@ $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compre
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Mở Kho craft trong cửa sổ chính để chụp
 [void][W.U]::SetCursorPos($a.X + 400, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
+# Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
+[void][W.U]::SetCursorPos($a.X + 515, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "5-gems.png"
+[void][W.U]::SetCursorPos(200, 420)
+[W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
+Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonance`r`n--------`r`nSupport, Remnant`r`nLevel: 1"; Start-Sleep -Milliseconds 120
+[W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep 3
+$g = Rect "Tempersmith panel"; "Bang gem: $($g | ConvertTo-Json -Compress)"; Shot "6-gem-panel.png"
+if ($g.X -lt 0 -or $g.H -lt 120 -or $g.H -eq $b.H) { throw "Bang gem khong hien dung" }
 Stop-Process $p
 "OK"

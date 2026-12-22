@@ -1,6 +1,6 @@
 # Tempersmith
 
-Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: dùng gì tiếp, tỉ lệ bao nhiêu, tốn bao nhiêu, và lúc nào nên dừng. [English](README.md)
+Trợ lý craft và gem cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: dùng gì tiếp, tỉ lệ bao nhiêu, tốn bao nhiêu, và lúc nào nên dừng. [English](README.md)
 
 ![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.png)
 
@@ -18,6 +18,17 @@ Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên
 <br clear="right">
 
 ![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
+
+## Gem nào hợp, gem nào vô ích?
+
+![Bộ Demon Magus: Remnant Resonance gắn được nhưng gần như vô ích, kèm lý do](docs/gems.png)
+
+- **Mọi support gắn được** cho một skill, giải thích bằng tiếng Việt, xếp theo mức tăng damage. Không còn sợ quên gem nào.
+- **Chỉ ra gem gắn vào cũng như không**, kèm lý do: sai loại damage, tắt mất Infusion, cần Charge mà không ai tạo.
+- **Bộ gem của bạn.** Gồm cả Meta gem như Demon Magus: support nào chạm tới skill nào, ai tạo và ai dùng Infusion, ô trống nên gắn gì.
+- **Trong game:** đặt chuột lên gem rồi bấm Ctrl+C. Với Uncut Support Gem, app nói nên cắt ra support nào.
+
+Con số × là ước tính, tính khi bạn đã có đồ và passive bình thường. Nó dùng để so các support với nhau, không phải DPS thật.
 
 ## Cài đặt
 

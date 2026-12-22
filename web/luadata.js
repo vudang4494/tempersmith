@@ -44,12 +44,24 @@ class Reader {
     if (c === '"' || c === "'") return this.string();
     const n = /-?(?:0x[\da-fA-F]+|\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/y; n.lastIndex = this.i;
     const m = n.exec(this.s);
-    if (m) { this.i += m[0].length; return Number(m[0]); }
+    if (m) {
+      this.i += m[0].length; let v = Number(m[0]);
+      for (const re = /[ \t]*([*/])[ \t]*(\d+\.?\d*)/y; (re.lastIndex = this.i, true);) { const o = re.exec(this.s); if (!o) return v; this.i += o[0].length; v = o[1] === '*' ? v * o[2] : v / o[2]; } // "100 / 2"
+    }
     const w = this.word();
     if (w === 'true') return true;
     if (w === 'false') return false;
     if (w === 'nil') return null;
-    return { $ref: w };
+    if (w === 'function') return this.skipFunction();
+    this.ws();
+    if (this.s[this.i] !== '(') return { $ref: w };
+    this.i++; const a = []; // mod("Damage", "MORE", ...): chỉ ghi lại tên và tham số
+    for (;;) { this.ws(); const c = this.s[this.i]; if (c === ')') { this.i++; return { $call: w, a }; } if (c === ',') { this.i++; continue; } a.push(this.value()); }
+  }
+  skipFunction() {
+    const re = /--\[\[[^]*?\]\]|--[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(function|if|do|repeat|end|until)\b/g; re.lastIndex = this.i;
+    for (let d = 1, m; (m = re.exec(this.s));) { if (!m[1]) continue; d += /end|until/.test(m[1]) ? -1 : 1; if (!d) { this.i = re.lastIndex; return null; } }
+    return this.fail('hàm không đóng');
   }
   // Bảng Lua -> object; phần tử không khoá nằm ở khoá 1, 2, 3...
   table() {
@@ -64,7 +76,7 @@ class Reader {
         this.i++; const k = this.value(); this.ws();
         if (this.s[this.i++] !== ']') this.fail('thiếu ]');
         this.ws(); if (this.s[this.i++] !== '=') this.fail('thiếu =');
-        out[k] = this.value(); continue;
+        out[k?.$ref ?? k] = this.value(); continue;
       }
       const m = /([A-Za-z_]\w*)\s*=(?!=)/y; m.lastIndex = this.i;
       const r = m.exec(this.s);
@@ -75,7 +87,7 @@ class Reader {
 
 /** Bảng sau `return {`. */
 export function returned(text) {
-  const m = /^return\s*(?=\{)/m.exec(text);
+  const m = /^\s*return\s*(?=\{)/m.exec(text);
   if (!m) throw new LuaDataError('không thấy "return {"');
   return new Reader(text, m.index + m[0].length).value();
 }

@@ -1,4 +1,6 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
+import { gemPanel } from './gem-ui.js';
+import { gemText } from './gems.js';
 import { NOTE, S, T, analyse, api, art, extras, famName, fmt, h, listen, load, outlook, outlookFacts, pct, rail, tooHigh, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
@@ -12,8 +14,10 @@ function foot(d) {
   if (fix) return h('p', { className: 'pfoot' }, T('Thay dòng kém: ', 'Replace the weak one: '), useName(fix.use), `, ${fmt(fix.cost, g)}, `, fix.sure ? T('chắc chắn', 'guaranteed') : T(`${pct(fix.chance)} ra dòng có ích`, `${pct(fix.chance)} for a useful one`));
   return more ? h('p', { className: 'pfoot' }, h('b', null, more[0]), `. ${more[1]}`) : null;
 }
+const toolbar = again => h('div', { className: 'tools' }, btn('pin', T('Ghim bảng', 'Pin'), () => { pinned = !pinned; send(pinned ? 'pin' : 'unpin'); again(); }, pinned), btn('open', T('Xem đầy đủ', 'Full view'), () => send('main')), btn('close', T('Đóng', 'Close'), () => { pinned = false; send('hide'); }));
+const drawGem = info => { shown = null; box.className = 'stop'; box.replaceChildren(...gemPanel(info, toolbar(() => drawGem(info))).flat(9).filter(Boolean)); };
 export function draw(d) {
-  shown = d; const it = d.it, tools = h('div', { className: 'tools' }, btn('pin', T('Ghim bảng', 'Pin'), () => { pinned = !pinned; send(pinned ? 'pin' : 'unpin'); draw(d); }, pinned), btn('open', T('Xem đầy đủ', 'Full view'), () => send('main')), btn('close', T('Đóng', 'Close'), () => { pinned = false; send('hide'); }));
+  shown = d; const it = d.it, tools = toolbar(() => draw(d));
   box.className = ''; if (d.error) { box.replaceChildren(h('header', { className: 'phead' }, h('h1', null, it.name || '?'), tools), h('p', { className: 'pfoot' }, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.'))); return; }
   const v = verdict(d), { r } = d, given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
   box.replaceChildren(...[
@@ -24,7 +28,7 @@ export function draw(d) {
 let sent = 0;
 /** Chiều cao nội dung làm tròn lên, và kéo bảng cho đúng số đó để viền dưới nằm sát mép cửa sổ. */
 const tall = () => { box.style.minHeight = ''; const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
-function show(text) { const d = analyse(text); if (!d) return; draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
+function show(text) { const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
 // Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
 new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
 

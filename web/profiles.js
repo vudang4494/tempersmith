@@ -21,21 +21,23 @@ export const DEFENCES = { es: ['Energy Shield', ['es'], 'int_armour'], ar: ['Arm
 const els = (prefix, on, w, off = 0) => Object.fromEntries(ELEMENTS.map(e => [`${prefix}_${e}`, on.includes(e) ? w : off]));
 const ELE = ['fire', 'cold', 'lightning'];
 const spell = el => ({ lvlSpell: 95, lvlAll: 95, ...els('lvl', [el], 100), spellDmg: 78, ...els('dmg', [el], 60), ...els('extra', ELEMENTS, 62), extra_physical: 40, ...els('spAdd', ELEMENTS, 45, 0), [`spAdd_${el}`]: 65,
-  cs: 70, crit: 40, critSpell: 48, critDmg: 38, critDmgSpell: 48, mana: 42, manaRegen: 32, spellProj: 35, infusion: 30, exposure: ELE.includes(el) ? 28 : 0, curse: 15, powerCh: 15, wither: el === 'chaos' ? 30 : 0, minDmg: 0, pen: ELE.includes(el) ? 62 : 0, aoe: 30, dbl: 45, manaEff: 22, duration: 10, skillLimit: 18, totemSpd: 6 });
+  cs: 70, crit: 40, critSpell: 48, critDmg: 38, critDmgSpell: 48, mana: 42, manaRegen: 32, spellProj: 35, infusion: 30, exposure: ELE.includes(el) ? 28 : 0, curse: 15, powerCh: 15, wither: el === 'chaos' ? 30 : 0, minDmg: 0, pen: ELE.includes(el) ? 62 : 0, aoe: 30, dbl: 45, manaEff: 22, duration: 10, skillLimit: 18, totemSpd: 6,
+  skillSpd: 70, arcane: 26, dmgEle: ELE.includes(el) ? 52 : 0, dmgArea: 28, dmgProj: 18, dmgAll: 45, perAttr: 26, remnant: 14, energy: 10, extraRandom: el === 'physical' ? 46 : 0, conv: 6, resv: 26, unholy: el === 'chaos' ? 30 : 14, explode: 40, sockSup: 34, sockGem: 28 });
 const attack = ele => ({ as: 72, crit: 52, critDmg: 50, critDmgAtk: 50, lvlMelee: 75, lvlProj: 75, lvlAttack: 78, lvlAll: 60, lvlSock: 45, acc: 34, addProj: 70, bolts: 60, bowDmg: 55, pierce: 25, projSpeed: 20, lifeLeech: 28, manaLeech: 15, lifeHit: 15, weaponSpec: 25, rage: 20, frenzyCh: 20, ailMag: 15, aoe: 26, chain: 40, dbl: 50, range: 20, skillLimit: 12, totemSpd: 6, pen: ele ? 62 : 6,
+  skillSpd: 72, dmgProj: 32, dmgMelee: 32, dmgArea: 22, dmgAtk: 38, dmgAll: 40, dmgEle: ele ? 40 : 0, onslaught: 26, explode: 40, cull: 20, impale: ele ? 0 : 28, ignorePhys: ele ? 0 : 38, extraRandom: 56, conv: 8, perAttr: 22, flatIf: 26, sockSup: 34, sockGem: 28, unholy: 14, debuff: 12,
   ...(ele ? { ...els('loc', ELE, 82), loc_physical: 25, locPhysPct: 15, eleAtk: 76, ...els('atk', ELE, 60), atk_physical: 30, ...els('dmg', ELE, 40), ...els('extra', ELE, 60) }
     : { loc_physical: 90, locPhysPct: 100, ...els('loc', ELE, 18), atk_physical: 62, ...els('atk', ELE, 20), dmg_physical: 40, dot: 20, extra_physical: 60 }) });
-const minion = { lvlMinion: 100, spirit: 88, spiritPct: 100, allyDmg: 85, allyAS: 58, allyCrit: 32, allyCritDmg: 28, allyCS: 18, ...els('allyAdd', ELEMENTS, 30), minLife: 45, presArea: 22, minDmg: 85, minAS: 62, minCrit: 30, minMS: 25, minDef: 30, minAil: 18, minLimit: 34, minCount: 60, allyRes: 12, duration: 8, lvlAll: 95, mana: 25, cs: 15 };
+const minion = { lvlMinion: 100, spirit: 88, spiritPct: 100, allyDmg: 85, allyAS: 58, allyCrit: 32, allyCritDmg: 28, allyCS: 18, ...els('allyAdd', ELEMENTS, 30), minLife: 45, presArea: 22, minDmg: 85, minAS: 62, minCrit: 30, minMS: 25, minDef: 30, minAil: 18, minLimit: 34, minCount: 60, allyRes: 12, duration: 8, lvlAll: 95, mana: 25, cs: 15, resv: 64, offering: 24, companion: 26, skillSpd: 12, sockSup: 30, sockGem: 24, aura: 18 };
 
 // w: vũ khí hợp lệ; d: mặc định
 export const STYLES = {
   minion: { n: ['Minion', 'Minions'], k: minion, w: { poe2: ['Sceptre', 'Wand', 'Staff'], poe1: ['Wand', 'Sceptre', 'Staff'] } },
-  minion_magus: { only: 'poe2', n: ['Minion + Demon Magus', 'Minions + Demon Magus'], k: { ...minion, lvlSpell: 45, mana: 45, manaRegen: 36 }, w: { poe2: ['Sceptre', 'Wand', 'Staff'] } },
+  minion_magus: { only: 'poe2', n: ['Minion + Demon Magus', 'Minions + Demon Magus'], k: { ...minion, lvlSpell: 45, mana: 45, manaRegen: 36, remnant: 14, manaEff: 26 }, w: { poe2: ['Sceptre', 'Wand', 'Staff'] } },
   spell_fire: { n: ['Spell Lửa', 'Fire spells'], k: spell('fire') }, spell_cold: { n: ['Spell Băng', 'Cold spells'], k: spell('cold') }, spell_lightning: { n: ['Spell Sét', 'Lightning spells'], k: spell('lightning') },
   spell_physical: { n: ['Spell vật lý', 'Physical spells'], k: spell('physical') },
-  chaos_dot: { n: ['Chaos theo thời gian', 'Chaos damage over time'], k: { ...spell('chaos'), crit: 0, critSpell: 0, critDmg: 0, critDmgSpell: 0, cs: 40, dot: 80, dot_chaos: 95, decay: 40, wither: 45, curse: 25, spAdd_chaos: 0, ...els('extra', ELEMENTS, 10) } },
+  chaos_dot: { n: ['Chaos theo thời gian', 'Chaos damage over time'], k: { ...spell('chaos'), crit: 0, critSpell: 0, critDmg: 0, critDmgSpell: 0, cs: 40, dot: 80, dot_chaos: 95, dotInc: 62, dmgArea: 24, decay: 40, wither: 45, curse: 25, spAdd_chaos: 0, ...els('extra', ELEMENTS, 10) } },
   attack_phys: { n: ['Đòn đánh vật lý', 'Physical attacks'], k: attack(false), atk: 1 }, attack_ele: { n: ['Đòn đánh nguyên tố', 'Elemental attacks'], k: attack(true), atk: 1 },
-  trap: { only: 'poe2', n: ['Trap (Shadow)', 'Traps (Shadow)'], k: { ...attack(true), lvlTrap: 100, trapLimit: 80, trapCd: 55, loc_physical: 60, locPhysPct: 60 }, w: { poe2: ['TrapTool'] } },
+  trap: { only: 'poe2', n: ['Trap (Shadow)', 'Traps (Shadow)'], k: { ...attack(true), lvlTrap: 100, trapLimit: 80, trapCd: 55, dmgTrap: 60, loc_physical: 60, locPhysPct: 60 }, w: { poe2: ['TrapTool'] } },
 };
 const CASTER = { poe2: ['Wand', 'Staff', 'Sceptre'], poe1: ['Wand', 'Sceptre', 'Staff', 'Dagger'] };
 export function weaponsFor(game, style) {
@@ -53,7 +55,7 @@ export const CLASSES = {
 
 const COMMON = { life: 82, lifePct: 62, fireRes: 60, coldRes: 60, lightRes: 60, allRes: 68, chaosRes: 48, maxRes: 62, ms: 100, str: 14, dex: 14, int: 14, allAttr: 28, mana: 18, manaRegen: 14, lifeRegen: 22, rarity: 8, stunThr: 14, stunRec: 6,
   resEff: 30, augEff: 26, slow: 12, physTaken: 46, actSpd: 60,
-  recoupLife: 20, critDef: 26, physRed: 34, ailDef: 12, block: 46, flask: 12, charm: 8, lifeKill: 6, manaKill: 6, recoupMana: 8 };
+  recoupLife: 20, mom: 26, avoid: 14, lessTaken: 34, reflect: 8, recov: 24, resv: 24, cdr: 14, msIf: 26, haste: 12, aura: 12, blind: 12, grants: 10, sockGem: 14, remnant: 6, niche: 6, onslaught: 14, arcane: 8, warcry: 6, critDef: 26, physRed: 34, ailDef: 12, block: 46, flask: 12, charm: 8, lifeKill: 6, manaKill: 6, recoupMana: 8 };
 
 /** Bốn mức người chơi chọn cho từng loại dòng. */
 export const LEVELS = [['Không cần', 'Not needed', 0], ['Có thì tốt', 'Nice to have', 26], ['Cần', 'Wanted', 62], ['Bắt buộc', 'Must have', 100]];
@@ -68,7 +70,9 @@ export function weights(ch, wornRes = {}) {
   for (const [k, v] of Object.entries(STYLES[ch.style].k)) w[k] = Math.max(w[k] || 0, v);
   const def = DEFENCES[ch.def][1];
   for (const k of def) w[k] = def.length > 1 ? 58 : 64;
-  if (def.includes('es')) w.esRecharge = 24;
+  if (def.includes('es')) { w.esRecharge = 24; w.esRecov = 26; }
+  // "damage với kiếm" chỉ có ích cho người cầm kiếm
+  const hand = Object.entries({ bow: /^Bow/, crossbow: /Crossbow/, dagger: /Dagger/, mace: /Mace|Sceptre/, quarterstave: /Warstaff/, spear: /Spear/, sword: /Sword/, axe: /Axe/, claw: /Claw/, wand: /Wand/, stave: /^Staff/ }).find(([, re]) => re.test(ch.weapon)); if (hand && STYLES[ch.style].atk) w[`wpn_${hand[0]}`] = 36; if (ch.weapon !== 'Bow') w.bowDmg = 0;
   if (def.includes('evasion')) { w.deflect = 34; w.suppress = 72; }
   if (def.includes('armour')) w.armEle = 40;
   // Mức ưu tiên sống sót: hc 1.2, cân bằng 1, damage 0.75
@@ -84,7 +88,7 @@ export function weights(ch, wornRes = {}) {
 
 export function newCharacter(game, cls) {
   const [style, def, weapon, offhand] = CLASSES[game][cls];
-  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: game === 'poe2' ? 100 : 150, safety: 'hc', want: {}, stats: {}, worn: {} };
+  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: game === 'poe2' ? 100 : 150, safety: 'hc', want: {}, stats: {}, worn: {}, gems: [] };
 }
 
 /** Các lớp đồ của từng ô. */

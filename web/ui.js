@@ -3,11 +3,13 @@ import { bestRunes } from './advice.js';
 import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
 import { CATALOG, entryOf, fits, rowsOf, stageOf } from './catalog.js';
 import { Ctx, Game, pickBases } from './core.js';
+import { gemPage, onRedraw, openGem } from './gem-ui.js';
+import { gemText } from './gems.js';
 import { keyName } from './keys.js';
 import { keepList, simulate } from './planner.js';
 import { PRICE_FILE, isGuess } from './prices.js';
 import { CLASSES, DEFENCES, LEVELS, OFFHANDS, STYLES, WEAPONS, levelOf, needsOffhand, newCharacter, weaponsFor, weights } from './profiles.js';
-import { G, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, art, char, explain, extras, famName, fmt, givesText, h, head, line, listen, load, outlook, outlookFacts, pct, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade } from './common.js';
+import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, art, char, explain, extras, famName, fmt, givesText, h, head, line, listen, load, outlook, outlookFacts, pct, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade } from './common.js';
 
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', newer = null, pick = null, find = '', kind = null;
@@ -19,7 +21,7 @@ const START = () => page === 'item' && !copied;
 function top() {
   const ch = char(), old = Date.now() - new Date(priceSnap(ch.game).date.replace(' UTC', 'Z').replace(' ', 'T')) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
   return [h('button', { className: 'brand', onclick: () => { copied = null; go('item'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('slot', T('Làm món mới', 'Craft new'), () => { copied = null; go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('kho', T('Kho craft', 'Materials')), nav('char', T('Nhân vật', 'Character'))),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('slot', T('Làm món mới', 'Craft new'), () => { copied = null; go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('kho', T('Kho craft', 'Materials')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value.startsWith('+')) { add(e.target.value.slice(1)); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+poe2' }, T('Thêm nhân vật PoE2', 'Add a PoE2 character')), h('option', { value: '+poe1' }, T('Thêm nhân vật PoE1', 'Add a PoE1 character'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -36,19 +38,19 @@ function side() {
       h('p', { className: 'dim tip' }, T(`Nhập số trong bảng nhân vật của game (phím C)${poe2 ? '' : ', đã trừ phạt theo Act'} để app ưu tiên đúng kháng còn thiếu.`, `Copy from the in-game character sheet (C)${poe2 ? '' : ', after act penalties'} so the app favours what you lack.`)))];
 }
 function render() {
-  const wide = START() || page === 'kho'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
+  const wide = START() || page === 'kho' || page === 'gem'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ item: itemPage, slot: slotPage, kho: khoPage, char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  const kids = [{ item: itemPage, slot: slotPage, kho: khoPage, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
   $('view').replaceChildren(...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
 
 // ---------- Món vừa copy ----------
-function open(text, slot) { let d; try { d = analyse(text, slot); } catch (e) { message = T(`Không đọc được món này: ${e.message}`, `Could not read this item: ${e.message}`); render(); return; } if (!d) return; if (d.ch && d.ch !== char()) S.cur = d.ch.id; copied = d; page = 'item'; message = ''; wantFam = null; render(); }
+function open(text, slot) { const gem = gemText(text); if (gem?.uncut) { page = 'gem'; message = T('Mở một bộ gem để xem ô trống nên gắn support nào.', 'Open a setup to see what an open slot needs.'); render(); return; } if (gem) { const g = Object.keys(GEMS).find(k => k === char().game && GEMS[k].get(gem.name)) || Object.keys(GEMS).find(k => GEMS[k].get(gem.name)); if (!g) { message = T(`Chưa có dữ liệu cho gem ${gem.name}.`, `No data for the gem ${gem.name}.`); render(); return; } if (char().game !== g) S.cur = (S.chars.find(c => c.game === g) || char()).id; openGem(gem.name); go('gem'); return; } let d; try { d = analyse(text, slot); } catch (e) { message = T(`Không đọc được món này: ${e.message}`, `Could not read this item: ${e.message}`); render(); return; } if (!d) return; if (d.ch && d.ch !== char()) S.cur = d.ch.id; copied = d; page = 'item'; message = ''; wantFam = null; render(); }
 function refresh() { if (copied && !copied.error) copied = analyse(copied.text, copied.slot); }
 
 const SAMPLE = `Item Class: Body Armours\nRarity: Magic\nSeething Vile Robe of the Furnace\n--------\nEnergy Shield: 290 (augmented)\n--------\nRequires: Level 65, 121 Int\n--------\nSockets: S S\n--------\nItem Level: 80\n--------\n{ Prefix Modifier "Seething" (Tier: 3) — Defences }\n86(80-91)% increased Energy Shield\n{ Suffix Modifier "of the Furnace" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance`;
-function pasteBox(label) { return h('textarea', { placeholder: label, 'aria-label': label, rows: 2, oninput: e => { if (/^Rarity:/m.test(e.target.value) && /^Item Level:/m.test(e.target.value)) open(e.target.value); } }); }
+function pasteBox(label) { return h('textarea', { placeholder: label, 'aria-label': label, rows: 2, oninput: e => { if (/^Rarity:/m.test(e.target.value) && (/^Item Level:/m.test(e.target.value) || gemText(e.target.value))) open(e.target.value); } }); }
 function startPage() {
   const ch = char(), g = ch.game, watch = () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }); persist(); }, sel = (label, value, opts, f) => h('label', null, h('span', null, label), h('select', { onchange: e => { f(e.target.value); refresh(); persist(); } }, opts.map(([v, n]) => h('option', { value: v, selected: v === value }, n))));
   return [h('div', { className: 'start' }, h('h1', null, T('Món này nên craft tiếp thế nào?', 'What should this item become?')),
@@ -200,6 +202,7 @@ async function freshPrices() {
 }
 async function checkVersion() { if (!HOST) return; try { newer = (await (await api('version')).json()).newer || null; if (newer) render(); } catch { /* không có mạng thì thôi */ } }
 
+onRedraw(() => { const y = $('view').scrollTop; render(); $('view').scrollTop = y; });
 await load(); render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 listen({ item: t => { try { open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); render(); } });
