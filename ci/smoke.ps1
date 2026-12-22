@@ -24,6 +24,7 @@ $p = Start-Process $Exe -PassThru
 Start-Sleep 12
 if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
 $a = Rect; "Cua so chinh: $($a | ConvertTo-Json -Compress)"; Shot "1-main.png"
+if ($a.X -lt 0 -or $a.Y -lt 0) { throw "Cua so tran ra ngoai man hinh" }
 # Ctrl+C phải rơi vào cửa sổ app, không phải console đang chạy script này.
 [void][W.U]::SetCursorPos($a.X + 300, $a.Y + 12); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1
 if ([W.U]::GetForegroundWindow() -ne [W.U]::FindWindow([NullString]::Value, "Tempersmith")) { Shot "error.png"; throw "Cua so Tempersmith khong o phia truoc" }

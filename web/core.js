@@ -54,7 +54,7 @@ export class Ctx {
     this.normal = this.all.filter(e => !e.d && e.l <= ilvl);
     this.desec = this.all.filter(e => e.l <= ilvl);
     for (const e of this.all) e.sc = this.score(e.m);
-    this.distCache = new Map(); this.unitCache = new Map(); this.actCache = new Map();
+    this.distCache = new Map(); this.unitCache = new Map(); this.pathCacheM = new Map(); this.actCache = new Map();
   }
 
   keyWeight(k) { return this.w[this.isWeapon && k === 'dmg_physical' ? 'locPhysPct' : k] || 0; }
@@ -77,6 +77,7 @@ export class Ctx {
   }
 
   price(name) { return this.prices[name]; }
+  pathMemo(key, f) { return memo(this.pathCacheM, key, f); }
 
   // ---------- Trạng thái ----------
   open(st, side) { return this.game.rules.caps(st.r, this.base)[side] - st.mods.reduce((a, m) => a + (m.s === side), 0); }
@@ -114,17 +115,38 @@ export class Ctx {
   }
 
   // ---------- Giá trị ----------
-  /** Lãi ròng tốt nhất của một ô trống: [ô đầu (được dùng cách chỉ làm 1 lần), các ô sau]. */
-  unit(st) {
-    const oP = this.open(st, 'P') > 0, oS = this.open(st, 'S') > 0;
-    const once = this.game.rules.onceKey(st), used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
-    return memo(this.unitCache, `${oP}${oS}${once}${used}`, () => this.game.rules.unit(this, st));
+  /** Lượt quay thứ k (từ 0) ở cùng một bên: nhóm mod đã ra thì không ra nữa, nên các lượt sau kém dần. */
+  later(d, s, k, pick = 1) {
+    return memo(d.later ??= new Map(), `${s}${k}|${pick}`, () => {
+      const G = new Map(), left = new Map(); for (const e of d.by[s]) { G.set(e.g, (G.get(e.g) || 0) + e.w); left.set(e.g, 1); }
+      for (let i = 0; i < k; i++) { let T = 0; for (const [g, w] of G) T += w * left.get(g); if (T <= 0) return 0; for (const [g, w] of G) left.set(g, left.get(g) * Math.max(0, 1 - w / T)); }
+      const L = d.by[s].map(e => [e.sc, e.w * left.get(e.g)]).sort((x, y) => x[0] - y[0]), T = L.reduce((x, e) => x + e[1], 0); if (T <= 0) return 0;
+      let F = 0, out = 0; for (const [sc, w] of L) { const N = F + w / T; out += sc * (N ** pick - F ** pick); F = N; } return out;
+    });
+  }
+  /** Giá trị của các ô còn trống nếu lấp tiếp.
+   *  adds: cách dùng nhiều lần; once: cách chỉ dùng 1 lần (xương Abyss); fixed: dòng chắc chắn (bench). c, side: chi phí đã đổi ra điểm. */
+  fill(st, { adds, once = [], fixed = [] }) {
+    const n = { P: Math.max(0, this.open(st, 'P')), S: Math.max(0, this.open(st, 'S')) }, both = n.P > 0 && n.S > 0;
+    const from = s => st.mods.reduce((a, m) => a + (m.s === s && m.g[0] === '#'), 0), V = { P: [], S: [] }, L = adds.map(a => ({ ...a, d: this.dist(st, a.o) })).filter(a => a.d.total);
+    for (const s of 'PS') for (let k = 0; k < n[s]; k++) V[s].push(Math.max(-1e6, ...L.filter(a => a.d.W[s]).map(a => this.later(a.d, s, from(s) + k) - a.c)));
+    const side = Math.min(Infinity, ...L.map(a => a.side)), sumTo = (v, extra) => { let t = 0, best = 0, used = 0; v.forEach((x, i) => { t += x - extra; if (t > best) { best = t; used = i + 1; } }); return { v: best, used }; };
+    let best = { v: 0, P: 0, S: 0 }; // P, S: số ô được lấp ở mỗi bên
+    for (const s of 'PS') if (n[s]) { const x = sumTo(V[s], both ? side : 0); if (x.v > best.v) best = { v: x.v, P: 0, S: 0, [s]: x.used }; }
+    if (both) { const v = [...V.P, ...V.S].reduce((a, x) => a + x, 0); if (v > best.v) best = { v, ...n }; }
+    const lose = s => best[s] === n[s] && n[s] ? Math.max(0, V[s][n[s] - 1]) : 0; let gain = 0; // cách dùng 1 lần thay cho ô cuối của bên đó
+    for (const a of once) {
+      const d = this.dist(st, a.o); if (!d.total) continue; const q = s => n[s] && d.W[s] ? this.later(d, s, from(s) + n[s] - 1, a.o.pick) - lose(s) : 0;
+      gain = Math.max(gain, d.pP * q('P') + (1 - d.pP) * q('S') - a.c); if (both) gain = Math.max(gain, q('P') - a.c - a.side, q('S') - a.c - a.side);
+    }
+    for (const f of fixed) if (n[f.s]) gain = Math.max(gain, f.v - lose(f.s));
+    return best.v + gain;
   }
   openVal(st) {
     if (st.r !== 'R') return this.game.rules.pathVal(this, st);
-    const n = Math.max(0, this.open(st, 'P')) + Math.max(0, this.open(st, 'S')); if (!n) return 0;
-    const [first, rest] = this.unit(st);
-    return first + (n - 1) * rest;
+    const oP = this.open(st, 'P'), oS = this.open(st, 'S'); if (oP <= 0 && oS <= 0) return 0;
+    const anon = s => st.mods.reduce((a, m) => a + (m.s === s && m.g[0] === '#'), 0), used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
+    return memo(this.unitCache, `${oP}|${oS}|${anon('P')}|${anon('S')}|${this.game.rules.onceKey(st)}|${used}`, () => this.game.rules.openVal(this, st));
   }
   value(st) { return this.sum(st) + this.openVal(st); }
 
@@ -138,6 +160,15 @@ export class Ctx {
     const m = o.pick ? this.bestOf(d, o.pick) : d, base = this.sum(st);
     const after = s => this.openVal({ ...st, mods: [...st.mods, { s, g: `#${s}`, sc: 0, id: '#', ...(o.flag && { [o.flag]: 1 }) }] });
     return base + (d.W.P ? d.pP * (m.meanP + after('P')) : 0) + (d.W.S ? (1 - d.pP) * (m.meanS + after('S')) : 0);
+  }
+  /** Như evAdd nhưng thêm liền 2 mod (Omen of Greater Exaltation). */
+  evAdd2(st, o = {}) {
+    const d = this.dist(st, o); if (!d.total) return null; const put = (x, s) => ({ ...x, mods: [...x.mods, { s, g: `#${s}`, sc: 0, id: '#' }] }); let ev = this.sum(st);
+    for (const [s, p] of [['P', d.pP], ['S', 1 - d.pP]]) if (p > 0) {
+      const a = put(st, s), e = this.dist(a, o); ev += p * this.later(d, s, 0); if (!e.total) { ev += p * this.openVal(a); continue; }
+      for (const [t, q] of [['P', e.pP], ['S', 1 - e.pP]]) if (q > 0) ev += p * q * (this.later(e, t, t === s ? 1 : 0) + this.openVal(put(a, t)));
+    }
+    return ev;
   }
   /** Xác suất ra được mod thoả điều kiện. */
   pAdd(st, o, want) {

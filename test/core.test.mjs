@@ -5,7 +5,7 @@ import { Ctx, Game, pickBases, rngFrom, stopValue } from '../web/core.js';
 import { keysOf, mid, template, viLine } from '../web/keys.js';
 import { returned } from '../web/luadata.js';
 import { looksLikeItem, parseItem, toState } from '../web/parse.js';
-import { linePlan, restartValue, simulate } from '../web/planner.js';
+import { keepList, linePlan, restartValue, simulate } from '../web/planner.js';
 import { fromNinja, hardcoreLeague, table } from '../web/prices.js';
 import { CLASSES, SLOTS, newCharacter, slotClass } from '../web/profiles.js';
 import { poe1 } from '../web/rules-poe1.js';
@@ -146,4 +146,27 @@ test('dòng kháng kép tính như hai dòng kháng, không được coi là m�
   const ctx = make('poe1', 'Witch', "Occultist's Vestment", 86), one = ctx.lineScore('+45% to Fire Resistance'), two = ctx.lineScore('+12% to Fire and Cold Resistances');
   near(two, ctx.lineScore('+12% to Fire Resistance') + ctx.lineScore('+12% to Cold Resistance'), 1e-9); assert.ok(two < one * 0.7, `${two} so với ${one}`);
   assert.equal(viLine('+12% to Fire and Cold Resistances'), 'Kháng Lửa và Băng: +12%');
+});
+
+test('ngân sách lớn: không lặp xoá dòng, không hỏng, tiêu nhiều hơn thì đồ tốt hơn', () => {
+  for (const [slot, cls] of [['boots', 'Boots'], ['offhand', 'Focus']]) {
+    let last = 0;
+    for (const budget of [100, 1000, 5000]) {
+      const ch = { ...newCharacter('poe2', 'Witch'), level: 80, budget }, ctx = new Ctx(G.poe2, ch, pickBases(G.poe2, ch, cls, slot)[0], 82, table(snap.poe2, G.poe2.data)), r = simulate(ctx, 60);
+      assert.ok(r, `${slot} ${budget}: không ra kết quả`); assert.ok(r.cost.p90 <= budget, `${slot} ${budget}: tốn ${r.cost.p90}`);
+      assert.ok(r.score.p10 > r.score.p50 * 0.75, `${slot} ${budget}: lần kém ${r.score.p10}, giữa ${r.score.p50}`); assert.ok(r.score.p50 > last, `${slot} ${budget}: ${r.score.p50} không hơn ${last}`); last = r.score.p50;
+    }
+  }
+});
+
+test('một nhóm mod chỉ ra một lần: giá trị lượt quay thứ 2, thứ 3 khớp lấy mẫu', () => {
+  for (const [cls, name] of [['Witch', 'Sekhema Sandals'], ['Warrior', 'Heavy Belt']]) for (const side of 'PS') {
+    const ctx = make('poe2', cls, name, 82), rng = rngFrom(4), N = 60000, sum = [0, 0, 0], d = ctx.dist({ r: 'R', mods: [] });
+    for (let i = 0; i < N; i++) { let st = { r: 'R', mods: [] }; for (let k = 0; k < 3; k++) { const e = ctx.draw(st, { sides: side }, rng); sum[k] += e.sc; st = ctx.with(st, e); } }
+    for (let k = 0; k < 3; k++) near(ctx.later(d, side, k), sum[k] / N, 0.2, `${name} ${side}${k}`);
+  }
+});
+
+test('danh sách giữ/bỏ ở bước Magic khớp quyết định tính chính xác', () => {
+  for (const base of ['Sekhema Sandals', 'Tasalian Focus', 'Heavy Belt']) for (const budget of [100, 1000]) { const k = keepList(make('poe2', 'Witch', base, 82, { budget })); assert.ok(k.first.length && k.both.length && k.fit > 0.75, `${base} ${budget}: ${k.fit}`); }
 });

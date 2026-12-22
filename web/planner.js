@@ -43,12 +43,13 @@ function run(ctx, rng, floor, tally, capCost) {
   return st && { cost, tries, score: ctx.sum(st), st };
 }
 
-/** Giá trị thật của "làm món mới" (điểm cuối trừ chi phí), đo bằng mô phỏng không bỏ giữa chừng. */
+/** Giá trị của "làm món mới" (điểm cuối trừ chi phí), đo bằng mô phỏng không bỏ giữa chừng.
+ *  Không vượt giá trị tính bằng công thức, vì món đang làm cũng được định giá bằng công thức đó. */
 export function restartValue(ctx) {
   return ctx.restartMemo ??= (() => {
     const rng = rngFrom(5); let s = 0, n = 0;
     for (let i = 0; i < 80; i++) { const r = run(ctx, rng, -1e8, null, ctx.ch.budget * 1.5); if (r) { s += r.score - ctx.lambda * r.cost; n++; } }
-    return n ? s / n : -1e8;
+    return n ? Math.min(s / n, ctx.game.rules.start(ctx).W) : -1e8;
   })();
 }
 
@@ -66,10 +67,13 @@ export function simulate(ctx, runs = 200, seed = 3) {
     stages: [...tally.entries()].sort().map(([k, t]) => ({ r: k[0], n: +k.slice(1), list: [...t.values()].sort((a, b) => b.c - a.c).slice(0, 3).map(x => ({ a: x.a, p: x.c / total(t) })) })), start: ctx.game.rules.start(ctx) };
 }
 
-/** Dòng nào nên giữ ở bước Magic (đủ tốt để đi tiếp). */
+/** Bước Magic của PoE2. first: ra dòng này thì đáng thêm Augmentation. both: sau Augmentation, giữ khi cả hai dòng nằm trong đây.
+ *  fit: luật "cả hai trong danh sách" trùng với quyết định tính chính xác bao nhiêu phần. */
 export function keepList(ctx) {
-  const W = ctx.game.rules.start(ctx).W, out = [];
-  for (const e of ctx.normal) if (ctx.value({ r: 'M', mods: [ctx.inst(e)] }) >= W && e.sc > 0) out.push(e);
-  const fam = new Map(); for (const e of out) if (!fam.has(e.f) || fam.get(e.f).l > e.l) fam.set(e.f, e);
-  return [...fam.values()].sort((a, b) => b.sc - a.sc);
+  const rules = ctx.game.rules, s = rules.start(ctx), M0 = { r: 'M', mods: [] }, first = ctx.dist(M0, { min: s.m1 }).list.filter(e => { const st = ctx.with(M0, e); return Math.max(ctx.value(st), rules.afterAug(ctx, st)) > s.W; });
+  const pairs = []; for (const a of first) { const st = ctx.with(M0, a); for (const b of ctx.dist(st, { min: s.m2 }).list) pairs.push({ lo: Math.min(a.sc, b.sc), w: a.w * b.w, ok: ctx.value(ctx.with(st, b)) >= s.W }); }
+  const total = pairs.reduce((x, q) => x + q.w, 0); let cut = 0, fit = -1;
+  for (const t of new Set(first.map(e => e.sc))) { const f = pairs.reduce((x, q) => x + (q.lo >= t === q.ok ? q.w : 0), 0) / (total || 1); if (f > fit) { fit = f; cut = t; } }
+  const fams = L => { const m = new Map(); for (const e of L) if (!m.has(e.f) || m.get(e.f).l > e.l) m.set(e.f, e); return [...m.values()].sort((a, b) => b.sc - a.sc); };
+  return { first: fams(first), both: fams(ctx.normal.filter(e => e.sc >= cut)), fit };
 }

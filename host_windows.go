@@ -168,6 +168,24 @@ type window struct {
 func (w *window) long(i int) uintptr       { r, _, _ := pGetLong.Call(w.h, uintptr(i)); return r }
 func (w *window) setLong(i int, v uintptr) { pSetLong.Call(w.h, uintptr(i), v) }
 
+// workArea là phần màn hình chứa điểm p, trừ taskbar.
+func workArea(p point) rect {
+	mi := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}
+	mon, _, _ := pMonitorAt.Call(uintptr(*(*uint64)(unsafe.Pointer(&p))), 2)
+	pMonitorInfo.Call(mon, uintptr(unsafe.Pointer(&mi)))
+	return mi.Work
+}
+
+// fit thu cửa sổ lại nếu màn hình nhỏ, để thanh tiêu đề không bị tràn ra ngoài.
+func (w *window) fit() {
+	var r rect
+	pGetRect.Call(w.h, uintptr(unsafe.Pointer(&r)))
+	a := workArea(point{(r.L + r.R) / 2, (r.T + r.B) / 2})
+	width, height := min(r.R-r.L, a.R-a.L), min(r.B-r.T, a.B-a.T)
+	x, y := a.L+(a.R-a.L-width)/2, a.T+(a.B-a.T-height)/2
+	pSetPos.Call(w.h, 0, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 4)
+}
+
 // showOverlay đưa cửa sổ thành bảng nổi cạnh chuột, không cướp quyền điều khiển của game.
 func (w *window) showOverlay() {
 	w.mu.Lock()
@@ -186,14 +204,12 @@ func (w *window) showOverlay() {
 		}
 	}
 	width, height := int32(640*scale), int32(470*scale)
-	mi := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}
-	mon, _, _ := pMonitorAt.Call(uintptr(*(*uint64)(unsafe.Pointer(&c))), 2)
-	pMonitorInfo.Call(mon, uintptr(unsafe.Pointer(&mi)))
+	area := workArea(c)
 	x, y := c.X+int32(28*scale), c.Y-height/3
-	if x+width > mi.Work.R { // không đủ chỗ bên phải thì sang trái
+	if x+width > area.R { // không đủ chỗ bên phải thì sang trái
 		x = c.X - width - int32(28*scale)
 	}
-	x, y = max(x, mi.Work.L), min(max(y, mi.Work.T), mi.Work.B-height)
+	x, y = max(x, area.L), min(max(y, area.T), area.B-height)
 	w.setLong(gwlStyle, w.style&^wsOverlapped&^0x21000000|wsPopup)
 	w.setLong(gwlExStyle, w.ex|exNoActivate|exToolWindow)
 	pSetPos.Call(w.h, uintptr(topMost), uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpNoActivate|swpFrame|swpShow)
@@ -259,9 +275,10 @@ func runHost(a *app, link string, browser bool) {
 		return
 	}
 	if !browser {
-		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1200, Height: 900, Center: true, IconId: 1}}); v != nil {
+		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1200, Height: 900, Center: true, IconId: 2}}); v != nil {
 			defer v.Destroy()
 			w := &window{h: uintptr(v.Window())}
+			w.fit()
 			a.mode = func(m string) {
 				if m == "overlay" { // giao diện đã tính xong và vẽ xong
 					v.Dispatch(w.showOverlay)

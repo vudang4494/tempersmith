@@ -46,51 +46,49 @@ export const poe2 = {
   },
   onceKey: st => has(st, 'de'),
 
-  /** Lãi ròng của một ô trống: ô đầu có thể dùng xương Abyss, các ô sau dùng Exalted. */
-  unit(ctx, st) {
-    const L = ctx.lambda, both = ctx.open(st, 'P') > 0 && ctx.open(st, 'S') > 0, price = n => ctx.price(n) ?? Infinity;
-    let rest = 0, first = 0;
-    for (const [g, min] of GRADES) {
-      const d = ctx.dist(st, { min }); if (!d.total) continue;
-      const c = price(`${g}Exalted Orb`); rest = Math.max(rest, d.mean - L * c);
-      if (both) rest = Math.max(rest, d.meanP - L * (c + price(OMEN('Sinistral Exaltation'))), d.meanS - L * (c + price(OMEN('Dextral Exaltation'))));
-    }
-    if (!has(st, 'de')) for (const [n, min] of bones(ctx)) {
-      const d = ctx.dist(st, { min, desec: true }); if (!d.total) continue; const b = ctx.bestOf(d, 3), c = price(n);
-      first = Math.max(first, b.mean - L * c);
-      if (both) first = Math.max(first, b.meanP - L * (c + price(OMEN('Sinistral Necromancy'))), b.meanS - L * (c + price(OMEN('Dextral Necromancy'))));
-    }
-    return [Math.max(first, rest), rest];
+  /** Giá trị các ô trống của món Rare: Exalted các bậc, và xương Abyss một lần. */
+  openVal(ctx, st) {
+    const c = n => ctx.lambda * (ctx.price(n) ?? Infinity), side = Math.min(c(OMEN('Sinistral Exaltation')), c(OMEN('Dextral Exaltation'))), dark = Math.min(c(OMEN('Sinistral Necromancy')), c(OMEN('Dextral Necromancy')));
+    return ctx.fill(st, { adds: GRADES.map(([g, min]) => ({ o: { min }, c: c(`${g}Exalted Orb`), side })).filter(a => a.c < Infinity),
+      once: has(st, 'de') ? [] : bones(ctx).map(([n, min]) => ({ o: { min, desec: true, pick: 3 }, c: c(n), side: dark })).filter(a => a.c < Infinity) });
   },
 
   /** Giá trị "đi tiếp lên Rare" của món Magic có n mod: danh sách cách, tốt nhất trước. */
   paths(ctx, n) {
     ctx.pathCache ??= [];
     return ctx.pathCache[n] ??= (() => {
-      const out = [], caps = this.caps('R', ctx.base), slots = caps.P + caps.S - n - 1, L = ctx.lambda;
-      const finish = flag => { const st = { r: 'R', mods: anon(n + 1, flag) }; const [a, b] = ctx.unit(st); return slots > 0 ? a + (slots - 1) * b : 0; };
+      const out = [], L = ctx.lambda;
+      const finish = flag => ctx.openVal({ r: 'R', mods: anon(n + 1, flag) });
       const rare = { r: 'R', mods: anon(n) };
-      for (const [g, min] of GRADES) { const c = ctx.price(`${g}Regal Orb`); if (c != null) out.push({ v: ctx.dist(rare, { min }).mean - L * c + finish(), g: null }); }
-      for (const x of essencesFor(ctx, false)) { const c = ctx.price(x.n); if (c != null) out.push({ v: x.e.sc - L * c + finish('cr'), g: x.e.g, s: x.e.s }); }
+      for (const [g, min] of GRADES) { const c = ctx.price(`${g}Regal Orb`); if (c != null) out.push({ v: ctx.dist(rare, { min }).mean - L * c + finish(), g: null, min, c }); }
+      for (const x of essencesFor(ctx, false)) { const c = ctx.price(x.n); if (c != null) out.push({ v: x.e.sc - L * c + finish('cr'), g: x.e.g, s: x.e.s, e: x.e, c }); }
       return out.sort((a, b) => b.v - a.v);
     })();
   },
+  /** Giá trị "đi tiếp" của món Magic, tính trên đúng các nhóm mod đang có. Thử 4 đường tốt nhất theo ước tính nhanh ở trên. */
   pathVal(ctx, st) {
     if (st.r === 'N') return this.start(ctx).W;
-    const used = st.mods.map(m => m.g), p = this.paths(ctx, st.mods.length).find(x => !used.includes(x.g));
-    return Math.max(0, p ? p.v : 0);
+    return ctx.pathMemo(st.mods.map(m => m.g + m.s).sort().join(), () => {
+      const rare = { ...st, r: 'R' }, used = new Set(st.mods.map(m => m.g)), L = ctx.lambda; let best = 0, n = 0;
+      for (const x of this.paths(ctx, st.mods.length)) {
+        if (used.has(x.g) || (x.s && ctx.open(rare, x.s) <= 0)) continue;
+        const v = x.e ? x.e.sc + ctx.openVal(ctx.with(rare, x.e, 'cr')) : (ctx.evAdd(rare, { min: x.min }) ?? -1e9) - ctx.sum(rare);
+        best = Math.max(best, v - L * x.c); if (++n >= 4) break;
+      }
+      return best;
+    });
   },
 
   /** Bắt đầu từ base trắng: chọn cặp Transmutation + Augmentation và ngưỡng "giữ hay vứt" tối ưu. */
   start(ctx) {
     return ctx.startMemo ??= (() => {
       const empty = { r: 'M', mods: [] }, L = ctx.lambda, base = ctx.price('Base') ?? 1; let best = { W: -1e9 };
-      const path = (n, ...g) => Math.max(0, this.paths(ctx, n).find(x => !g.includes(x.g))?.v ?? 0);
+      const path = (...es) => this.pathVal(ctx, { r: 'M', mods: es.map(e => ctx.inst(e)) });
       for (const [g1, m1] of MAGIC) {
         const c1 = ctx.price(`${g1}Orb of Transmutation`); if (c1 == null) continue; const d1 = ctx.dist(empty, { min: m1 }); if (!d1.total) continue;
         for (const [g2, m2] of MAGIC) {
           const c2 = ctx.price(`${g2}Orb of Augmentation`); if (c2 == null) continue; const d2 = ctx.dist(empty, { min: m2 });
-          const rows = d1.list.map(a => ({ p: a.w / d1.total, v1: a.sc + path(1, a.g), two: d2.by[a.s === 'P' ? 'S' : 'P'].map(b => [b.w, a.sc + b.sc + path(2, a.g, b.g)]), W: d2.W[a.s === 'P' ? 'S' : 'P'] }));
+          const rows = d1.list.map(a => ({ p: a.w / d1.total, v1: a.sc + path(a), two: d2.by[a.s === 'P' ? 'S' : 'P'].map(b => [b.w, a.sc + b.sc + path(a, b)]), W: d2.W[a.s === 'P' ? 'S' : 'P'] }));
           const f = W => rows.reduce((s, r) => s + r.p * Math.max(W, r.v1, r.W ? r.two.reduce((x, [w, v]) => x + w * Math.max(v, W), 0) / r.W - L * c2 : -1e9), 0) - L * (base + c1);
           let lo = -100, hi = 200; for (let i = 0; i < 26; i++) { const W = (lo + hi) / 2; if (f(W) > W) lo = W; else hi = W; }
           if (lo > best.W) best = { W: lo, g1, m1, g2, m2, c1, c2, base };
@@ -136,8 +134,8 @@ export const poe2 = {
         add(`ex${min}${sides}`, [...(om ? [[om, 1]] : []), [`${g}Exalted Orb`, 1]], om ? `Thêm 1 ${sides === 'P' ? 'prefix' : 'suffix'} ngẫu nhiên` : 'Thêm 1 dòng ngẫu nhiên', om ? `Adds 1 random ${sides === 'P' ? 'prefix' : 'suffix'}` : 'Adds 1 random modifier', { ev: ctx.evAdd(st, o), p: w => ctx.pAdd(st, o, w), run: r => ctx.with(st, ctx.draw(st, o, r)) });
       }
       if (room > 1) {
-        const o = { min }, one = ctx.evAdd(st, o), step = one - ctx.value(st) + ctx.unit(st)[1];
-        add(`ex2${min}`, [[OMEN('Greater Exaltation'), 1], [`${g}Exalted Orb`, 1]], 'Thêm 2 dòng ngẫu nhiên', 'Adds 2 random modifiers', { ev: one + ctx.dist(st, o).mean - ctx.unit(st)[1], step, p: w => 1 - (1 - ctx.pAdd(st, o, w)) ** 2, run: r => { const a = ctx.with(st, ctx.draw(st, o, r)), e = ctx.draw(a, o, r); return e ? ctx.with(a, e) : a; } });
+        const o = { min };
+        add(`ex2${min}`, [[OMEN('Greater Exaltation'), 1], [`${g}Exalted Orb`, 1]], 'Thêm 2 dòng ngẫu nhiên', 'Adds 2 random modifiers', { ev: ctx.evAdd2(st, o), p: w => 1 - (1 - ctx.pAdd(st, o, w)) ** 2, run: r => { const a = ctx.with(st, ctx.draw(st, o, r)), e = ctx.draw(a, o, r); return e ? ctx.with(a, e) : a; } });
       }
     }
     if (!has(st, 'de')) for (const [n, min] of bones(ctx)) for (const [om, sides] of omens('Sinistral Necromancy', 'Dextral Necromancy')) {
@@ -173,10 +171,16 @@ export const poe2 = {
       for (let k = 0; k < 2; k++) { bad = keep.filter(m => { const s = { r: 'R', mods: st.mods.filter(q => cur.includes(q) ? !bad.includes(q) && q !== m : q.de) }; const d = ctx.dist(s, { min, sides: m.s }); return m.sc < d.mean; }); cur = keep; }
       if (!bad.length) return;
       const left = { ...st, mods: st.mods.filter(m => !bad.includes(m)) };
-      const ev = ctx.sum(left) + bad.reduce((a, m) => a + ctx.dist(left, { min, sides: m.s }).mean, 0) + ctx.openVal(st);
+      const nth = { P: 0, S: 0 }, ev = ctx.sum(left) + bad.reduce((a, m) => a + ctx.later(ctx.dist(left, { min, sides: m.s }), m.s, nth[m.s]++), 0) + ctx.openVal(st);
       add(`forge${i}`, [[n, bad.length]], `Đánh dấu ${bad.length} dòng xấu rồi rèn lại ở Reforging Bench: mỗi dòng thành 1 dòng mới cùng bên, khoá vĩnh viễn. Mỗi món chỉ rèn 1 lần`, `Mark ${bad.length} bad mod(s) and reforge: each becomes a new mod on the same side, permanently fractured. Once per item`, { bad, ev, p: w => 1 - bad.reduce((a, m) => a * (1 - ctx.pAdd(left, { min, sides: m.s }, w)), 1), run: r => bad.reduce((s, m) => { const e = ctx.draw(s, { min, sides: m.s }, r); return e ? ctx.with(s, e, 'fr') : s; }, left) });
     });
     return A;
+  },
+
+  /** Giá trị của "thêm Augmentation rồi quyết định giữ hay bỏ". */
+  afterAug(ctx, st) {
+    const s = this.start(ctx), d = ctx.dist(st, { min: s.m2 });
+    return d.total ? d.list.reduce((a, e) => a + e.w * Math.max(s.W, ctx.value(ctx.with(st, e))), 0) / d.total - ctx.lambda * s.c2 : -1e9;
   },
 
   /** Một lần thử làm món mới từ base trắng (dùng cho mô phỏng). */
@@ -185,8 +189,7 @@ export const poe2 = {
     for (; tries < 20000;) {
       tries++; cost += s.base + s.c1;
       let st = { r: 'M', mods: [] }; st = ctx.with(st, ctx.draw(st, { min: s.m1 }, rng));
-      const v1 = ctx.value(st), d = ctx.dist(st, { min: s.m2 });
-      const go = d.total ? d.list.reduce((a, e) => a + e.w * Math.max(s.W, ctx.sum(st) + e.sc + Math.max(0, this.paths(ctx, 2).find(x => x.g !== e.g && x.g !== st.mods[0].g)?.v ?? 0)), 0) / d.total - L * s.c2 : -1e9;
+      const v1 = ctx.value(st), go = this.afterAug(ctx, st);
       if (Math.max(v1, go) <= s.W) continue;
       if (go > v1) { cost += s.c2; st = ctx.with(st, ctx.draw(st, { min: s.m2 }, rng)); }
       if (ctx.value(st) >= s.W) return { st, cost, tries };

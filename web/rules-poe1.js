@@ -37,16 +37,15 @@ export const poe1 = {
   caps(r, base) { if (r === 'N') return { P: 0, S: 0 }; if (r === 'M') return { P: 1, S: 1 }; const n = base.c === 'Jewel' ? 2 : 3; return { P: n, S: n }; },
   onceKey: st => has(st, 'cr'),
 
-  unit(ctx, st) {
-    const L = ctx.lambda, d = ctx.dist(st), ex = d.total ? d.mean - L * (ctx.price('Exalted Orb') ?? Infinity) : 0, rest = Math.max(0, ex);
-    let first = rest;
-    if (!has(st, 'cr')) for (const e of bench(ctx)) if (ctx.open(st, e.s) > 0) { first = Math.max(first, e.sc - L * (ctx.price('Bench') ?? 5)); break; }
-    return [first, rest];
+  openVal(ctx, st) {
+    const c = n => ctx.lambda * (ctx.price(n) ?? Infinity), b = c('Bench'), used = new Set(st.mods.map(m => m.g)), fixed = [];
+    if (!has(st, 'cr') && b < Infinity) for (const s of 'PS') { const e = bench(ctx).find(x => x.s === s && !used.has(x.g)); if (e) fixed.push({ s, v: e.sc - b }); }
+    return ctx.fill(st, { adds: c('Exalted Orb') < Infinity ? [{ o: {}, c: c('Exalted Orb'), side: Infinity }] : [], fixed });
   },
   pathVal(ctx, st) {
     if (st.r === 'N') return this.start(ctx).W;
-    const rare = { ...st, r: 'R' }, slots = ctx.open(rare, 'P') + ctx.open(rare, 'S') - 1, [a, b] = ctx.unit(rare);
-    return Math.max(0, ctx.dist(rare).mean - ctx.lambda * (ctx.price('Regal Orb') ?? 0) + (slots > 0 ? a + (slots - 1) * b : 0));
+    const rare = { ...st, r: 'R' }, ev = ctx.evAdd(rare); if (ev == null) return 0;
+    return Math.max(0, ev - ctx.sum(rare) - ctx.lambda * (ctx.price('Regal Orb') ?? 0));
   },
 
   /** So các cách đập lại: Alteration, Chaos, Alchemy + Scouring, từng Essence. */
