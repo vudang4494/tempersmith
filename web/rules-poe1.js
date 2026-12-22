@@ -9,14 +9,14 @@ const asEntry = (ctx, m) => ctx.all.find(a => a.m === m) || { m, s: m.t, g: m.g,
 function bench(ctx) {
   return ctx.benchMemo ??= (() => {
     const c = benchCls(ctx.base), best = new Map();
-    for (const m of ctx.game.data.bench) if (m.c.includes(c) && m.l <= ctx.ilvl) {
+    for (const m of ctx.game.data.bench) if (m.c.includes(c) && m.l <= ctx.ilvl && ctx.wearable(m)) {
       const sc = ctx.score(m), k = `${m.t}|${m.g}`; if (sc > 0.5 && (!best.has(k) || best.get(k).sc < sc)) best.set(k, { m, s: m.t, g: m.g, l: m.l, sc, f: m.i, T: 1, nT: 1 });
     }
     return [...best.values()].sort((a, b) => b.sc - a.sc);
   })();
 }
 function essences(ctx) {
-  return ctx.essMemo ??= ctx.game.data.essences.filter(e => e.l >= 5 && e.m[benchCls(ctx.base)]).map(e => ({ n: e.n, e: asEntry(ctx, ctx.game.mods.get(e.m[benchCls(ctx.base)])) }))
+  return ctx.essMemo ??= ctx.game.data.essences.filter(e => e.l >= 5 && e.m[benchCls(ctx.base)]).map(e => ({ n: e.n, e: asEntry(ctx, ctx.game.mods.get(e.m[benchCls(ctx.base)])) })).filter(x => ctx.wearable(x.e))
     .sort((a, b) => b.e.sc - a.e.sc).slice(0, 10);
 }
 /* Fossil: nhân tỉ lệ của mọi dòng mang nhãn này. Số lấy từ RePoE fossils.json; nhiều fossil thì nhân dồn.
@@ -94,17 +94,17 @@ export const poe1 = {
     return ctx.methodMemo ??= (() => {
       const P = n => ctx.price(n), out = [], make = (id, use, vi, en, roll, extra) => {
         const cost = use.reduce((a, [n, q]) => a + (P(n) ?? NaN) * q, 0); if (!Number.isFinite(cost)) return;
-        const rng = rngFrom(7), S = Array.from({ length: extra?.n || 1200 }, () => roll(rng));
+        const rng = rngFrom(7), S = Array.from({ length: extra?.n || 900 }, () => roll(rng));
         out.push({ id, use, vi, en, roll, cost, S, ...stopValue(S.map(s => ctx.quick(s)), ctx.lambda * cost), ...extra });
       };
       make('alt', [['Orb of Alteration', 1], ['Orb of Augmentation', 0.5]], 'Đập Magic liên tục tới khi ra dòng cần, rồi Regal', 'Reroll Magic until the key mods hit, then Regal', r => rollMagic(ctx, r, true));
       make('chaos', [['Chaos Orb', 1]], 'Đập lại toàn bộ thành Rare mới', 'Rerolls everything into a new Rare', r => rollRare(ctx, r));
       make('alch', [['Orb of Scouring', 1], ['Orb of Alchemy', 1]], 'Xoá trắng rồi lên Rare mới', 'Wipe, then a new Rare', r => rollRare(ctx, r));
-      for (const x of essences(ctx)) if (x.e.sc > 1) make(`ess:${x.n}`, [[x.n, 1]], 'Đập lại thành Rare mới, chắc chắn có dòng này', 'Rerolls into a new Rare with this modifier guaranteed', r => rollRare(ctx, r, x.e), { gives: x.e.m, n: 500 });
+      for (const x of essences(ctx)) if (x.e.sc > 1) make(`ess:${x.n}`, [[x.n, 1]], 'Đập lại thành Rare mới, chắc chắn có dòng này', 'Rerolls into a new Rare with this modifier guaranteed', r => rollRare(ctx, r, x.e), { gives: x.e.m, n: 400 });
       for (const x of shortlist(ctx)) x.mul
-        ? make(x.id, x.use, 'Đập lại thành Rare mới, các dòng hợp fossil dễ ra hơn nhiều', 'Rerolls into a new Rare, modifiers matching the fossil are far more common', r => rollRare(ctx, r, null, { mul: x.mul }), { n: 500 })
-        : make(x.id, x.use, `Harvest: đập lại thành Rare mới, chắc chắn có 1 dòng loại ${x.name}`, `Harvest: rerolls into a new Rare with a guaranteed ${x.name} modifier`, r => rollRare(ctx, r, ctx.draw({ r: 'R', mods: [] }, x.first, r)), { n: 500 });
-      if (ctx.special('veil').length) make('veilchaos', [['Veiled Chaos Orb', 1]], 'Đập lại thành Rare mới có 1 dòng Veiled; mở ra chọn 1 trong 3', 'Rerolls into a new Rare with a Veiled modifier; unveil and pick 1 of 3', r => rollRare(ctx, r, ctx.draw({ r: 'R', mods: [] }, { src: 'veil', pick: 3 }, r)), { n: 500 });
+        ? make(x.id, x.use, 'Đập lại thành Rare mới, các dòng hợp fossil dễ ra hơn nhiều', 'Rerolls into a new Rare, modifiers matching the fossil are far more common', r => rollRare(ctx, r, null, { mul: x.mul }), { n: 400 })
+        : make(x.id, x.use, `Harvest: đập lại thành Rare mới, chắc chắn có 1 dòng loại ${x.name}`, `Harvest: rerolls into a new Rare with a guaranteed ${x.name} modifier`, r => rollRare(ctx, r, ctx.draw({ r: 'R', mods: [] }, x.first, r)), { n: 400 });
+      if (ctx.special('veil').length) make('veilchaos', [['Veiled Chaos Orb', 1]], 'Đập lại thành Rare mới có 1 dòng Veiled; mở ra chọn 1 trong 3', 'Rerolls into a new Rare with a Veiled modifier; unveil and pick 1 of 3', r => rollRare(ctx, r, ctx.draw({ r: 'R', mods: [] }, { src: 'veil', pick: 3 }, r)), { n: 400 });
       return out.sort((a, b) => b.W - a.W);
     })();
   },

@@ -119,9 +119,15 @@ export const ELEMENTS = Object.keys(E);
 /** Dòng làm hại nhân vật ("-10% to all Maximum...", "15% less maximum Life", "25% reduced effect"). */
 export const isPenalty = line => /(^|[^\d(])-\d/.test(line) || / less /.test(line) || / reduced /.test(line) && !keysOf(line).some(k => ['attrReq', 'ailDef', 'critDef', 'flask', 'charm', 'stun', 'slow'].includes(k));
 
+/** Dòng chỉ có tác dụng trong một hoàn cảnh: [hệ số giá trị, tiếng Việt]. null: luôn có tác dụng. */
+const WHEN = [[/while (you are )?missing runic ward/i, 0.25, 'khi Runic Ward chưa đầy'], [/while a (rare or )?unique enemy|while a pinnacle/i, 0.5, 'khi gần Rare hoặc Unique'], [/haven't been hit recently/i, 0.5, 'khi gần đây chưa bị đánh trúng'], [/haven't dealt a critical strike recently/i, 0.5, 'khi gần đây chưa đánh chí mạng'], [/dealt a critical strike recently/i, 0.6, 'khi gần đây có đánh chí mạng'], [/while focus|when you focus/i, 0.4, 'khi dùng Focus'],
+  [/soul gain prevention/i, 0.25, 'khi đang Soul Gain Prevention'], [/while (using|under).* flask|during any flask/i, 0.6, 'khi flask đang chạy'], [/\b(while|if you|when you|when a|during|recently)\b/i, 0.5, 'có điều kiện']];
+export const condition = line => { const c = WHEN.find(([re]) => re.test(line)); return c ? [c[1], c[2]] : null; };
+
 /** Dòng mod diễn giải ngắn bằng tiếng Việt: "Kháng Lửa: +35%". Trả '' nếu chưa có trong từ điển. */
-export function viLine(line) {
-  const parts = expand(line); if (parts.length > 1) { const [a, b] = parts.map(viLine); return `${a.split(':')[0]} và ${b.split(' ').slice(1).join(' ')}`; }
+export function viLine(line) { const v = plainVi(line), c = v && condition(line); return c ? `${v} (${c[1]})` : v; }
+function plainVi(line) {
+  const parts = expand(line); if (parts.length > 1) { const [a, b] = parts.map(plainVi); return `${a.split(':')[0]} và ${b.split(' ').slice(1).join(' ')}`; }
   const ks = keysOf(line); if (!ks.length) return '';
   const name = [...new Set(ks.map(k => keyName(k, 'vi')))].join(' + ');
   const v = r => r[0] === r[1] ? `${r[0]}` : `${r[0]} đến ${r[1]}`, R = ranges(line); if (!R.length) return name;

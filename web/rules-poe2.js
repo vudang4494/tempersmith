@@ -35,11 +35,11 @@ const LORDS = [['the Sovereign', 'ulaman_mod', 'Ulaman'], ['the Liege', 'amanamu
 const FLUX = [['Blazing Flux', 'Fire', ['Cold', 'Lightning']], ['Chilling Flux', 'Cold', ['Fire', 'Lightning']], ['Crackling Flux', 'Lightning', ['Fire', 'Cold']], ['Void Flux', 'Chaos', ['Fire', 'Cold', 'Lightning']]];
 const entryOf = (ctx, m) => ctx.all.find(a => a.m === m) || { m, s: m.t, g: m.g, l: m.l, sc: ctx.score(m), f: m.i, T: 1, nT: 1 };
 /** Alloy hợp lớp đồ này (jewel: Liquid Emotion). Dòng yêu cầu level cao hơn món đồ thì không ra. */
-const alloysFor = ctx => ctx.alloyMemo ??= (ctx.game.data.alloys || []).flatMap(a => [a.m[ctx.base.c] || a.m[ctx.base.n] || []].flat().map(id => ({ n: a.n, e: entryOf(ctx, ctx.game.mods.get(id)) }))).filter(x => x.e.l <= ctx.ilvl);
+const alloysFor = ctx => ctx.alloyMemo ??= (ctx.game.data.alloys || []).flatMap(a => [a.m[ctx.base.c] || a.m[ctx.base.n] || []].flat().map(id => ({ n: a.n, e: entryOf(ctx, ctx.game.mods.get(id)) }))).filter(x => x.e.l <= ctx.ilvl && ctx.wearable(x.e) && x.e.sc >= ctx.goodSc * 0.45);
 function essencesFor(ctx, perfect) {
   return (ctx.essMemo ??= {})[perfect] ??= ctx.game.data.essences.filter(e => e.m[ctx.base.c] && (/^(Perfect|Essence of (Hysteria|Delirium|Horror|Insanity|the Abyss|the Breach))/.test(e.n) === perfect))
     .map(e => ({ n: e.n, m: ctx.game.mods.get(e.m[ctx.base.c]) })).filter(e => e.m && (perfect || e.m.l <= ctx.ilvl))
-    .map(e => ({ n: e.n, e: entryOf(ctx, e.m) }));
+    .map(e => ({ n: e.n, e: entryOf(ctx, e.m) })).filter(x => ctx.wearable(x.e));
 }
 
 export const poe2 = {

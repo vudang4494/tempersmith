@@ -119,7 +119,7 @@ export function advise(x, it) {
   const { ctx, st } = x, caps = ctx.game.rules.caps('R', ctx.base), total = caps.P + caps.S;
   const blocked = it.flags.find(f => DEAD.includes(f)) || (it.rarity === 'Unique' ? 'unique' : null), score = ctx.sum(st);
   const mods = st.mods.map(m => ({ m, grade: gradeOf(ctx, m) })), count = g => mods.filter(q => q.grade === g).length;
-  const out = { blocked, score, total, mods, good: count('good'), ok: count('ok'), bad: count('bad'), open: { P: Math.max(0, caps.P - st.mods.filter(m => m.s === 'P').length), S: Math.max(0, caps.S - st.mods.filter(m => m.s === 'S').length) }, note: x.note, unsure: x.unsure, steps: [], wants: [], repairs: [], special: [], why: [], status: 'blocked' };
+  const out = { blocked, score, total, mods, good: count('good'), ok: count('ok'), bad: count('bad'), open: { P: Math.max(0, caps.P - st.mods.filter(m => m.s === 'P').length), S: Math.max(0, caps.S - st.mods.filter(m => m.s === 'S').length) }, note: x.note, unsure: x.unsure, needs: Math.max(ctx.base.r.level || 0, ...st.mods.map(m => Math.floor((m.l || 0) * 0.8))), steps: [], wants: [], repairs: [], special: [], why: [], status: 'blocked' };
   if (blocked) return out;
   out.steps = plan(ctx, st);
   const a = out.steps[0]?.a, stop = st.r === 'R' ? score : -1e9, here = Math.max(a ? a.q : -1e9, stop), fresh = st.r === 'N' ? -1e9 : ctx.game.rules.start(ctx).W;

@@ -7,7 +7,7 @@ import { keyName } from './keys.js';
 import { keepList, simulate } from './planner.js';
 import { PRICE_FILE, isGuess } from './prices.js';
 import { CLASSES, DEFENCES, LEVELS, OFFHANDS, STYLES, WEAPONS, levelOf, needsOffhand, newCharacter, weaponsFor, weights } from './profiles.js';
-import { G, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, art, char, explain, extras, famName, fmt, givesText, h, head, line, listen, load, outlook, outlookFacts, pct, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, unit, useName, verdict, versus, why, wornGrade } from './common.js';
+import { G, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, art, char, explain, extras, famName, fmt, givesText, h, head, line, listen, load, outlook, outlookFacts, pct, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade } from './common.js';
 
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', newer = null, pick = null, find = '', kind = null;
@@ -87,7 +87,7 @@ function itemPage() {
   return h('div', { className: 'work' }, h('div', { className: 'main-col' },
     h('header', { className: `ihead ${it.rarity}` }, h('div', null, h('h1', null, it.name), h('p', { className: 'dim' }, `${T(`${what} ${RARITY[it.rarity]?.[0]}`, `${RARITY[it.rarity]?.[1]} ${what}`)}${it.name !== it.base.n && it.rarity === 'Rare' ? `, ${it.base.n}` : ''}, item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, đang có ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
       wear && h('div', { className: 'acts' }, d.mine ? h('button', { onclick: () => { delete ch.worn[slot]; refresh(); persist(); } }, T('Tháo khỏi nhân vật', 'Remove from character')) : h('button', { onclick: () => { ch.worn[slot] = d.text; refresh(); message = T(`Đã ghi là món đang mặc ở ô ${slotName(slot)}.`, `Saved as equipped in ${slotName(slot)}.`); persist(); } }, T('Tôi đang mặc món này', 'I am wearing this')))),
-    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
+    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d)), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
     rail(d, true),
     r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
     facts(d)), sidePane(d));

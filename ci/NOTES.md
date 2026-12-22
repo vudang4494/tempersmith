@@ -1,4 +1,6 @@
-Whole new interface, and the rest of the crafting ecosystem.
+**0.2.1** fixes the bottom of the cursor panel being cut off on first use, no longer suggests modifiers that would push the item above your level, warns when an item needs a higher level than yours, values conditional modifiers ("while missing Runic Ward") for what they are, and keeps good PoE1 items instead of rerolling them for a small gain.
+
+Everything from 0.2.0:
 
 **New**
 - The item is drawn as a blade being forged, one segment per modifier: gold is done, glowing is what to do now, dark is still ahead.

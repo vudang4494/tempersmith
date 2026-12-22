@@ -1,5 +1,5 @@
 // Lõi tính toán: pool mod, xác suất, giá trị món đồ, chọn bước craft. Không phụ thuộc giao diện.
-import { expand, isPenalty, strip, keysOf, mid, template } from './keys.js';
+import { condition, expand, isPenalty, keysOf, mid, template } from './keys.js';
 import { weights } from './profiles.js';
 
 const memo = (map, key, make) => { let v = map.get(key); if (v === undefined) map.set(key, v = make()); return v; };
@@ -50,6 +50,7 @@ export class Ctx {
     this.all = game.pool(base, inf).map(e => ({ ...e })); // bản riêng: điểm ghi lên từng dòng không được lẫn giữa hai nhân vật
     this.top = new Map(); // giá trị lớn nhất của từng loại dòng trên base này
     for (const e of this.all) for (const x of e.m.x) { const t = template(x); this.top.set(t, Math.max(this.top.get(t) || 0, Math.abs(mid(x)))); }
+    this.here = new Set(this.all.flatMap(e => e.m.x.flatMap(keysOf))); // loại dòng mà base này ra được bình thường
     this.norm = 1; this.modScore = new Map();
     this.norm = 100 / Math.max(1, this.ideal(ilvl).reduce((a, e) => a + this.score(e.m), 0));
     this.modScore.clear();
@@ -67,12 +68,12 @@ export class Ctx {
 
   /** Điểm từng loại (khoá) của một dòng: { khoá: [điểm, phần "có mặt"] }. */
   lineParts(line) {
-    const out = {}, lines = expand(line), bad = isPenalty(line), R = lines.map(l => { const t = template(l), top = this.top.get(t) || this.game.globalTop.get(t) || Math.abs(mid(l)) || 1; return Math.min(1.15, Math.abs(mid(l)) / top); });
+    const out = {}, lines = expand(line), bad = isPenalty(line), some = condition(line)?.[0] ?? 1, R = lines.map(l => { const t = template(l), top = this.top.get(t) || this.game.globalTop.get(t) || Math.abs(mid(l)) || 1; return Math.min(1.15, Math.abs(mid(l)) / top); });
     // "+12% kháng Lửa và Băng" bằng một dòng 24%, không được lợi hai lần từ đường cong bên dưới
     const joint = lines.length > 1 ? R.reduce((a, r) => a + r, 0) ** 0.6 / R.reduce((a, r) => a + r ** 0.6, 0) : 1;
     lines.forEach((l, i) => { const ks = keysOf(l), r = R[i]; for (const k of ks) {
       // Dòng phòng thủ: có dòng đó đã đáng giá phần lớn. Dòng damage: gần tỉ lệ thuận với con số. Dòng bắt buộc: thiếu nó thì món đồ hỏng, nên có mặt được cộng thêm.
-      const w = this.keyWeight(k) / ks.length, x = r ** (STEADY.has(k) ? 0.6 : 0.85) * joint, there = this.keyWeight(k) >= 88 ? w * 0.45 * Math.min(1, r / 0.35) : 0, o = out[k] ??= [0, 0]; o[0] += (bad ? -1 : 1) * w * x; if (!bad) o[1] = Math.max(o[1], there); else o[0] -= there;
+      const w = this.keyWeight(k) / ks.length * some, x = r ** (STEADY.has(k) ? 0.6 : 0.85) * joint, there = this.keyWeight(k) >= 88 && this.here.has(k) ? w * 0.45 * Math.min(1, r / 0.35) : 0, o = out[k] ??= [0, 0]; o[0] += (bad ? -1 : 1) * w * x; if (!bad) o[1] = Math.max(o[1], there); else o[0] -= there;
     } });
     return out;
   }
@@ -88,6 +89,8 @@ export class Ctx {
   }
 
   price(name) { return this.prices[name]; }
+  /** Dòng này có đẩy yêu cầu level của món vượt level nhân vật không (yêu cầu = 80% level của dòng). */
+  wearable(e) { return Math.floor(e.l * 0.8) <= this.ch.level; }
   pathMemo(key, f) { return memo(this.pathCacheM, key, f); }
 
   // ---------- Trạng thái ----------
@@ -102,7 +105,7 @@ export class Ctx {
   /** Thông tin để nhận ra loại dòng lặp lại trong sum(). */
   dupOf(lines) {
     const list = []; let mask = 0;
-    for (const l of lines) { const p = this.lineParts(l); for (const k in p) { const i = ONCE.indexOf(k), must = this.keyWeight(k) >= 88; if (i < 0 && !must) continue; const bit = i >= 0 ? 1 << i : (this.bits.get(k) ?? (this.bits.set(k, 1 << Math.min(30, ONCE.length + this.bits.size)), this.bits.get(k))); mask |= bit; list.push([k, this.norm * p[k][1], i >= 0 && p[k][0] > 0 ? this.norm * 0.35 * p[k][0] : 0]); } }
+    for (const l of lines) { const p = this.lineParts(l); for (const k in p) { const i = ONCE.indexOf(k), must = this.keyWeight(k) >= 88 && this.here.has(k); if (i < 0 && !must) continue; const bit = i >= 0 ? 1 << i : (this.bits.get(k) ?? (this.bits.set(k, 1 << Math.min(30, ONCE.length + this.bits.size)), this.bits.get(k))); mask |= bit; list.push([k, this.norm * p[k][1], i >= 0 && p[k][0] > 0 ? this.norm * 0.35 * p[k][0] : 0]); } }
     return list.length ? { mask, list } : null;
   }
   sig(st) { return `${st.r}|${st.mods.map(m => `${m.id}${m.fr ? 'f' : ''}${m.cr ? 'c' : ''}${m.de ? 'd' : ''}`).sort().join()}`; }
@@ -265,7 +268,11 @@ export class Ctx {
       }).sort((a, b) => b.priced - a.priced || b.q - a.q);
     });
   }
-  best(st) { const a = this.actions(st)[0]; return a && a.priced && a.net > 0.05 ? a : null; }
+  best(st) {
+    const L = this.actions(st), a = L[0], ok = x => x && x.priced && x.net > 0.05 ? x : null; if (!a?.all || st.r !== 'R') return ok(a);
+    // Đập lại cả món chỉ khi hơn hẳn việc giữ món đang có
+    const keep = L.find(x => x.priced && !x.all), hold = Math.max(this.sum(st), keep?.q ?? -1e9); return hold >= a.q - slack(st.mods.filter(m => m.sc >= this.goodSc).length) ? ok(keep) : ok(a);
+  }
 
   /** Muốn có một loại dòng: các cách đáng làm, cách nên dùng đứng đầu. Tỉ lệ là tỉ lệ ra bậc dùng được. */
   waysFor(st, fam, n = 3) {
@@ -295,7 +302,7 @@ export class Ctx {
 }
 
 /** Món mới phải hơn bấy nhiêu điểm mới đáng bỏ món đang có: làm lại tốn công đập nhiều base, không chỉ tốn orb. */
-export const slack = good => good > 0 ? 8 : 2;
+export const slack = good => good >= 3 ? 14 : good > 0 ? 8 : 2;
 
 export function rngFrom(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

@@ -1,5 +1,5 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
-import { NOTE, S, T, analyse, api, art, extras, famName, fmt, h, listen, load, outlook, outlookFacts, pct, rail, useName, verdict, versus } from './common.js';
+import { NOTE, S, T, analyse, api, art, extras, famName, fmt, h, listen, load, outlook, outlookFacts, pct, rail, tooHigh, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -18,7 +18,7 @@ export function draw(d) {
   const v = verdict(d), { r } = d, given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
   box.replaceChildren(...[
     h('header', { className: `phead ${it.rarity}` }, h('h1', null, it.name), tools, h('p', null, it.name !== it.base.n ? `${it.base.n}, ` : '', `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
-    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), rail(d),
+    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), rail(d),
     wants.length ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', foot(d)].filter(Boolean));
 }
 let sent = 0;

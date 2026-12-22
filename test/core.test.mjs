@@ -252,6 +252,18 @@ test('orb Greater, Perfect không được gợi ý cho món có item level th�
   for (const r of ['N', 'M', 'R']) for (const a of low.actions({ r, mods: [] })) for (const [n] of a.use) assert.ok(!/^(Greater|Perfect) .*Orb/.test(n), `item level 30 mà gợi ý ${n}`);
   assert.ok(act(high, { r: 'R', mods: [] }, 'ex50PS'));
 });
+test('không gợi ý dòng chắc chắn làm món đòi level cao hơn nhân vật', () => {
+  const st = c => put(c, 'R', ['IncreasedMana', 3], ['Intelligence', 3]), low = ctxOf('poe2', 'Sorceress', 'Bone Wand', { level: 30 }), high = ctxOf('poe2', 'Sorceress', 'Bone Wand', { level: 80 });
+  assert.ok(act(high, st(high), /^pess:Perfect Essence/)); for (const a of low.actions(st(low))) if (a.sure) assert.ok(a.gives.l * 0.8 < 31, `${a.id} đòi level ${a.gives.l * 0.8}`);
+});
+test('món 3 dòng tốt không bị bảo đập lại khi chỉ hơn chút ít', () => {
+  const ctx = ctxOf('poe1', 'Witch', 'Vaal Regalia'), st = put(ctx, 'R', ['IncreasedLife', 2], ['FireResistance', 2], ['ColdResistance', 2], ['LightningResistance', 2]), a = ctx.best(st); assert.ok(!a?.all, a?.id);
+});
+test('dòng có điều kiện ghi rõ điều kiện và không được chấm như dòng thường', () => {
+  assert.equal(viLine('(10-15)% increased Attack Speed while missing Runic Ward'), 'Tốc độ đánh: tăng 10 đến 15% (khi Runic Ward chưa đầy)'); assert.equal(viLine('(10-15)% increased Attack Speed'), 'Tốc độ đánh: tăng 10 đến 15%');
+  assert.match(viLine("(20-30)% increased Critical Strike Chance if you haven't dealt a Critical Strike Recently"), /chưa đánh chí mạng/);
+  const ctx = ctxOf('poe2', 'Ranger', 'Polished Bracers'); assert.ok(ctx.lineScore('12% increased Attack Speed while missing Runic Ward') < 0.4 * ctx.lineScore('12% increased Attack Speed'));
+});
 test('Alloy: đúng dòng cho đúng lớp đồ, xoá 1 thêm 1, omen chọn bên', () => {
   const ctx = ctxOf('poe2', 'Witch', 'Bound Sandals'), st = put(ctx, 'R', ['IncreasedLife'], ['FireResistance'], ['ColdResistance']), a = act(ctx, st, /^pess:Mystic Alloy.PS$/);
   assert.match(a.gives.x[0], /to Spirit/); assert.equal(a.rm.length, 3); const next = a.run(() => 0.1); assert.equal(next.mods.length, 3); assert.ok(next.mods.some(m => m.m === a.gives));
@@ -259,7 +271,7 @@ test('Alloy: đúng dòng cho đúng lớp đồ, xoá 1 thêm 1, omen chọn b�
   assert.ok(!act(ctxOf('poe2', 'Witch', 'Vile Robe'), { r: 'R', mods: st.mods.slice(0, 1) }, /Mystic Alloy/), 'Mystic Alloy không dùng cho áo');
 });
 test('Liquid Emotion cho jewel, theo đúng loại jewel', () => {
-  const ctx = ctxOf('poe2', 'Witch', 'Ruby'), st = { r: 'R', mods: [ctx.inst(ctx.normal[0])] }, a = act(ctx, st, /^pess:Diluted Liquid Ire/); assert.match(a.gives.x[0], /increased Armour/);
+  const ctx = ctxOf('poe2', 'Warrior', 'Ruby'), st = { r: 'R', mods: [ctx.inst(ctx.normal[0])] }, a = act(ctx, st, /^pess:Diluted Liquid Ire/); assert.match(a.gives.x[0], /increased Armour/);
 });
 test('xương Abyss: omen của vị chúa và Abyssal Echoes khớp lấy mẫu', () => {
   const ctx = ctxOf('poe2', 'Ranger', 'Gemini Bow'), st = { r: 'R', mods: [] }, d = ctx.dist(st, { desec: true }), rng = rngFrom(3);
