@@ -5,7 +5,7 @@ Trợ lý craft cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên
 ![Bảng gợi ý cạnh chuột](docs/overlay.png)
 
 - **Tự điền cách lấp từng ô trống.** Mỗi prefix hoặc suffix còn trống ghi luôn bước nên làm ("Dòng 4: Preserved Jawbone", "Dòng 5: Exalted Orb") kèm tỉ lệ ra từng dòng hữu ích.
-- **"Tôi muốn dòng này."** Chọn Máu, kháng, +level skill... rồi so mọi cách lấy: tỉ lệ mỗi lần, giá mỗi lần, trung bình tốn bao nhiêu, có thể mất dòng nào.
+- **"Tôi muốn dòng này."** Chọn Máu, kháng, +level skill... rồi so mọi cách lấy: tỉ lệ mỗi lần, giá mỗi lần, giá chia tỉ lệ, có thể mất dòng nào.
 - **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới, theo ngân sách của bạn.
 - **Lập kế hoạch từ base trắng.** Chọn base, khi nào giữ hay bỏ món Magic, chi phí mô phỏng cho mọi class, kiểu damage, phòng thủ và vũ khí.
 - **Giá hiện tại** của league Hardcore trade ở cả hai game, lấy từ poe.ninja, làm mới mỗi giờ và sửa tay được.

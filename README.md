@@ -5,7 +5,7 @@ Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, p
 ![The panel shown next to the cursor](docs/overlay.png)
 
 - **Fills in the empty slots for you.** Each open prefix or suffix shows the recommended step ("Mod 4: Preserved Jawbone", "Mod 5: Exalted Orb") with the chance of every useful result.
-- **"I want this modifier."** Pick Life, a resistance, +skill levels and so on, and compare every way to get it: chance per use, cost per use, average cost to hit, and what you may lose.
+- **"I want this modifier."** Pick Life, a resistance, +skill levels and so on, and compare every way to get it: chance per use, cost per use, cost divided by chance, and what you may lose.
 - **Knows when to stop.** Compares continuing, stopping and starting over within your budget.
 - **Plans from a white base.** Base choice, when to keep or drop a Magic item, and simulated cost for any class, damage type, defence and weapon.
 - **Current prices** for the Hardcore trade leagues of both games, from poe.ninja, refreshed hourly and editable.
