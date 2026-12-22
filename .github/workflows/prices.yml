@@ -2,7 +2,9 @@
 name: Prices
 on:
   schedule:
-    - cron: "23 * * * *"
+    # Hai mốc lệch giờ cao điểm: GitHub hay bỏ lượt khi đông
+    - cron: "11 * * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
