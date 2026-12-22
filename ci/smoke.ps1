@@ -43,6 +43,6 @@ Start-Sleep 3; $b2 = Rect "Tempersmith panel"; if ($b2.H -ne $b.H) { throw "Bang
 $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Mở Kho craft trong cửa sổ chính để chụp
-[void][W.U]::SetCursorPos($a.X + 443, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
+[void][W.U]::SetCursorPos($a.X + 400, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
 Stop-Process $p
 "OK"
