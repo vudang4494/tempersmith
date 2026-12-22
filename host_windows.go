@@ -187,7 +187,7 @@ func (w *window) fit() {
 }
 
 // showOverlay đưa cửa sổ thành bảng nổi cạnh chuột, không cướp quyền điều khiển của game.
-func (w *window) showOverlay() {
+func (w *window) showOverlay(tall int) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	c := w.asked
@@ -203,8 +203,8 @@ func (w *window) showOverlay() {
 			scale = float64(d) / 96
 		}
 	}
-	width, height := int32(640*scale), int32(470*scale)
 	area := workArea(c)
+	width, height := int32(640*scale), min(int32(float64(tall)*scale), area.B-area.T)
 	x, y := c.X+int32(28*scale), c.Y-height/3
 	if x+width > area.R { // không đủ chỗ bên phải thì sang trái
 		x = c.X - width - int32(28*scale)
@@ -279,9 +279,9 @@ func runHost(a *app, link string, browser bool) {
 			defer v.Destroy()
 			w := &window{h: uintptr(v.Window())}
 			w.fit()
-			a.mode = func(m string) {
+			a.mode = func(m string, height int) {
 				if m == "overlay" { // giao diện đã tính xong và vẽ xong
-					v.Dispatch(w.showOverlay)
+					v.Dispatch(func() { w.showOverlay(height) })
 					return
 				}
 				v.Dispatch(func() { w.restore(true) })

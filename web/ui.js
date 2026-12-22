@@ -215,13 +215,15 @@ async function freshPrices() {
   const age = Math.min(...Object.keys(GAMES).map(g => new Date(priceSnap(g).date.replace(' UTC', 'Z').replace(' ', 'T')))); if (Date.now() - age < 3 * 36e5) return;
   try { await updatePrices(); save(); render(); } catch { /* màn Giá vẫn ghi ngày của bảng đang dùng */ }
 }
+/** Chiều cao bảng nổi vừa đủ nội dung, đo ở đúng bề ngang 640 của bảng. */
+function panelHeight() { const b = document.body; b.style.cssText = 'width:640px;min-height:0'; const y = b.offsetHeight; b.style.cssText = ''; return y; }
 async function start() {
   await load(); snap = await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] = new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   if (!S.chars.length) { S.chars = [newCharacter('poe2', 'Witch'), newCharacter('poe1', 'Witch')]; S.cur = S.chars[0].id; }
   render(); freshPrices();
   document.addEventListener('paste', e => { if (e.target.tagName === 'INPUT') return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t)) { e.preventDefault(); open(t); } });
-  if (HOST) { const ev = new EventSource('api/events'); ev.addEventListener('item', e => { document.body.classList.add('overlay'); open(JSON.parse(e.data)); scrollTo(0, 0); requestAnimationFrame(() => api('window', { method: 'POST', body: 'overlay' })); }); ev.addEventListener('mode', () => document.body.classList.remove('overlay')); if (S.watch) api('watch', { method: 'POST', body: 'true' }); }
+  if (HOST) { const ev = new EventSource('api/events'); ev.addEventListener('item', e => { document.body.classList.add('overlay'); open(JSON.parse(e.data)); scrollTo(0, 0); requestAnimationFrame(() => api('window', { method: 'POST', body: `overlay ${panelHeight()}` })); }); ev.addEventListener('mode', () => document.body.classList.remove('overlay')); if (S.watch) api('watch', { method: 'POST', body: 'true' }); }
 }
 start().catch(e => { document.body.textContent = `Tempersmith: ${e.message}`; });
 window.tempersmith = { open }; // cho kiểm thử giao diện

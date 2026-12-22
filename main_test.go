@@ -135,3 +135,23 @@ func TestPricesComeFromTheRepositoryFile(t *testing.T) {
 		t.Fatalf("lỗi nguồn giá phải thành 502, nhận %d", c)
 	}
 }
+
+func TestWindowModeCarriesThePanelHeight(t *testing.T) {
+	a, link := start(t)
+	type call struct {
+		mode   string
+		height int
+	}
+	c := make(chan call, 4)
+	a.mode = func(m string, h int) { c <- call{m, h} }
+	for body, want := range map[string]call{"overlay 512": {"overlay", 512}, "overlay 99999": {"overlay", 900}, "main": {"main", 470}} {
+		post(t, link+"api/window", body)
+		if got := <-c; got != want {
+			t.Fatalf("%q: %v", body, got)
+		}
+	}
+	post(t, link+"api/window", "xoá hết")
+	if len(c) != 0 {
+		t.Fatal("chế độ lạ phải bị bỏ qua")
+	}
+}

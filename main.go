@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,7 +39,7 @@ type app struct {
 	token string
 	host  string
 	watch atomic.Bool
-	mode  func(string) // đổi cửa sổ: "main" hoặc "overlay"
+	mode  func(string, int) // đổi cửa sổ: "main", hoặc "overlay" kèm chiều cao nội dung
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
@@ -241,9 +242,16 @@ func (a *app) routes() http.Handler {
 		a.watch.Store(string(b) == "true")
 	})
 	m.HandleFunc("POST /api/window", func(_ http.ResponseWriter, r *http.Request) {
-		if b, _ := io.ReadAll(io.LimitReader(r.Body, 16)); a.mode != nil && (string(b) == "main" || string(b) == "overlay") {
-			a.mode(string(b))
+		b, _ := io.ReadAll(io.LimitReader(r.Body, 16))
+		name, size, _ := strings.Cut(string(b), " ")
+		if a.mode == nil || (name != "main" && name != "overlay") {
+			return
 		}
+		height, err := strconv.Atoi(size)
+		if err != nil {
+			height = 470
+		}
+		a.mode(name, min(max(height, 200), 900))
 	})
 	// Đường dẫn có mã ngẫu nhiên và kiểm tra Host: trang web khác trong trình duyệt không gọi vào được.
 	inner := http.StripPrefix("/"+a.token, m)
