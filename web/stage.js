@@ -33,7 +33,7 @@ function spread(A, g) {
 
 const open = { more: null }; let live = null;
 /** Phím cách đánh một nhát ở bất cứ đâu trên trang Lò rèn, trừ khi đang gõ chữ hay đang chọn nút khác. */
-document.addEventListener('keydown', e => { if (e.code !== 'Space' || !live?.root.isConnected || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea, button, a, summary')) return; e.preventDefault(); live.key(); });
+document.addEventListener('keydown', e => { if (e.key !== ' ' && e.code !== 'Space' || !live?.root.isConnected || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea, button, a, summary')) return; e.preventDefault(); live.key(); });
 /** R: kết quả của bộ giải kèm R.anvil. o: { g, base, extra (nút bên dưới), onReal (bỏ món thật) }. */
 export function stage(R, o) {
   const A = R.anvil, { g } = o, root = h('section', { className: 'stage-forge', tabIndex: 0, 'aria-label': T('Cái đe', 'The anvil') }); let auto = null, burst = null;
@@ -41,7 +41,7 @@ export function stage(R, o) {
   const stop = () => { clearTimeout(auto); auto = null; };
   const run = () => { if (auto) { stop(); paint(); return; } let k = 1; const tick = () => { if (!root.isConnected) return stop(); for (let i = 0; i < k && !A.done; i++) { const m = A.best(); if (!m) break; A.strike(m); } k = Math.min(4000, Math.ceil(k * 1.18)); burst = A.last; if (A.done || !A.best()) { stop(); paint(); return; } auto = setTimeout(tick, 70); paint(); }; auto = setTimeout(tick, 0); };
   const again = () => { stop(); A.reset(); burst = null; paint(); };
-  const key = () => { if (!auto) A.done ? again() : hit(A.best()); }; root.addEventListener('keydown', e => { if (e.target === root && e.code === 'Enter') { e.preventDefault(); key(); } });
+  const key = () => { if (!auto) A.done ? again() : hit(A.best()); }; root.addEventListener('keydown', e => { if (e.target === root && e.key === 'Enter') { e.preventDefault(); key(); } });
 
   function tray(M) {
     const by = new Map(); for (const m of M) { const k = kindOf(m.a); if (!by.has(k)) by.set(k, []); by.get(k).push(m); } const list = [...by].sort((a, b) => b[1][0].best - a[1][0].best || a[1][0].extra - b[1][0].extra);
