@@ -33,7 +33,10 @@ export function draw(d) {
 }
 let sent = 0;
 /** Chiều cao nội dung làm tròn lên, và kéo bảng cho đúng số đó để viền dưới nằm sát mép cửa sổ. */
-const tall = () => { box.style.minHeight = ''; const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
+/* Màn hình thấp hoặc phóng to 150%: bỏ bớt phần phụ để không bị cắt đáy */
+const LV = ['tight', 'tight2']; let slim = { of: null, n: 0 }; // cùng một món thì đã gọn rồi không bung ra lại, để bảng khỏi nhảy
+const fit = () => { if (slim.of !== shown) slim = { of: shown, n: 0 }; LV.forEach((c, i) => box.classList.toggle(c, i < slim.n)); while (slim.n < LV.length && box.getBoundingClientRect().height > screen.availHeight) box.classList.add(LV[slim.n++]); };
+const tall = () => { box.style.minHeight = ''; fit(); const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
 function show(text) { const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
 // Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
 new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
