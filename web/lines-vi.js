@@ -1,4 +1,5 @@
 // Dịch trọn câu dòng rune và notable sang tiếng Việt. Câu nào có chữ lạ thì trả null để hiện nguyên tiếng Anh, không đoán.
+import { viTree } from './lines-tree.js';
 const E = { Fire: 'Lửa', Cold: 'Băng', Lightning: 'Sét', Chaos: 'Chaos', Physical: 'vật lý', Elemental: 'nguyên tố' };
 /* Danh từ: cụm dài đứng trước */
 const N = [
@@ -48,8 +49,8 @@ const run = (L, s) => { for (const [re, f] of L) { const m = re.exec(s); if (m) 
 export function vi(line) {
   const x = line.replace(/\((-?[\d.]+)[-–](-?[\d.]+)\)/g, '$1').trim(); let m = run(S, x); if (m) return m;
   const c = x.split(CUT); if (c.length === 2) { const a = vi(c[0]), b = when(c[1]); if (a && b) return `${a}, ${b}`; }
-  for (const [re, who] of WHO) if (re.test(x)) { const t = run(DO, x.replace(re, '')); return t && who + t; }
-  return null;
+  for (const [re, who] of WHO) if (re.test(x)) { const t = run(DO, x.replace(re, '')); if (t) return who + t; }
+  return viTree(x);
 }
 /** Dịch được thì trả tiếng Việt, không thì trả nguyên câu của game. */
 export const say = (line, lang) => lang === 'vi' ? vi(line) || line : line;

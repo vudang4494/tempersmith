@@ -1,5 +1,5 @@
 // Màn chính: nhân vật của bạn, tiêu bao nhiêu thì mạnh lên bao nhiêu, và làm việc gì trước. Mọi con số do Path of Building tính.
-import { E, checkPlan, holds, open as openEngine, packed, saved, scan, setMain, stale, tryAll } from './engine.js';
+import { E, after, checkPlan, grow, holds, open as openEngine, packed, planKey, replant, saved, scan, setMain, stale, tryAll } from './engine.js';
 import { G, GEMS, S, SLOTS, T, char, fmt, givesText, h, openLink, priceSnap, save, unit } from './common.js';
 import { SLOT, bundle, conditional, correct, ladder, rung } from './plan.js';
 import { say } from './lines-vi.js';
@@ -7,6 +7,8 @@ import { gemVi as supVi } from './gem-vi.js';
 import { pasteCode } from './live-ui.js';
 import { orb } from './stage.js';
 import { tradeUrl } from './trade.js';
+import { uniqueLine, uniquePane } from './unique-ui.js';
+import { treeLine, treePane } from './tree-ui.js';
 
 const NS = 'http://www.w3.org/2000/svg', svg = (t, a = {}, ...k) => { const e = document.createElementNS(NS, t); for (const [n, v] of Object.entries(a)) if (v != null) e.setAttribute(n, v); e.append(...k); return e; };
 const P2A = Object.fromEntries(Object.entries(SLOT).map(([a, p]) => [p, a])), slotVi = p => { const q = SLOTS.find(([k]) => k === P2A[p]); return q ? T(q[1], q[2]) : p; };
@@ -68,7 +70,7 @@ const gains = c => [Math.abs(c.dmg) >= 0.001 && h('b', { className: `gd${c.dmg <
 // ---------- Trang ----------
 export function mePage(o) {
   const ch = char(), g = ch.game; if (!ch.code || !packed(g)) return empty(ch, o);
-  const wake = () => openEngine(ch).then(() => { if (!saved(ch)) scan(ch, prefs(ch).taste); }, () => {}); if (E.key && !holds(ch) ? E.at !== 'loading' || !E.key.startsWith(`${ch.id}|`) : E.at === 'off' && !(saved(ch) && seen === ch.id)) { seen = ch.id; exactKey = ''; wake(); }
+  const wake = () => openEngine(ch).then(() => { if (saved(ch)) after(ch, prefs(ch).taste, view); else scan(ch, prefs(ch).taste); }, () => {}); if (E.key && !holds(ch) ? E.at !== 'loading' || !E.key.startsWith(`${ch.id}|`) : E.at === 'off' && !(saved(ch) && seen === ch.id)) { seen = ch.id; exactKey = ''; wake(); }
   const D = data(ch), info = holds(ch) ? E.info : null, p = prefs(ch); p.budget ??= start(g);
   if (E.at === 'error' && !D) return h('div', { className: 'me single' }, h('h1', null, T('Không mở được nhân vật này', 'Could not open this character')), h('p', { className: 'lead' }, E.error), h('div', { className: 'acts' }, h('button', { className: 'main', onclick: () => { E.at = 'off'; E.key = null; o.redraw(); } }, T('Thử lại', 'Try again'))), pasteCode(o.redraw));
   const base = D?.base || info?.stats, hero = h('section', { className: 'hero' }), steps = h('ol', { className: 'todo' }), read = h('div', { className: 'read' }), sumLine = h('p', { className: 'sum' }), body = h('div', { className: 'mebody' }), more = h('div', { className: 'more' }); let C = null, list = [];
@@ -84,16 +86,17 @@ export function mePage(o) {
   };
   const move = b => { if (b != null) p.budget = b < 20 ? Math.round(b * 2) / 2 : Math.round(b); else save(); range.value = X(p.budget, g); paintSteps(); };
   const range = h('input', { type: 'range', min: 0, max: 1, step: 0.005, value: X(p.budget, g), 'aria-label': T('Ngân sách', 'Budget'), oninput: e => { drag = true; move(money(+e.target.value, g)); }, onchange: () => { drag = false; move(null); } });
-  if (base && D?.good?.length) C = chart(ch, D, move);
+  if (view === 'gear' && base && D?.good?.length) C = chart(ch, D, move);
   const chartAgain = () => { const old = C.el; C = chart(ch, D, move); old.replaceWith(C.el); paintSteps(); };
-  const taste = h('div', { className: 'taste', role: 'group', 'aria-label': T('Ưu tiên', 'Priority') }, [[0.15, T('Sống sót', 'Survive')], [0.35, T('Hardcore', 'Hardcore')], [0.65, 'Damage']].map(([v, n]) => h('button', { 'aria-pressed': String(p.taste === v), onclick: () => { p.taste = v; save(); o.redraw(); } }, n)));
+  const taste = h('div', { className: 'taste', role: 'group', 'aria-label': T('Ưu tiên', 'Priority') }, [[0.15, T('Sống sót', 'Survive')], [0.35, T('Hardcore', 'Hardcore')], [0.65, 'Damage']].map(([v, n]) => h('button', { 'aria-pressed': String(p.taste === v), onclick: () => { p.taste = v; save(); o.redraw(); grow(ch, v); } }, n)));
+  const plan = D && base ? rung(rungs(ch, D), p.budget) : null, views = h('nav', { className: 'views', 'aria-label': T('Nâng phần nào', 'What to improve') }, [['gear', T('Đồ và gem', 'Gear and gems'), plan?.list.length ? `${fmt(plan.cost, g)}: ${pct1(plan.dmg)} damage, ${pct1(plan.tough)} ${T('độ trâu', 'toughness')}` : T('đang thử', 'testing')], ['tree', T('Cây passive', 'Passive tree'), treeLine(ch, p.taste)], ['unique', T('Đồ Unique', 'Unique items'), uniqueLine(ch, p.taste)]].map(([k, n, t]) => h('button', { 'aria-current': view === k ? 'true' : null, onclick: () => { view = k; o.redraw(); } }, h('b', null, n), h('span', null, t))));
   hero.append(h('div', { className: 'herot' }, h('div', { className: 'whois' }, h('h1', null, ch.name), h('span', null, `${info?.asc && info.asc !== ch.name ? `${info.asc}, ` : ''}level ${ch.level}`), info ? skillPick(ch, info, o) : ''), taste, h('button', { className: 'quiet', onclick: () => { paste = !paste; o.redraw(); } }, T('Dán mã mới', 'Paste a new code')), h('button', { className: 'quiet', onclick: () => o.go('char') }, T('Sửa', 'Edit'))),
     info?.timeless ? h('p', { className: 'caution' }, T(`Nhân vật này đeo ${info.timeless}. App chưa mang bảng dữ liệu của loại jewel này nên damage và máu tính thiếu phần nó cho; so sánh giữa các việc vẫn đúng.`, `This character wears ${info.timeless}. Its lookup data is not included, so totals miss what it grants; comparisons between steps still hold.`)) : '',
     paste ? h('div', { className: 'pasteb' }, howto(), pasteCode((m, ok) => { paste = !ok; o.redraw(m); })) : '',
-    progress(D, ch, o), base ? h('div', { className: 'board' }, h('div', { className: 'plot' }, C ? [C.el, range, h('p', { className: 'keys' }, h('span', { className: 'gd' }, 'Damage'), h('span', { className: 'gt' }, T('Độ trâu', 'Toughness')), h('span', { className: 'dim' }, T('Kéo vạch để đổi ngân sách', 'Drag the marker to change the budget')))] : h('div', { className: 'blank' })), read) : '');
+    progress(D, ch, o), base ? views : '', base && view === 'gear' ? h('div', { className: 'board' }, h('div', { className: 'plot' }, C ? [C.el, range, h('p', { className: 'keys' }, h('span', { className: 'gd' }, 'Damage'), h('span', { className: 'gt' }, T('Độ trâu', 'Toughness')), h('span', { className: 'dim' }, T('Kéo vạch để đổi ngân sách', 'Drag the marker to change the budget')))] : h('div', { className: 'blank' })), read) : '');
   paintSteps(); const todoCol = h('section', { className: 'col' }, h('div', { className: 'colh' }, h('h2', null, T('Làm theo thứ tự này', 'Do these in order')), h('button', { className: 'small', onclick: e => shop(list, e.currentTarget) }, T('Chép danh sách cần mua', 'Copy shopping list'))), sumLine, steps, more, ch.done?.length ? h('p', { className: 'dim' }, T(`Đã đánh dấu làm xong ${ch.done.length} việc. `, `${ch.done.length} steps marked done. `), h('button', { className: 'link', onclick: () => { ch.done = []; delete S.plans?.[ch.id]; E.key = null; E.opening = null; save(); o.redraw(); } }, T('Bỏ đánh dấu, tính lại', 'Clear and recount'))) : '');
   body.append(todoCol, h('section', { className: 'col2' }, free(ch, D, info, o), slotsPane(ch, D, base, o)));
-  return h('div', { className: 'me' }, hero, base ? body : '');
+  return h('div', { className: 'me' }, hero, !base ? '' : view === 'gear' ? body : view === 'unique' ? uniquePane(ch, p.taste, base, { redraw: o.redraw, wear: async x => { await wearUnique(ch, x); } }) : treePane(ch, p.taste, { redraw: o.redraw, replant: async s => { await replant(ch, s); exactKey = ''; after(ch, p.taste, 'tree'); } }));
 }
 /** Có thêm tiền thì làm gì tiếp: nấc kế tiếp thật sự khác. */
 function next(R, p, list, g, move) {
@@ -101,11 +104,13 @@ function next(R, p, list, g, move) {
   return [h('h3', null, T(`Có thêm khoảng ${fmt(q.cost - now.cost, g)} thì làm tiếp`, `With about ${fmt(q.cost - now.cost, g)} more`)), h('ul', null, add.map(c => h('li', null, title(c), ' ', gains(c)))), h('button', { className: 'small', onclick: () => { move(q.b); move(null); } }, T(`Xem kế hoạch ${fmt(q.cost, g)}: ${pct1(q.dmg)} damage, ${pct1(q.tough)} độ trâu`, `See the ${fmt(q.cost, g)} plan: ${pct1(q.dmg)} damage, ${pct1(q.tough)} toughness`))];
 }
 const worthIt = (x, now) => x.dmg + x.tough > now.dmg + now.tough + 0.05;
-let paste = false, slot = null;
+let paste = false, slot = null, view = 'gear';
 function shop(L, b) { const m = new Map(); for (const c of L) for (const [n, q] of c.use) m.set(n, (m.get(n) || 0) + q); const t = [...m].map(([n, q]) => `${q} × ${n}`).join('\n'), old = b.textContent; navigator.clipboard.writeText(t).then(() => { b.textContent = T('Đã chép', 'Copied'); }, () => { b.textContent = T('Không chép được', 'Could not copy'); }); setTimeout(() => { b.textContent = old; }, 1600); }
+/** Đã đổi sang món Unique này: mặc hẳn trong Path of Building rồi quét lại các việc của ô đó. */
+async function wearUnique(ch, x) { await tryAll(ch, [{ slot: x.slot, unique: x.key, ...(x.variant && { variant: x.variant }) }], true); ch.done = [...(ch.done || []), { slot: x.slot, unique: x.key, ...(x.variant && { variant: x.variant }) }]; exactKey = ''; delete S.plans?.[ch.id]; save(); scan(ch, prefs(ch).taste); }
 /** Đánh dấu đã làm: đổi hẳn trên nhân vật trong Path of Building, các việc còn lại tính tiếp từ đó. */
 async function finish(ch, L, D) {
-  const info = await openEngine(ch), real = bundle(L, info.gear, true), r = await tryAll(ch, real, true); ch.done = [...(ch.done || []), ...real]; exactKey = ''; const pl = S.plans?.[ch.id]; if (!pl) { save(); return; }
+  const info = await openEngine(ch), real = bundle(L, info.gear, true), r = await tryAll(ch, real, true); ch.done = [...(ch.done || []), ...real]; exactKey = ''; const pl = S.plans?.[ch.id]; if (!pl) { save(); return; } pl.trees = null; pl.uniq = null; setTimeout(() => after(ch, prefs(ch).taste, view));
   const gone = new Set(L.map(c => c.place)), rune = L[0].kind === 'rune' ? L[0] : null; pl.base = { ...E.info.stats, manaF: pl.base.manaF }; pl.sup = pl.sup.filter(x => L[0].kind !== 'support'); pl.good = pl.good.filter(x => !gone.has(x.place)); void r;
   if (rune?.fresh) pl.good = pl.good.map(x => x.kind === 'rune' && x.slot === rune.slot && x.fresh ? { ...x, socket: x.socket } : x); save();
 }
@@ -123,7 +128,7 @@ function progress(D, ch, o) {
   if (E.at === 'loading') { const l = E.load, t = !l || l.at === 'pull' ? T(`Đang tải bộ máy Path of Building${l ? `, ${(l.done / 1048576).toFixed(1)} trên ${(l.total / 1048576).toFixed(1)} MB` : ''}`, `Loading Path of Building${l ? `, ${(l.done / 1048576).toFixed(1)} of ${(l.total / 1048576).toFixed(1)} MB` : ''}`) : l.at === 'boot' ? T('Đang khởi động Path of Building, khoảng 6 giây', 'Starting Path of Building, about 6 seconds') : T('Đang đọc nhân vật', 'Reading the character'); return h('p', { className: 'scan', role: 'status' }, h('progress', { ...(l?.at === 'pull' ? { max: l.total, value: Math.min(l.total, l.done) } : {}) }), t); }
   const s = E.scan; if (s && holds(ch)) { const t = s.at === 'support' ? T(`Đang thử từng support cho skill chính, ${s.done || 0} trên ${s.total || '?'}`, `Trying support gems, ${s.done || 0} of ${s.total || '?'}`) : s.at === 'chores' ? T(`Đang thử từng rune, notable, catalyst trên nhân vật này, ${s.done} trên ${s.total}`, `Trying every rune, notable and catalyst on this character, ${s.done} of ${s.total}`) : T(`Đang thử thay ${s.slot ? slotVi(s.slot) : 'đồ'}, ô ${Math.min(s.total, s.done + 1)} trên ${s.total}`, `Trying new items, slot ${Math.min(s.total, s.done + 1)} of ${s.total}`); return h('p', { className: 'scan', role: 'status' }, h('progress', { max: s.total || 1, value: s.done || 0 }), t); }
   if (!D) return ''; if (E.error) return h('p', { className: 'scan', role: 'alert' }, T(`Chưa quét lại được: ${E.error}. Số bên dưới là của lần quét trước. `, `The scan failed: ${E.error}. The numbers below are from the previous scan. `), h('button', { className: 'link', onclick: () => { Object.assign(E, { at: 'off', key: null, error: null }); exactKey = ''; scan(ch, prefs(ch).taste); } }, T('Thử lại', 'Try again')));
-  const old = !saved(ch) && stale(ch), n = S.plans?.[ch.id]?.tried; return h('p', { className: 'scan quietly' }, old ? T('Giá đã đổi từ lần quét trước. ', 'Prices changed since the last scan. ') : n ? T(`Đã thử ${n} thay đổi trên đúng nhân vật này. `, `${n} changes tested on this character. `) : '', h('button', { className: 'link', onclick: () => { exactKey = ''; scan(ch, prefs(ch).taste); } }, T('Quét lại', 'Scan again')));
+  const old = !saved(ch) && stale(ch), n = S.plans?.[ch.id]?.tried; return h('p', { className: 'scan quietly' }, S.plans?.[ch.id]?.moved ? T('Cây passive đã đổi từ lần quét đồ trước. ', 'The passive tree changed since the last gear scan. ') : old ? old.key.split('|')[5] !== planKey(ch).split('|')[5] ? T('Path of Building đã có bản mới từ lần quét trước. ', 'Path of Building was updated since the last scan. ') : T('Giá đã đổi từ lần quét trước. ', 'Prices changed since the last scan. ') : n ? T(`Đã thử ${n} thay đổi trên đúng nhân vật này. `, `${n} changes tested on this character. `) : '', h('button', { className: 'link', onclick: () => { exactKey = ''; scan(ch, prefs(ch).taste); } }, T('Quét lại', 'Scan again')));
 }
 function free(ch, D, info, o) {
   const L = [...(D?.sup || [])].sort((a, b) => a.blind - b.blind || b.dmg - a.dmg); if (!L.length) return ''; const c = L[0], sk = info?.skills.find(s => s.i === info.main)?.name || ch.mainSkill, x = GEMS[ch.game]?.get(c.name), old = GEMS[ch.game]?.get(c.old), tell = g => g ? gemLines(g) : '';

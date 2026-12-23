@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"embed"
@@ -46,6 +47,8 @@ type app struct {
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
+
+	pobLock sync.Mutex // mỗi lúc chỉ một lần cập nhật Path of Building
 
 	logMu   sync.Mutex
 	logStop chan struct{}
@@ -115,23 +118,6 @@ func checkData(game string) func([]byte) error {
 		}
 		return nil
 	}
-}
-
-// data trả bản đã cập nhật nếu nó mới hơn bản đi kèm chương trình.
-func (a *app) data(game string) ([]byte, error) {
-	built, err := webFS.ReadFile("web/data/" + game + ".json")
-	if err != nil {
-		return nil, err
-	}
-	local, err := os.ReadFile(filepath.Join(a.dir, game+".json"))
-	if err != nil || checkData(game)(local) != nil {
-		return built, nil
-	}
-	var x, y meta
-	if json.Unmarshal(built, &x) != nil || json.Unmarshal(local, &y) != nil || y.Meta.Date < x.Meta.Date {
-		return built, nil
-	}
-	return local, nil
 }
 
 var client = &http.Client{Timeout: 20 * time.Second}
@@ -268,19 +254,40 @@ func (a *app) routes() http.Handler {
 			_, _ = w.Write([]byte(strings.Replace(string(b), "<script", "<script>window.TEMPERSMITH=1</script>\n<script", 1)))
 		})
 	}
-	m.HandleFunc("GET /data/{file}", func(w http.ResponseWriter, r *http.Request) {
-		g := strings.TrimSuffix(r.PathValue("file"), ".json")
-		if !games(g) {
-			http.NotFound(w, r)
-			return
+	for _, d := range []string{"data", "gems", "areas", "engine"} { // bản đã tải về thay cho bản đi kèm
+		m.HandleFunc("GET /"+d+"/{file}", func(w http.ResponseWriter, r *http.Request) {
+			name := d + "/" + r.PathValue("file")
+			b, err := a.asset(name)
+			if name == "engine/info.json" {
+				b, err = a.info()
+			}
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(b))
+		})
+	}
+	m.HandleFunc("POST /api/pob", func(w http.ResponseWriter, r *http.Request) { // rỗng: kiểm bản mới ngay. "drop poe2": bỏ gói hỏng
+		b, _ := io.ReadAll(io.LimitReader(r.Body, 32))
+		got := map[string]string{}
+		var err error
+		if g, ok := strings.CutPrefix(string(b), "drop "); ok {
+			if !games(g) {
+				http.NotFound(w, r)
+				return
+			}
+			err = a.pobDrop(g)
+		} else {
+			got, err = a.pobUpdate(r.Context())
 		}
-		b, err := a.data(g)
 		if err != nil {
-			fail(w, err)
+			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(b)
+		_ = json.NewEncoder(w).Encode(got)
 	})
 	m.HandleFunc("GET /api/state", func(w http.ResponseWriter, _ *http.Request) {
 		b, err := os.ReadFile(filepath.Join(a.dir, "state.json"))
@@ -296,16 +303,6 @@ func (a *app) routes() http.Handler {
 			return
 		}
 		a.emit("state", r.Header.Get("X-Client")) // cửa sổ kia đọc lại nhân vật, giá
-	})
-	m.HandleFunc("POST /api/data/{game}", func(w http.ResponseWriter, r *http.Request) {
-		g := r.PathValue("game")
-		if !games(g) {
-			http.NotFound(w, r)
-			return
-		}
-		if err := a.save(g+".json", r.Body, checkData(g)); err != nil {
-			fail(w, err)
-		}
 	})
 	m.HandleFunc("GET /api/prices", a.prices)
 	m.HandleFunc("GET /api/events", a.events)
@@ -399,7 +396,10 @@ func main() {
 			log.Print(err)
 		}
 	}()
+	bg, stop := context.WithCancel(context.Background())
+	go a.followPob(bg)
 	runHost(a, link, *browser)
+	stop()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx) // kết nối sự kiện luôn mở, hết giờ là bình thường
