@@ -336,3 +336,10 @@ test('gần như mọi dòng mod đều được nhận ra và có tên', () => 
 test('damage với một loại vũ khí chỉ có giá trị với người cầm vũ khí đó', () => {
   const bow = newCharacter('poe2', 'Ranger'), mace = newCharacter('poe2', 'Warrior'); assert.ok(weights(bow).bowDmg > 20); assert.ok(!weights(bow).wpn_mace); assert.ok(weights(mace).wpn_mace > 20); assert.equal(weights(mace).bowDmg, 0);
 });
+
+test('dòng nói về quái không bị đọc nhầm thành phòng thủ của mình', () => {
+  const k = x => keysOf(x).join();
+  assert.equal(k('Hits with this Weapon Penetrate (15-25)% Lightning Resistance'), 'penW_lightning'); assert.equal(k('Attacks with this Weapon Penetrate (14-16)% Chaos Resistance'), 'penW_chaos'); assert.equal(k('Damage Penetrates 8% Fire Resistance'), 'pen_fire'); assert.equal(k('Damage Penetrates (4-6)% Elemental Resistances'), 'pen');
+  assert.equal(k('(86-99)% increased Damage against Enemies with Fully Broken Armour'), 'brokenArm'); assert.equal(k('Companions have (2-3)% increased maximum Life'), 'companion'); assert.equal(k('(15-25)% increased Spell Damage while on Full Energy Shield'), 'spellDmg'); assert.equal(k('Gain (6-12)% of Maximum Mana as Armour'), 'manaArm');
+  assert.equal(k('+(41-45)% to Fire Resistance'), 'fireRes'); assert.equal(k('(56-67)% increased Armour'), 'armour'); assert.equal(k('(20-30)% increased Global Armour, Evasion and Energy Shield'), 'armour,evasion,es'); assert.equal(viLine('Hits with this Weapon Penetrate 20% Lightning Resistance'), 'Đòn đánh xuyên kháng Sét: 20%');
+});

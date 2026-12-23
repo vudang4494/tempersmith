@@ -19,18 +19,38 @@ Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on W
 
 ![Materials by item state, with what each one does on your item type](docs/materials.png)
 
-## Force the modifiers you want
+## The forge: practise first, pay later
 
-![The Force page: steps in order, why this route, and what the other routes cost](docs/force.png)
+![The anvil: the item in the middle, judged materials on the left, cost and luck on the right](docs/forge.png)
 
-- **Pick an item and 1 to 3 modifiers.** The app combines every crafting step of that game and solves for the cheapest route from a white base. No recipe is copied from anyone.
+- **Strike with real odds.** Pick an item and 1 to 3 modifiers, press Space to craft, or let the app forge to the end.
+- **Every material is judged.** Which one is cheapest right now, and how much each of the others would waste.
+- **Know whether you are lucky.** What you have spent is placed on the spread of 800 trial runs of the same item.
+- **Continue a real item.** Copy it in game and press "Try the next strikes": the anvil starts from that exact item.
+- **Buy or craft?** The app gives the highest price worth paying, then opens the official trade site with the modifiers and minimums filled in.
+
+## The cheapest recipe, solved
+
+![The recipe in order, cost by item level, and what the other routes cost](docs/force.png)
+
+- Every crafting step of that game is combined and solved for the cheapest route from a white base, **at every item level**. The wrong item level can cost twice as much.
 - **PoE1:** Alterations, Regals, Exalts, Annulments, fossils, Essences, Harvest (including "add a new X modifier") and the bench metamods, with the real limit of three crafted modifiers.
 - **PoE2:** every grade of Transmutation to Exalted, side omens, Essences, Abyss bones, Annulment, Chaos and Forgemarks.
-- **Straight comparison.** See what the route costs without one of its tools, or on another weapon type.
-- **Track while crafting.** Turn it on and copy the item you are working on: the panel gives the exact next step, the expected cost left, and what the half-finished item is worth.
-- **Impossible pairs are called out.** Two modifiers of one family never share an item, such as two gem level modifiers on one PoE2 weapon.
+- **Track while crafting.** Copy the item you are working on: the panel gives the exact next step, the expected cost left, and what the half-finished item is worth.
+- **Impossible pairs are called out.** Two modifiers of one family never share an item.
 
-The numbers are checked by rolling real modifiers one at a time in code written separately from the solver (`test/craft-sim.mjs`): within 4% on 13 fixed cases, and no difference beyond sampling noise on 105 random ones.
+The numbers are checked by rolling real modifiers one at a time (`web/craft.js`, written separately from the solver): fixed cases agree within 6% or four standard errors, and 137 random modifier sets show no difference beyond sampling noise.
+
+## Finds: the app hunts for you
+
+![Ranking of what to craft first for a character](docs/finds.png)
+
+- **What to craft first.** Every pair and trio of useful modifiers on every slot, solved for cost and ranked by gain per currency spent.
+- **100% Harvest crafts (PoE1).** All item types, all craft types and all ways of closing off slots, searched for the cases where one modifier family is left. For example +1 to all Lightning Skill Gems on an amulet.
+- **Near-certain omens (PoE2).** A lord omen plus a side omen: the combinations with only one or two outcomes.
+- **3 for 1 profit (PoE2).** Forgemaster's Bench upgrades compared at Hardcore prices and trade volume, so you see what really pays and what to buy outright.
+
+![100% Harvest crafts: odds, conditions and price](docs/harvest.png)
 
 ## Forgemarks
 
@@ -84,6 +104,7 @@ Run the game in *Windowed Fullscreen* so the panel can appear on top. **Ctrl+Alt
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
 - Never sends input to the game, never reads its memory or screen.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. Everything else, chat included, is skipped. Off by default.
+- The trade button only opens your browser with a prepared link. The app does not call the trade API.
 - Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
 Grinding Gear Games does not approve individual tools and can change its policy. You use this at your own risk.
@@ -100,7 +121,7 @@ Grinding Gear Games does not approve individual tools and can change its policy.
 | | PoE1 | PoE2 |
 |---|---|---|
 | Modifiers, tiers, item levels | game data via Path of Building | game data via Path of Building |
-| Spawn weights | real values from the game | **not published by GGG**: community estimates |
+| Spawn weights | real values from the game, with the halved attack weights on caster weapons | **not published by GGG**: community estimates |
 
 For PoE2, pool totals match published community measurements exactly for Evasion boots and within 1% for one-hand maces (`test/core.test.mjs`). Other weapon and caster weights are less certain. Trust the ranking of methods more than the last digit.
 
@@ -128,6 +149,6 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 
 ## Credits
 
-Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
+Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

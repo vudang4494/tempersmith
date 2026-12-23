@@ -19,18 +19,38 @@ Trợ lý craft, gem và sống sót cho **Path of Exile 1 và 2** Hardcore trê
 
 ![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
 
-## Ép đúng dòng mình muốn
+## Lò rèn: craft thử trước, tốn tiền sau
 
-![Trang Ép dòng: các bước theo thứ tự, vì sao đi đường đó, và chi phí của các cách khác](docs/force.png)
+![Cái đe: món đang rèn ở giữa, nguyên liệu bên trái kèm lời chấm, sổ chi phí và may rủi bên phải](docs/forge.png)
 
-- **Chọn loại đồ và 1 đến 3 dòng.** App ghép mọi thao tác craft của game đó lại rồi giải ra cách rẻ nhất từ base trắng. Không chép công thức của ai.
+- **Đánh từng nhát với tỉ lệ thật.** Chọn loại đồ và 1 đến 3 dòng, bấm phím cách để đập, hoặc cho app tự rèn tới xong.
+- **Mỗi nguyên liệu đều được chấm.** Cái nào rẻ nhất lúc này, cái nào phí bao nhiêu nếu dùng.
+- **Biết mình đang may hay xui.** Số tiền đã tiêu được đặt lên biểu đồ của 800 lần làm thử cùng món đó.
+- **Rèn tiếp món thật.** Copy món trong game, bấm "Đánh thử nhát kế tiếp": đe bắt đầu từ đúng món đó.
+- **Mua hay craft?** App nói giá trần nên trả, rồi mở trang trade của GGG với sẵn các dòng và mức tối thiểu.
+
+## Công thức rẻ nhất, tự giải ra
+
+![Công thức theo thứ tự, giá theo từng item level, và chi phí của các cách khác](docs/force.png)
+
+- App ghép mọi thao tác craft của game đó lại rồi giải ra cách rẻ nhất từ base trắng, **thử trên mọi item level**. Chọn sai item level có thể đắt gấp đôi.
 - **PoE1:** Alteration, Regal, Exalted, Annulment, fossil, Essence, Harvest (kể cả "add a new X modifier"), và các metamod ở bench với đúng giới hạn ba dòng craft.
 - **PoE2:** Transmutation tới Exalted ba bậc, Omen chọn bên, Essence, xương Abyss, Annulment, Chaos và Forgemark.
-- **So sánh thẳng.** Bỏ một cách làm thì đắt thêm bao nhiêu, làm trên loại vũ khí khác thì sao.
-- **Theo dõi khi craft.** Bật lên rồi copy món đang làm: bảng cạnh chuột nói đúng bước kế tiếp, còn tốn khoảng bao nhiêu, và món dở dang đó đang đáng giá bao nhiêu.
-- **Cặp không thể có thì báo ngay.** Hai dòng cùng nhóm mod không bao giờ nằm chung một món, ví dụ hai dòng cộng level gem trên cùng một vũ khí PoE2.
+- **Theo dõi khi craft.** Copy món đang làm: bảng cạnh chuột nói đúng bước kế tiếp, còn tốn khoảng bao nhiêu, và món dở dang đó đang đáng giá bao nhiêu.
+- **Cặp không thể có thì báo ngay.** Hai dòng cùng nhóm mod không bao giờ nằm chung một món.
 
-Con số được đối chứng bằng cách craft thử từng dòng mod thật, viết độc lập với bộ giải (`test/craft-sim.mjs`): 13 phép thử đặt trước lệch tối đa 4%, 105 bộ dòng ngẫu nhiên không bộ nào lệch quá sai số thống kê.
+Con số được đối chứng bằng cách craft thử từng dòng mod thật (`web/craft.js`, viết tách khỏi bộ giải): các phép thử đặt trước lệch tối đa 6% hoặc trong sai số, 137 bộ dòng ngẫu nhiên không bộ nào lệch quá sai số thống kê.
+
+## Kèo: máy tự săn
+
+![Xếp hạng món đáng craft trước cho nhân vật](docs/finds.png)
+
+- **Nên craft gì trước.** Máy thử mọi bộ 2 và 3 dòng hợp nhân vật trên từng ô đồ, giải ra giá, rồi xếp theo điểm được trên mỗi đồng.
+- **Harvest chắc 100% (PoE1).** Quét mọi loại đồ, mọi loại craft và mọi cách bịt chỗ trống để tìm lúc pool chỉ còn một dòng. Ví dụ +1 mọi Lightning Skill Gem trên Amulet.
+- **Omen chắc ăn (PoE2).** Omen vị chúa cộng omen chọn bên: những tổ hợp chỉ còn một hoặc hai dòng.
+- **Đổi 3 lấy 1 (PoE2).** So giá hai bên của Forgemaster's Bench theo giá Hardcore và số lượng giao dịch, để biết chỗ nào có lãi thật và chỗ nào nên mua thẳng.
+
+![Harvest chắc 100%: tỉ lệ, điều kiện và giá](docs/harvest.png)
 
 ## Forgemark
 
@@ -84,13 +104,14 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
 - Không gửi phím vào game, không đọc bộ nhớ hay màn hình của game.
 - Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
+- Nút tìm trên trang trade chỉ mở trình duyệt với một đường link đã điền sẵn. App không gọi API của trang trade.
 - Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 
 Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi chính sách. Bạn tự chịu trách nhiệm khi dùng.
 
 ## Tỉ lệ chính xác tới đâu?
 
-PoE1 dùng tỉ lệ thật trong game. Nhóm mod (dòng nào không đi chung được với dòng nào) lấy theo poedb và poe2db cho cả hai game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
+PoE1 dùng tỉ lệ thật trong game, kể cả hệ số một nửa cho dòng Attack trên wand, sceptre, rune dagger và staff caster. Nhóm mod (dòng nào không đi chung được với dòng nào) lấy theo poedb và poe2db cho cả hai game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
 
 App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb, imprint của Bestiary) chỉ được giải thích hoặc chưa tính, trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
 
