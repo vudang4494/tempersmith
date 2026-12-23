@@ -7,6 +7,7 @@ import { parseItem, toState } from './parse.js';
 import { conditional, whole } from './plan.js';
 import { itemText } from './pob.js';
 import { CLASSES, newCharacter, setLevel } from './profiles.js';
+import { uses } from './quality.js';
 
 const JEWEL = /^(Ring|Amulet|Belt)$/, OILS = ['Clear', 'Sepia', 'Amber', 'Verdant', 'Teal', 'Azure', 'Indigo', 'Violet', 'Crimson', 'Black', 'Opalescent', 'Silver', 'Golden'];
 /** Thứ tự catalyst đúng như trong Path of Building. */
@@ -29,9 +30,9 @@ export async function chores1(ask, info, P0, game, cost, { max = Infinity } = {}
   const P = filled(P0), out = [], add = (o, use) => { let c = 0; for (const [n, q] of use) { if (!(P[n] > 0)) return; c += P[n] * q; } if (c <= max) out.push({ ...o, use, cost: Math.max(0.05, c), kin: null }); }, G = Object.entries(info.gear).filter(([, g]) => !g.corrupted);
   for (const [slot, g] of G) {
     const cls = game.byName.get(g.base)?.c, base = game.byName.get(g.base); if (!base) continue;
-    // Mỗi viên tăng ít nhất 1% với đồ Rare item level cao: lấy mức thấp nhất
-    if ((base.d || base.p) && g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: g.quality, try: { slot, quality: 20 } }, [[base.p ? "Blacksmith's Whetstone" : "Armourer's Scrap", 20 - g.quality]]);
-    if (JEWEL.test(cls) && !g.catalyst) CATALYST1.forEach((c, i) => add({ kind: 'catalyst', place: `c:${slot}`, slot, name: c, try: { slot, catalyst: i + 1 } }, [[c, 20]]));
+    const n = uses(g.quality, g.ilvl, /^(UNIQUE|RELIC)$/.test(g.rarity));
+    if ((base.d || base.p) && g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: g.quality, try: { slot, quality: 20 } }, [[base.p ? "Blacksmith's Whetstone" : "Armourer's Scrap", n]]);
+    if (JEWEL.test(cls) && !g.catalyst) CATALYST1.forEach((c, i) => add({ kind: 'catalyst', place: `c:${slot}`, slot, name: c, try: { slot, catalyst: i + 1 } }, [[c, uses(0, g.ilvl, /^(UNIQUE|RELIC)$/.test(g.rarity))]]));
     const r = room(game, g, info.level, P); if (!r) continue; const c0 = /Rapier|Foil|Estoc|Spike|Needle/i.test(g.base) && cls === 'One Handed Sword' ? 'Thrusting One Handed Sword' : cls, best = new Map();
     for (const m of game.data.bench) { if (!m.c.includes(c0) || m.l > Math.max(g.ilvl || 1, 1) || !(r.open[m.t] > 0) || clash(r.taken, { m, g: m.g })) continue; const p = costOf(cost, m, c0); if (!p) continue; const k = `${m.g}|${m.x.map(template).join('/')}`, o = best.get(k); if (!o || m.l > o.m.l) best.set(k, { m, p }); }
     for (const { m, p } of best.values()) { const sure = m.x.filter(x => !conditional(x)); if (!sure.length) continue; add({ kind: 'bench', place: `b:${slot}`, slot, name: m.x.join('; '), lines: whole(m.x), side: m.t, over: r.own.length ? r.own.flatMap(q => q.txt || q.m.x) : null, part: sure.length < m.x.length, try: { slot, craft: sure }, real: { slot, craft: m.x } }, p); }

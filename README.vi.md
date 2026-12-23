@@ -29,7 +29,7 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 - **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới theo ngân sách, có mô phỏng để kiểm lại.
 - **Theo đúng nhân vật.** Class, level, kiểu damage, món đang mặc và loại sát thương dễ giết bạn nhất.
 - **Kế hoạch từ base trắng** cho mọi ô đồ.
-- **Giá Hardcore trade** của cả hai game, làm mới mỗi giờ từ poe.ninja, sửa tay được.
+- **Giá Hardcore trade** của cả hai game, lấy từ poe.ninja, làm mới từ 1 đến vài giờ một lần (GitHub không chạy lịch đều), sửa tay được.
 - Tiếng Việt và tiếng Anh.
 
 <br clear="right">

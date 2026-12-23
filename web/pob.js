@@ -8,10 +8,12 @@ const attrs = s => Object.fromEntries([...s.matchAll(/([\w:]+)="([^"]*)"/g)].map
 /** Mọi thẻ tên name nằm trong đoạn xml: [{a: thuộc tính, in: nội dung}]. */
 const tags = (xml, name) => [...xml.matchAll(new RegExp(`<${name}(\\s[^>]*?)?(?:/>|>([^]*?)</${name}>)`, 'g'))].map(m => ({ a: attrs(m[1] || ''), in: m[2] || '' }));
 
-/** Trông giống mã Path of Building: một chuỗi base64 dài, không khoảng trắng. */
-export const looksLikeCode = t => { const s = t.trim(); return s.length > 200 && /^[\w+/=-]+$/.test(s); };
+/** Bỏ xuống dòng và dấu ngoặc mà ứng dụng chat hay thêm vào mã. */
+export const tidyCode = t => t.replace(/[\s"'`<>]+/g, '');
+/** Trông giống mã Path of Building: một chuỗi base64 dài. Mã bị ngắt dòng thì phải mở đầu đúng kiểu nén zlib. */
+export const looksLikeCode = t => { const s = tidyCode(t); return s.length > 200 && /^[\w+/=-]+$/.test(s) && (/^\S+$/.test(t.trim()) || /^e[AFJN]/.test(s)); };
 export async function decode(code) {
-  const raw = atob(code.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+  const raw = atob(tidyCode(code).replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
   const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), parts = []; let size = 0;
   for (;;) { const { done, value } = await r.read(); if (done) break; if ((size += value.length) > 2e7) throw new Error('mã quá lớn'); parts.push(value); }
   const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return new TextDecoder().decode(all);
@@ -51,4 +53,12 @@ export const maxFrom = stat => Object.fromEntries([['fire', 'Fire'], ['cold', 'C
 export function tuneFrom(stat, ch) {
   const N = { physical: 'Physical', fire: 'Fire', cold: 'Cold', lightning: 'Lightning', chaos: 'Chaos' }, s = { ...sheetOf(ch), tune: {} }, out = {};
   for (const t of TYPES) { const theirs = stat[`${N[t]}MaximumHitTaken`], mine = maxHit(s, t, ch.game); if (theirs > 0 && Number.isFinite(theirs) && Number.isFinite(mine)) { const k = Math.max(0.5, Math.min(6, theirs / mine)); if (Math.abs(k - 1) > 0.03) out[t] = +k.toFixed(3); } } return out;
+}
+
+const nameOf = t => { const L = t.split('\n'); return L[2] && !/^-/.test(L[2]) ? [L[2], L[1] === 'Rarity: Unique'] : null; };
+/** Mã vừa dán là của nhân vật nào đang có. Level trong PoE không tụt, và nhân vật cũ còn mặc ít nhất một món cũ. Không chắc thì trả null để thêm nhân vật mới, không ghi đè con nào. */
+export function ownerOf(chars, { game, cls, level, worn }, cur) {
+  const mine = new Map(Object.values(worn).map(nameOf).filter(Boolean)), like = c => { let own = 0, all = 0; const L = Object.values(c.worn || {}).map(nameOf).filter(Boolean); for (const [n, uni] of L) if (mine.has(n)) { all++; if (!uni) own++; } return own ? 1 + own : all >= 0.6 * Math.max(1, Math.min(L.length, mine.size)) ? 1 : 0; };
+  const C = chars.filter(c => c.game === game && (!cls || c.cls === cls)), old = C.filter(c => c.code && level >= c.level - 3).map(c => [like(c), c === cur, c]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0]; if (old) return old[2];
+  const blank = C.filter(c => !c.code); return blank.find(c => c === cur) || blank[0] || null;
 }

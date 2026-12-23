@@ -1,10 +1,9 @@
-# Backend giá: mỗi giờ lấy poe.ninja một lần, đẩy một file vào nhánh "prices". App chỉ tải file đó.
+# Backend giá: lấy poe.ninja tối đa mỗi giờ một lần, đẩy một file vào nhánh "prices". App chỉ tải file đó.
 name: Prices
 on:
   schedule:
-    # Hai mốc lệch giờ cao điểm: GitHub hay bỏ lượt khi đông
-    - cron: "11 * * * *"
-    - cron: "41 * * * *"
+    # GitHub bỏ rất nhiều lượt (đo ngày 22-23/12: cách nhau tới 6,4 giờ dù đặt 2 lượt mỗi giờ). Đặt dày, lượt nào thấy giá còn mới thì dừng ngay.
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,11 +16,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - id: age
+        if: github.event_name == 'schedule'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          last=$(gh api "repos/${{ github.repository }}/commits/prices" --jq .commit.committer.date || echo 1970-01-01T00:00:00Z)
+          age=$(( $(date +%s) - $(date -d "$last" +%s) )); echo "Prices are $((age / 60)) minutes old"
+          if [ $age -lt 3000 ]; then echo "fresh=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.age.outputs.fresh != '1'
       - uses: actions/setup-node@v4
+        if: steps.age.outputs.fresh != '1'
         with: { node-version: 22 }
       - run: node ci/prices.mjs
+        if: steps.age.outputs.fresh != '1'
       - name: Publish as a single commit on the prices branch
+        if: steps.age.outputs.fresh != '1'
         run: |
           cd out && git init -q -b prices && git add prices.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Prices $(date -u +%FT%RZ)"

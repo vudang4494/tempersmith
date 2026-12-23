@@ -8,9 +8,14 @@ export const STATS = [['life', 'Life'], ['es', 'Energy Shield'], ['armour', 'Arm
 /** Ô nhập một chỉ số. Để trống nghĩa là chưa biết. */
 export const statInput = (ch, k, label, done, o = {}) => h('input', { type: 'number', value: ch.stats[k] ?? '', placeholder: '?', 'aria-label': label, min: -200, onchange: e => { const x = e.target.value; ch.stats[k] = x === '' ? null : Math.max(-200, Math.min(99999, Math.round(+x) || 0)); ch.tune = {}; ch.statsAt = ch.level; done(); }, ...o });
 
+/** Dán nhầm thứ khác vào ô mã thì nói rõ đó là gì và phải làm gì. */
+const notCode = t => /^Rarity:/m.test(t) ? T('Đây là một món đồ, không phải mã nhân vật. Mở trang Soi đồ rồi dán ở đó.', 'This is an item, not a character code. Paste it on the Item page.')
+  : /https?:\/\/|poe\.ninja|pobb\.in|pastebin/.test(t) ? T('Đây là đường link, app cần mã. Mở link đó, bấm nút copy cạnh "Import code for Path of Building", rồi dán lại.', 'This is a link; the app needs the code itself. Open it, press copy next to "Import code for Path of Building", then paste again.')
+    : T('Đây không phải mã Path of Building. Mã là một dãy chữ và số rất dài, thường mở đầu bằng "eN".', 'This is not a Path of Building code. A code is one very long run of letters and digits, usually starting with "eN".');
+/** done(câu báo, có nhập được không) */
 export function pasteCode(done, rows = 2) {
   const label = T('Dán mã Path of Building vào đây', 'Paste a Path of Building code here');
-  return h('textarea', { className: 'code', rows, placeholder: label, 'aria-label': label, oninput: async e => { const t = e.target.value.trim(); if (!looksLikeCode(t) && !/<PathOfBuilding/.test(t)) return; e.target.value = ''; try { done(await importBuild(t)); } catch (x) { done(T(`Không nhập được: ${x.message}.`, `Could not import: ${x.message}.`)); } } });
+  return h('textarea', { className: 'code', rows, placeholder: label, 'aria-label': label, oninput: async e => { const t = e.target.value.trim(); if (!looksLikeCode(t) && !/<PathOfBuilding/.test(t)) { if (t && /^insertFromPaste|^insertFromDrop/.test(e.inputType || '')) { e.target.value = ''; done(notCode(t), false); } return; } e.target.value = ''; try { done(await importBuild(t), true); } catch (x) { done(T(`Không nhập được: ${x.message}.`, `Could not import: ${x.message}.`), false); } } });
 }
 
 /** Chọn khu bằng tay. Các khu trùng tên và level chỉ hiện một lần. */

@@ -6,7 +6,7 @@ import { advise, compare, prepare } from '../web/advice.js';
 import { Ctx, Game, pickBases, rngFrom } from '../web/core.js';
 import { Gems } from '../web/gems.js';
 import { parseItem } from '../web/parse.js';
-import { decode, itemText, looksLikeCode, maxFrom, read, statsFrom, tuneFrom } from '../web/pob.js';
+import { decode, itemText, looksLikeCode, maxFrom, ownerOf, read, statsFrom, tuneFrom } from '../web/pob.js';
 import { table } from '../web/prices.js';
 import { CLASSES, budgetFor, newCharacter, setLevel, slotClass } from '../web/profiles.js';
 import { poe1 } from '../web/rules-poe1.js';
@@ -114,4 +114,21 @@ test('mã Path of Building: đọc đủ level, chỉ số, đồ, gem; mã hỏ
 });
 test('mọi class ở cả hai game: có chỉ số thì lời khuyên vẫn chạy, không ra số hỏng', () => {
   const rng = rngFrom(3); for (const g in G) for (const cls of Object.keys(CLASSES[g])) { const ch = { ...newCharacter(g, cls), level: 70, stats: { life: 1800, es: 300, armour: 800, evasion: 900, fire: 60, cold: 75, light: 20, chaos: -10 } }, base = pickBases(G[g], ch, 'Gloves', 'gloves', 1)[0], ctx = new Ctx(G[g], ch, base, 70, table(snap[g], G[g].data)); assert.ok(ctx.guarded); assert.ok(Object.values(ctx.w).every(Number.isFinite)); const st = ctx.fillRandom({ r: 'R', mods: [] }, 4, {}, rng), r = advise({ ctx, st, unsure: 0, note: null, style: ch.style }, { flags: [], rarity: 'Rare', base, quality: 0, influences: [] }); assert.ok(['go', 'stop', 'drop', 'reroll'].includes(r.status)); assert.ok(Number.isFinite(r.score)); }
+});
+
+test('dán mã nhân vật thứ hai cùng class: không ghi đè nhân vật đang có', () => {
+  const it = (n, r = 'Rare', b = 'Iron Ring') => `Item Class: Rings\nRarity: ${r}\n${n}\n${b}\n--------\nItem Level: 80`, W = (...L) => Object.fromEntries(L.map((x, i) => [`s${i}`, x])), A = { id: 'a', game: 'poe1', cls: 'Templar', level: 95, code: 'x', worn: W(it('Doom Loop'), it('Rage Grip'), it('Astramentis', 'Unique')) }, B = { id: 'b', game: 'poe1', cls: 'Templar', level: 94, code: 'y', worn: W(it('Hate Coil'), it('Blood Turn'), it('Astramentis', 'Unique')) };
+  const at = (cs, worn, level, cur, cls = 'Templar', game = 'poe1') => ownerOf(cs, { game, cls, level, worn }, cur)?.id ?? null;
+  assert.equal(at([A], B.worn, 94, A), null, 'chỉ chung một món Unique thì là người khác'); assert.equal(at([A, B], B.worn, 95, A), 'b', 'đang mở A mà dán mã của B thì vào B'); assert.equal(at([A, B], W(it('Doom Loop'), it('New Ring')), 96, B), 'a', 'thay gần hết đồ vẫn nhận ra');
+  assert.equal(at([A], A.worn, 60, A), null, 'level tụt nhiều: nhân vật làm lại sau khi chết'); assert.equal(at([A], A.worn, 93, A), 'a', 'poe.ninja chậm một hai level'); assert.equal(at([A], A.worn, 95, A, 'Witch'), null); assert.equal(at([A], A.worn, 95, A, 'Templar', 'poe2'), null);
+  const blank = { id: 'n', game: 'poe1', cls: 'Templar', level: 1, worn: {} }; assert.equal(at([A, blank], B.worn, 94, blank), 'n', 'nhân vật trống đang mở thì điền vào đó');
+});
+test('mã bị ngắt dòng hay kèm ngoặc vẫn nhận; chữ thường, link và món đồ thì không', async () => {
+  const xml = `<PathOfBuilding2>${Array.from({ length: 400 }, (_, i) => `<a n="${i * 7919 % 1000}"/>`).join('')}</PathOfBuilding2>`, code = deflateSync(Buffer.from(xml)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), cut = `"${code.replace(/.{76}/g, '$&\n')}"`; assert.ok(looksLikeCode(code) && looksLikeCode(cut)); assert.equal(await decode(cut), xml);
+  for (const t of ['xin chào', 'https://poe.ninja/poe2/builds/x/character/a/b', 'some words '.repeat(60), `Item Class: Rings\nRarity: Rare\n${'line '.repeat(80)}`]) assert.ok(!looksLikeCode(t), t.slice(0, 30));
+});
+test('Quality mỗi viên theo item level, đồ Unique 1%', async () => {
+  const { perUse, uses } = await import('../web/quality.js'); for (const [l, v] of [[52, 5.0008], [53, 4.8271], [54, 4.659]]) near(perUse(l), v, 1e-4); // ba hàng của bảng trên poewiki
+  assert.equal(perUse(10), 20); assert.equal(perUse(100), 1); assert.equal(uses(0, 80, true), 20); assert.equal(uses(0, 1), 1); assert.equal(uses(20, 80), 0); let last = 0; for (let l = 1; l <= 100; l++) { const n = uses(0, l); assert.ok(n >= last && n <= 20); last = n; }
+  const rng = rngFrom(7), f = perUse(80); let sum = 0; for (let i = 0; i < 20000; i++) { let q = 0; while (q < 20) { q += Math.floor(f) + (rng() < f % 1); sum++; } } near(uses(0, 80), sum / 20000, 1);
 });

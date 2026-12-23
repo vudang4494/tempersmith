@@ -136,7 +136,7 @@ func (a *app) data(game string) ([]byte, error) {
 
 var client = &http.Client{Timeout: 20 * time.Second}
 
-// priceFile do .github/workflows/prices.yml cập nhật mỗi giờ. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng.
+// priceFile do .github/workflows/prices.yml cập nhật, nhanh nhất mỗi giờ một lần. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng.
 var priceFile = "https://raw.githubusercontent.com/vudang4494/tempersmith/prices/prices.json"
 
 func (a *app) prices(w http.ResponseWriter, r *http.Request) {

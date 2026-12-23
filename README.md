@@ -29,7 +29,7 @@ Checked: 1,440 numbers on ten Hardcore characters of both games are identical to
 - **Knows when to stop.** Continuing, stopping and starting over are compared within your budget, and checked by simulation.
 - **Fits your character.** Measured on it when you pasted a code, otherwise from class, level, damage type and what you wear.
 - **Plans from a white base** for any slot.
-- **Hardcore trade prices** of both games, refreshed hourly from poe.ninja and editable.
+- **Hardcore trade prices** of both games, taken from poe.ninja, refreshed every one to several hours (GitHub does not run schedules evenly), editable.
 - Vietnamese and English.
 
 <br clear="right">

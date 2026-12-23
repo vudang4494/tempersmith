@@ -55,3 +55,9 @@ test('thiếu kháng: không dồn nhiều viên vào một loại kháng đã �
   assert.ok(base.Fire < 75 && base.Cold < 75 && base.Lightning < 75); const p = PL.pick(good, 60, taste, base), r = await ask('all', { list: PL.bundle(p, info.gear) });
   const lack = x => E3.reduce((a, k) => a + Math.max(0, 75 - x[k]), 0); assert.ok(lack(base) > 60 && lack(r) < 15, `còn thiếu tổng ${lack(r)}%`); const over = E3.reduce((a, k) => a + Math.max(0, r[k] - 75), 0); assert.ok(over < 45, `dư tổng ${over}%`);
 });
+test('kế hoạch không kẹt: bộ hơn điểm nhất làm yếu một bên thì vẫn phải nhận được việc khác', () => {
+  const c = (place, cost, dmg, x) => ({ kind: 'rune', place, name: place + cost, cost, dmg, x, s: [0, 0, 0, 0, 0], d: {}, tough: x / 2, sum: 0.35 * dmg + 0.65 * x / 2, use: [['x', 1]] }), R = PL.ladder([c('a', 0.5, 0.03, 0), c('a', 3, 0, 0.3), c('b', 5, 0, 0.1)], 0.35, base, 400), end = R[R.length - 1]; assert.ok(end.tough > 0.04, `kẹt ở ${end.cost}`);
+});
+test('món thay mới được chấm ở Quality 20', async () => {
+  const [a] = await ask('try', { list: [{ slot: 'Body Armour', base: 'Vile Robe', mods: [], ilvl: 80 }] }), raw = 'Rarity: RARE\nTest\nVile Robe\nItem Level: 80\nQuality: 20\nImplicits: 0', bare = raw.replace('Quality: 20\n', ''), [q, n] = await ask('try', { list: [{ slot: 'Body Armour', raw }, { slot: 'Body Armour', raw: bare }] }); assert.ok(!a.error && !q.error, a.error || q.error); assert.ok(q.EnergyShield > n.EnergyShield); assert.ok(Math.abs(a.EnergyShield - q.EnergyShield) < 1, `${a.EnergyShield} khác ${q.EnergyShield}`);
+});

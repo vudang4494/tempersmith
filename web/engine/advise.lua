@@ -35,7 +35,7 @@ local function blank(c)
   local it = make(table.concat(L, '\n')); local old = worn(c.slot); local n = c.sockets or 0
   if n > 0 then local names = {}; for i = 1, n do names[i] = old and old.runes and old.runes[i] or 'None' end; setRunes(it, names) end
   if old and old.enchantModLines and it.base.type == 'Amulet' then it.enchantModLines = old.enchantModLines end
-  it:BuildAndParseRaw(); return it
+  if b.armour or b.weapon then it.quality = 20 end; it:BuildAndParseRaw(); return it
 end
 -- Món copy từ game: để nguyên như đang có, không tự thêm Quality
 local function copied(raw) if not raw:find('Unique ID: ') then raw = raw .. '\nUnique ID: x' end; return make(raw) end

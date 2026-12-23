@@ -1,5 +1,6 @@
 // Việc làm sau khi các dòng đã xong: Quality, Catalyst, implicit Eldritch, Divine. Không đổi dòng nào của món đồ.
 import { ranges, strip } from './keys.js';
+import { uses } from './quality.js';
 
 /** Catalyst: tên, các nhãn dòng được tăng. PoE2: nhẫn, dây chuyền (bản Refined cho jewel). PoE1: nhẫn, dây chuyền, đai. */
 export const CATALYST = {
@@ -40,7 +41,7 @@ export function rollQuality(it, st) {
 export function finish(ctx, it, st) {
   const out = [], c = it.base.c, poe2 = ctx.game.id === 'poe2', armour = !!it.base.d && (it.base.d.ar || it.base.d.ev || it.base.d.es), weapon = !!it.base.p, caster = poe2 && /^(Wand|Staff|Sceptre)$/.test(c);
   const good = st.mods.filter(m => m.sc >= ctx.goodSc).length;
-  if ((armour || weapon || caster) && it.quality < 20) out.push({ k: 'quality', name: armour ? "Armourer's Scrap" : caster ? "Arcanist's Etcher" : "Blacksmith's Whetstone", now: it.quality });
+  if ((armour || weapon || caster) && it.quality < 20) out.push({ k: 'quality', name: armour ? "Armourer's Scrap" : caster ? "Arcanist's Etcher" : "Blacksmith's Whetstone", now: it.quality, n: uses(it.quality, it.ilvl, it.rarity === 'Unique') });
   const cat = catalysts(ctx, st).filter(x => x.cost == null || x.cost <= ctx.ch.budget)[0]; if (cat && good >= 2) out.push({ k: 'catalyst', ...cat });
   for (const e of eldritch(ctx)) if (good >= 3) out.push({ k: 'eldritch', ...e });
   const roll = rollQuality(it, st), divine = ctx.price('Divine Orb'); if (roll != null && roll < 0.35 && good >= 4 && divine <= ctx.ch.budget * 0.5) out.push({ k: 'divine', roll, cost: divine });
