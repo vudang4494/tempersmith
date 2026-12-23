@@ -1,6 +1,6 @@
 -- Cố vấn: hỏi Path of Building "đổi cái này thì sao" trên đúng nhân vật đang nạp. Vào ra bằng JSON.
 local json = require('dkjson')
-local STAT = { 'Life', 'EnergyShield', 'Mana', 'Spirit', 'Armour', 'Evasion', 'Ward', 'TotalEHP', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'Str', 'Dex', 'Int', 'ReqStr', 'ReqDex', 'ReqInt', 'EffectiveMovementSpeedMod', 'SpiritUnreserved' }
+local STAT = { 'Life', 'EnergyShield', 'Mana', 'Spirit', 'Armour', 'Evasion', 'Ward', 'TotalEHP', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'Str', 'Dex', 'Int', 'ReqStr', 'ReqDex', 'ReqInt', 'EffectiveMovementSpeedMod', 'SpiritUnreserved', 'ManaUnreserved', 'LifeUnreserved' }
 local SLOTS = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
 local CF
 local function num(v) if type(v) ~= 'number' or v ~= v then return 0 end; if v > 1e12 then return 1e12 end; return v end
@@ -24,11 +24,12 @@ local function edit(slot, e)
   if e.anoint then it.enchantModLines = {}; for _, n in ipairs(e.anoint) do table.insert(it.enchantModLines, { enchant = true, line = 'Allocates ' .. n }) end end
   if e.lines then for _, l in ipairs(e.lines) do table.insert(it.explicitModLines, { line = l, modList = (modLib.parseMod(l)) or {}, modTags = {} }) end end
   if e.catalyst then it.catalyst = e.catalyst; it.catalystQuality = 20 end
+  if e.craft then for i = #it.explicitModLines, 1, -1 do if it.explicitModLines[i].crafted then table.remove(it.explicitModLines, i) end end; for _, l in ipairs(e.craft) do table.insert(it.explicitModLines, { line = l, crafted = true, range = 0.5, modTags = {}, modList = {} }) end end
   it:BuildAndParseRaw(); return it
 end
 -- Món mới từ base trắng, Quality 20, giữ rune và dòng khắc của món đang mặc nếu còn hợp
 local function blank(c)
-  local b = (build.data.itemBasesByName[c.base] or {})[1]; if not b then error('không có base ' .. c.base) end
+  local b = build.data.itemBasesByName and (build.data.itemBasesByName[c.base] or {})[1] or build.data.itemBases[c.base]; if not b then error('không có base ' .. c.base) end
   local imp = {}; for l in (b.implicit or ''):gmatch('[^\n]+') do imp[#imp + 1] = '{range:0.5}' .. l end
   local L = { 'Rarity: RARE', 'New', c.base, 'Item Level: ' .. (c.ilvl or 80), 'Implicits: ' .. #imp }; for _, l in ipairs(imp) do L[#L + 1] = l end; for _, l in ipairs(c.mods or {}) do L[#L + 1] = '{range:0.5}' .. l end
   local it = make(table.concat(L, '\n')); local old = worn(c.slot); local n = c.sockets or 0
@@ -42,7 +43,7 @@ local function item(c) if c.base then return blank(c) end; if c.raw then return 
 
 local function gemSet(c, f)
   local list = build.skillsTab.socketGroupList[c.group].gemList; local g, keep = build.data.gems[c.gem], list[c.index]; if not g then error('gem lạ') end
-  list[c.index] = { level = c.level or g.naturalMaxLevel, quality = c.quality or 0, count = keep and keep.count or 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, gemId = g.id, nameSpec = g.name, skillId = g.grantedEffectId, gemData = g, skillMinion = keep and keep.skillMinion, skillMinionSkill = keep and keep.skillMinionSkill }
+  list[c.index] = { level = c.level or g.naturalMaxLevel, quality = c.quality or 0, count = keep and keep.count or 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, qualityId = keep and keep.qualityId, gemId = g.id, nameSpec = g.name, skillId = g.grantedEffectId, gemData = g, skillMinion = keep and keep.skillMinion, skillMinionSkill = keep and keep.skillMinionSkill }
   if not f then return end; local ok, r = pcall(f); list[c.index] = keep; if not ok then error(r) end; return r
 end
 -- Tắt hẳn một gem rồi đo, để biết Path of Building có tính được tác dụng của nó không
@@ -50,7 +51,7 @@ local function gemOff(c) local g = build.skillsTab.socketGroupList[c.group].gemL
 local function groups() local r = {}
   for i, g in ipairs(build.skillsTab.socketGroupList) do
     build.mainSocketGroup = i; local ok, o = pcall(function() local _, b = fresh(); return pack(b) end)
-    local names, act = {}, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then act = s.nameSpec end end
+    local names, act = {}, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then act = s.nameSpec end end
     if act then r[#r + 1] = { i = i, name = act, gems = names, dps = ok and o.dps or 0 } end
   end
   return r
@@ -67,7 +68,8 @@ function API.load(a)
   local given, G = build.mainSocketGroup, groups(); local best = 0; for _, g in ipairs(G) do if g.dps > best then best = g.dps; build.mainSocketGroup = g.i; given = g.i end end
   if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
-  return { cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, main = given, skills = G, gear = gear(), stats = calc() }
+  local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
+  return { timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, main = given, skills = G, gear = gear(), stats = calc() }
 end
 function API.main(a) build.mainSocketGroup = a.i; reset(); return calc() end
 -- Thử nhiều thay đổi, mỗi cái riêng lẻ: {slot, raw | base, mods | quality, runes, anoint, lines, catalyst}, {slot, empty} hoặc {group, index, gem}
@@ -105,7 +107,10 @@ end
 -- Support gắn được vào một skill
 function API.supports(a) local g = build.skillsTab.socketGroupList[a.group]; local act; for _, s in ipairs(build.calcsTab.mainEnv.player.activeSkillList) do if s.socketGroup == g then act = s; break end end
   local r = {}; if not act then return r end
-  for _, d in pairs(build.data.gems) do local e = d.grantedEffect; if e and e.support and not e.hidden and (d.Tier or 0) > 0 and not d.tags.lineage and calcLib.canGrantedEffectSupportActiveSkill(e, act) then r[#r + 1] = { id = d.id, name = d.name, tier = d.Tier, family = d.gemFamily } end end
+  -- Support biến skill thành kích hoạt, totem, trap, mine, brand: đổi hẳn cách đánh nên không gợi ý
+  local function turns(e) for _, t in ipairs(e.addSkillTypes or {}) do if t == SkillType.Triggered or t == SkillType.SummonsTotem or t == SkillType.Trapped or t == SkillType.RemoteMined or t == SkillType.Brand or t == SkillType.HasReservation then return true end end; return (e.name or ''):find('Totem') or (e.name or ''):find('^Cast ') or (e.name or ''):find('Trap') or (e.name or ''):find('Mine') or e.name == 'Immolate' or e.name == 'Bloodlust' or e.name == 'Hypothermia' end -- ba cái cuối chỉ có tác dụng với địch đang cháy, chảy máu, bị chill
+  local one = not build.data.itemMods.Runes -- PoE1: gem chia theo màu, không có bậc
+  for _, d in pairs(build.data.gems) do local e = d.grantedEffect; if one and e and e.support and not e.hidden and not e.legacy and not d.name:find('^Awakened') and (d.naturalMaxLevel or 0) >= 20 and not turns(e) and calcLib.canGrantedEffectSupportActiveSkill(e, act) then r[#r + 1] = { id = d.id, name = d.name, color = e.color } elseif not one and e and e.support and not e.hidden and (d.Tier or 0) > 0 and not d.tags.lineage and calcLib.canGrantedEffectSupportActiveSkill(e, act) then r[#r + 1] = { id = d.id, name = d.name, tier = d.Tier, family = d.gemFamily } end end
   table.sort(r, function(x, y) return x.name < y.name end); return r
 end
 local EMPTY = setmetatable({}, { __jsontype = 'array' })

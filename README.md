@@ -4,17 +4,18 @@ Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on
 
 ![Drag the budget: the curve shows damage and toughness, the list shows what to do in order](docs/character.png)
 
-## Your character, really calculated (PoE2)
+## Your character, really calculated
 
-The app runs the calculation code of [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) itself, on your exact character. No scoring table in between.
+The app runs the calculation code of Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) itself, on your exact character. No scoring table in between.
 
-- **Paste a code** from Path of Building or poe.ninja. More than a thousand changes are tried on it: quality, sockets, runes, soul cores, idols, anoints, catalysts, support gems, new items.
-- **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, and a plan never breaks resistances, attribute requirements, Spirit or movement speed.
+- **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
+- **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
+- **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
 - **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
 - **Wear it or not.** Copy any item: damage and toughness change, resistances lost, and whether the asking price beats spending the same currency elsewhere.
 - **Crafting advice follows the same numbers.** Modifiers are ranked by what Path of Building measured on your character. On six Hardcore ladder characters the best four modifiers reach 95% of the possible gain this way, against 84% with a general table.
 
-Checked: 864 numbers on six Hardcore ladder characters are identical to the original program, and `test/engine.test.mjs` repeats the comparison on a made-up character. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. PoE1 characters use the older pages for now.
+Checked: 1,440 numbers on ten Hardcore characters of both games are identical to the original program, and `test/engine.test.mjs` and `test/engine-poe1.test.mjs` repeat the comparison on made-up characters. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. Timeless Jewels are not included.
 
 ## In game
 
@@ -165,6 +166,6 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 
 ## Credits
 
-Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
+Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

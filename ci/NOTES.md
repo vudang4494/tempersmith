@@ -1,26 +1,30 @@
-**The app now runs the real Path of Building on your character (PoE2)**
+**Path of Exile 1 characters are now calculated for real, too**
 
-Earlier versions scored each item with a general table. On a real level 72 character that advice was wrong: a recommended amulet cost 8.5 Divine and lowered damage by 14%, a belt left Lightning Resistance at 60%, and a body armour lost 21% of the Spirit. This release replaces that core.
+Version 0.8.0 put the real Path of Building inside the app for PoE2. This release does the same for PoE1 (Path of Building 2.69.1) and fixes what testing on real characters turned up.
 
-- **Paste your Path of Building or poe.ninja code** and the app tries more than a thousand changes on that exact character: quality, sockets, runes, soul cores, idols, anoints, catalysts, support gems and new items.
-- **Drag a budget** and see the best set of steps for that money, in order, with what each one adds. Plans never break your resistances, attribute requirements, Spirit or movement speed.
-- **Slot by slot: keep or replace.** Which three modifiers would really beat what you wear, and what they cost to craft.
-- **Copy any item in game** and the panel says "Wear it" or "Do not wear": damage, toughness, resistances lost, and whether the asking price beats spending the same currency elsewhere.
-- **Every crafting page uses the measured values too.** On six Hardcore ladder characters, the best four modifiers picked by the old table reached 84% of the possible gain; the measured ones reach 95%.
-- Mark a step as done and the rest is recalculated. Copy the shopping list with one click.
+**New for PoE1**
+- Paste a Path of Building or poe.ninja code and drag a budget. The app tries quality, **every bench craft that fits an open prefix or suffix**, every oil combination for the amulet, catalysts, support gems of the same colour, and new items for every slot.
+- Bench crafts come with their real cost (Crafting Bench table of poedb.tw), and with what you lose when a crafted modifier has to go.
+- Example from a real level 67 Juggernaut: 20 Blacksmith's Whetstones give 22% more damage; two open prefixes take Life for an Orb of Alteration each.
+- "Wear it or not" on copy works for PoE1 items as well.
 
-**Checked**
-- 864 numbers on six Hardcore characters (Infernalist, Lich, Titan, Chronomancer, Infiltrator, Knight; level 72 to 99) are identical to the original Path of Building 0.27.0.
-- Combined plans are recalculated as a whole, so ten steps that overlap are not counted ten times.
+**Fixed, both games**
+- **Imaginary gains.** Codes from poe.ninja always assume that enemies are bleeding, ignited and chilled and that you crit recently. An anoint with "against Bleeding Enemies" looked like +13% damage for a character that never causes bleeding. Such lines no longer count and are marked.
+- **Mana as protection.** With Mind over Matter, one change that lowers Mana is harmless and three together are not. The app measures how much Mana your character can lose and plans with it.
+- Pasting a new code for the same character now rescans it. Before, the old numbers stayed.
+- When a plan and the recalculated whole differ, the values are corrected and the plan is rebuilt.
+
+**Checked:** 576 numbers on four PoE1 Hardcore characters and 864 on six PoE2 ones are identical to the original program.
 
 **Tiếng Việt**
-- App chạy đúng Path of Building ngay bên trong (PoE2). Dán mã nhân vật là app thử hơn một nghìn thay đổi trên chính nhân vật đó, rồi xếp việc nên làm theo ngân sách bạn kéo.
-- Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit hay chạy chậm đi.
-- Copy một món trong game: bảng nói "Nên mặc" hay "Đừng mặc", hơn kém bao nhiêu, và giá rao có đáng không.
-- Các trang craft cũng chấm điểm dòng theo số đo trên nhân vật của bạn.
+- Nhân vật PoE1 giờ cũng được tính bằng Path of Building thật: dán mã, kéo ngân sách, app chỉ ra dòng bench nào vào chỗ trống nào, khắc oil gì, nâng Quality món nào, đổi support nào, thay ô nào.
+- Giá bench lấy từ poedb.tw. Nếu phải bỏ dòng craft cũ thì con số đã trừ phần mất đi.
+- Không còn lời ảo kiểu "against Bleeding Enemies": mã từ poe.ninja bật sẵn các điều kiện đó dù nhân vật không gây được.
+- Mind over Matter: app đo xem nhân vật bớt được bao nhiêu Mana trước khi mỏng đi.
+- Dán mã mới của cùng nhân vật thì app quét lại ngay.
 
-**Limits.** The plan needs a Path of Building code and works for PoE2; PoE1 characters keep the earlier pages for now. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres, or Swift Affliction on a skill it treats as a pure hit; the app says so where it matters. "Toughness" combines the largest hit you survive of each damage type with total effective life. PoE2 modifier odds are community estimates, because the game does not publish weights. The Hardcore market is thin: prices move.
+**Limits.** Timeless Jewels are not included (their tables are 170 MB); the app says so when you wear one. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres, or extra projectiles; the app marks supports it cannot judge. Missing oil prices are derived from the 3-to-1 vendor recipe, so they are never too low. PoE2 modifier odds are community estimates. The Hardcore market is thin: prices move.
 
-The scan uses about 300 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
+The scan uses about 300 to 400 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
 Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

@@ -1,5 +1,5 @@
-This folder contains the calculation code and game data of Path of Building Community (PoE2), converted to plain Lua 5.2 and packed into poe2.pack, and the Lua 5.2 interpreter compiled to WebAssembly (lua.wasm). Both are distributed under the MIT License. Game data (c) Grinding Gear Games.
-Source: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 and https://www.lua.org. How it is built: ci/engine/README.md.
+This folder contains the calculation code and game data of Path of Building Community (PoE1 and PoE2), converted to plain Lua 5.2 and packed into poe1.pack and poe2.pack, and the Lua 5.2 interpreter compiled to WebAssembly (lua.wasm). Both are distributed under the MIT License. Game data (c) Grinding Gear Games.
+Source: https://github.com/PathOfBuildingCommunity/PathOfBuilding, https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 and https://www.lua.org. How it is built: ci/engine/README.md.
 
 ======== Lua ========
 

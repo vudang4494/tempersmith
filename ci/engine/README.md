@@ -7,7 +7,9 @@ Rebuild after a new Path of Building release:
 ```sh
 python3 ci/engine/pack.py <PathOfBuilding-PoE2>/src /tmp/pob2 1_0        # copy and convert LuaJIT-only syntax
 node ci/engine/pack.mjs /tmp/pob2 web/engine/poe2.pack                   # one gzip file
-node --test test/engine.test.mjs                                         # numbers must match Path of Building
+python3 ci/engine/pack.py <PathOfBuilding>/src /tmp/pob1 3_30              # the same for PoE1
+node ci/engine/pack.mjs /tmp/pob1 web/engine/poe1.pack 'TradeSiteStats|QueryMods|LaunchInstall'
+node --test test/engine.test.mjs test/engine-poe1.test.mjs               # numbers must match Path of Building
 ```
 
 Rebuild the interpreter (needs `pip install ziglang` and the Lua 5.2 sources):
@@ -23,3 +25,5 @@ cd lua52 && python3 -m ziglang cc -target wasm32-wasi -O3 -flto -mnontrapping-fp
 - `port.py`: turns `+=`, `continue`, `a?.b`, `const` and `|x| -> y` into plain Lua 5.2.
 - `bridge.c`: file reads and calls between JavaScript and Lua. Lua errors travel as JavaScript exceptions.
 - `pack.py` also skips parsing thousands of sample items at start and fixes the comparison of sceptres, which dropped the off-hand.
+- Timeless Jewel tables (170 MB) are left out; the app says so when a PoE1 character wears one.
+- `web/bench-cost.json`: PoE1 crafting bench costs, read from the Crafting Bench table on poedb.tw.

@@ -15,12 +15,14 @@ export function gain(r, b, taste = 0.35, fast = false) { const dmg = ln(r.dps, b
 export function broken(r, b) {
   for (const e of ELE) if (r[e] < Math.min(b[`${e}Max`] || 75, b[e])) return e;
   for (const a of ['Str', 'Dex', 'Int']) if (r[`Req${a}`] - r[a] > Math.max(0, b[`Req${a}`] - b[a])) return a;
-  if (r.Spirit < b.Spirit - Math.max(5, b.Spirit * 0.02)) return 'Spirit'; if (r.EffectiveMovementSpeedMod < b.EffectiveMovementSpeedMod - 1e-6) return 'Speed'; return null;
+  if (r.Spirit < b.Spirit - Math.max(5, b.Spirit * 0.02)) return 'Spirit'; if (r.EffectiveMovementSpeedMod < b.EffectiveMovementSpeedMod - 1e-6) return 'Speed'; if (r.ManaUnreserved < 0 && b.ManaUnreserved >= 0 || r.LifeUnreserved <= 0 && b.LifeUnreserved > 0) return 'Aura'; return null;
 }
 /** Dòng xuống hàng giữa câu thì nối lại. */
 export function whole(lines) { const o = []; for (const x of lines.flatMap(y => y.split('\n'))) if (o.length && /^[a-z]/.test(x)) o[o.length - 1] += ` ${x}`; else o.push(x); return o; }
 /** Dòng chỉ có tác dụng khi người chơi làm điều gì đó. */
-export const conditional = x => /\b(if you|if an?|while (?!Dead)|when|whenever|recently|during|on (hit|kill)|until|every \d|after)\b/i.test(x);
+// Mã xuất từ poe.ninja luôn bật sẵn "địch đang Bleeding, Ignited, Chilled" dù nhân vật không gây được, nên các dòng "against ... Enemies" cũng không được tính là luôn có.
+const STATE = '(?:Bleeding|Poisoned|Ignited|Burning|Chilled|Frozen|Shocked|Blinded|Cursed|Hexed|Marked|Maimed|Hindered|Slowed|Stunned|Taunted|Intimidated|Unnerved|Withered|Scorched|Brittle|Sapped|Impaled|Immobilised|Unique|Rare)';
+export const conditional = x => /\b(if you|if an?|while (?!Dead)|when|whenever|recently|during|on (hit|kill)|until|every \d|after)\b/i.test(x) || new RegExp(`\\b(?:against|to|from|on|per|by) (?:\\w+ )?${STATE}(?:,? (?:or|and) ${STATE})? Enem|Enemies (?:that are |affected by |you |with )|Marked Enem|Enemies (?:\\w+ (?:or \\w+ )?)?by you|for each \\w+ on (?:the )?Enem`, 'i').test(x);
 
 export const LIQUID = { Ire: 'Diluted Liquid Ire', Guilt: 'Diluted Liquid Guilt', Greed: 'Diluted Liquid Greed', Paranoia: 'Liquid Paranoia', Envy: 'Liquid Envy', Disgust: 'Liquid Disgust', Despair: 'Liquid Despair', Fear: 'Concentrated Liquid Fear', Suffering: 'Concentrated Liquid Suffering', Isolation: 'Concentrated Liquid Isolation', Melancholy: 'Potent Liquid Melancholy', Ferocity: 'Potent Liquid Ferocity', Contempt: 'Potent Liquid Contempt' };
 const CATALYST = ['Flesh Catalyst', 'Neural Catalyst', 'Carapace Catalyst', "Uul-Netol's Catalyst", "Xoph's Catalyst", "Tul's Catalyst", "Esh's Catalyst", "Chayula's Catalyst", 'Reaver Catalyst', 'Sibilant Catalyst', 'Skittering Catalyst', 'Adaptive Catalyst', 'Necrotic Catalyst'];
@@ -41,7 +43,7 @@ export async function chores(ask, info, P, { max = Infinity } = {}) {
   const R = S.length ? await ask('runes', { slots: S.map(x => x[0]) }) : {}, FIXED = /additional Crafted|Modifier allowed|Can roll |Transforms|When socketed|Destroys|-Touched/; // rune đổi cấu trúc món đồ: gỡ ra là hỏng món
   for (const [slot, g] of S) { const have = g.runes.slice(0, g.sockets).map(x => x || 'None'), n = Math.max(g.sockets, maxSockets(g)); while (have.length < g.sockets) have.push('None');
     for (let i = 0; i < Math.min(n, g.sockets + 1); i++) { if (i && have.slice(0, i).includes(have[i])) continue; const fresh = i >= g.sockets, twins = [], was = whole(R[slot]?.now?.[i]?.lines || []); if (!fresh && was.some(x => FIXED.test(x))) continue; for (let k = i + 1; k < n; k++) if (fresh || have[k] === have[i]) twins.push(k); // lỗ giống hệt nhau thì chỉ đo một lần
-      for (const r of R[slot]?.list || []) { if (have[i] === r.name || r.lines.some(x => FIXED.test(x)) || r.limit && have.filter(x => x === r.name).length >= r.limit) continue; const set = [...have]; set[i] = r.name; add({ kind: 'rune', place: `r:${slot}:${i}`, slot, socket: i, fresh, twins: r.limit === 1 ? [] : twins, name: r.name, limit: r.limit, old: fresh || have[i] === 'None' ? null : have[i], lines: whole(r.lines), was: was.length ? was : null, try: { slot, runes: set } }, [[r.name, 1], ...(fresh ? [["Artificer's Orb", 1]] : [])]); } } }
+      for (const r of R[slot]?.list || []) { if (have[i] === r.name || r.lines.some(x => FIXED.test(x)) || r.limit && have.filter(x => x === r.name).length >= r.limit) continue; const set = [...have]; set[i] = r.name; const L = whole(r.lines), sure = L.filter(x => !conditional(x)); if (!sure.length) continue; const part = sure.length < L.length, bare = [...have]; bare[i] = 'None'; add({ kind: 'rune', place: `r:${slot}:${i}`, slot, socket: i, fresh, twins: r.limit === 1 ? [] : twins, name: r.name, limit: r.limit, old: fresh || have[i] === 'None' ? null : have[i], lines: whole(r.lines), was: was.length ? was : null, ...(part && { part, sure }), try: part ? { slot, runes: bare, lines: sure } : { slot, runes: set } }, [[r.name, 1], ...(fresh ? [["Artificer's Orb", 1]] : [])]); } } }
   for (const [slot, g] of G) if (/^(Ring|Amulet)/.test(slot) && !g.catalyst) CATALYST.forEach((c, i) => add({ kind: 'catalyst', place: `c:${slot}`, slot, name: c, try: { slot, catalyst: i + 1 } }, [[c, 20 / PER]]));
   const main = info.skills.find(s => s.i === info.main); if (main) main.gems.forEach((x, k) => { if (!x.support && x.id && !x.corrupted && (x.quality || 0) < 20 && k === 0) add({ kind: 'gemq', place: 'gemq', group: main.i, name: x.name, from: x.quality || 0, fast: true, try: { group: main.i, index: k + 1, gem: x.id, level: x.level, quality: 20 } }, [["Gemcutter's Prism", Math.ceil((20 - (x.quality || 0)) / 5)]]); });
   const am = info.gear.Amulet; if (am && !am.corrupted) { const L = [], N = await ask('notables'), was = whole(N.now || []), dup = new Set(); for (const n of N.list) { const lines = whole(n.lines), sure = lines.filter(x => !conditional(x)), use = n.recipe.map(x => [LIQUID[x] || x, 1]); if (sure.length && !dup.has(n.name)) dup.add(n.name) && L.push([{ kind: 'anoint', place: 'anoint', slot: 'Amulet', name: n.name, recipe: n.recipe.map(x => LIQUID[x] || x), lines, old: am.anoint[0] || null, was: am.anoint[0] ? was : null, part: sure.length < lines.length, try: sure.length < lines.length ? { slot: 'Amulet', anoint: [], lines: sure } : { slot: 'Amulet', anoint: [n.name] }, real: { slot: 'Amulet', anoint: [n.name] } }, use]); } const k = out.length; for (const x of L) add(...x); out.push(...out.splice(k).sort((a, b) => a.cost - b.cost)); }
@@ -53,17 +55,17 @@ const PLAIN = /^(?:[+\d.%\s-]|to|of|and|increased|maximum|Life|Mana|Resistances?
 export async function measure(ask, list, base, { taste, tick = () => {}, size = 10, floor = 0.002 } = {}) {
   const good = []; let done = 0;
   for (let i = 0; i < list.length;) { const fast = !!list[i].fast, part = []; while (i < list.length && part.length < size && !!list[i].fast === fast) part.push(list[i++]); const R = await ask('try', { list: part.map(c => c.try), fast });
-    part.forEach((c, k) => { const r = R[k]; done++; if (r.error) { c.error = r.error; return; } c.bad = fast ? null : broken(r, base); Object.assign(c, gain(r, base, taste, fast), fast ? null : split(r, base)); c.d = Object.fromEntries(ELE.concat('Chaos', 'Spirit', 'Str', 'Dex', 'Int').map(k => [k, r[k] - base[k]]).filter(x => x[1])); if (c.bad || Math.max(c.dmg, c.tough) < (c.was && !PLAIN.test(c.was.join(' ')) ? 0.02 : floor) || c.dmg < -0.01 && c.tough < 0.03 || c.tough < -0.01 && c.dmg < 0.03) return; good.push(c); for (const s of c.twins || []) good.push({ ...c, socket: s, twin: c.socket, place: `r:${c.slot}:${s}` }); });
+    part.forEach((c, k) => { const r = R[k]; done++; if (r.error) { c.error = r.error; return; } c.bad = fast ? null : broken(r, base); Object.assign(c, gain(r, base, taste, fast), fast ? null : split(r, base)); c.d = Object.fromEntries(ELE.concat('Chaos', 'Spirit', 'Str', 'Dex', 'Int', 'Mana').map(k => [k, r[k] - base[k]]).filter(x => x[1])); if (c.bad || Math.max(c.dmg, c.tough) < (c.was && !PLAIN.test(c.was.join(' ')) ? 0.02 : floor) || c.dmg < -0.01 && c.tough < 0.03 || c.tough < -0.01 && c.dmg < 0.03) return; good.push(c); for (const s of c.twins || []) good.push({ ...c, socket: s, twin: c.socket, place: `r:${c.slot}:${s}` }); });
     if (tick(done, list.length, good) === false) return good; }
   return good;
 }
 /** Support cho skill chính: đo từng cái trong mỗi ô, giữ cách đổi tốt nhất của từng ô. */
 export async function supports(ask, info, base, taste, tick = () => true) {
   const m = info.skills.find(s => s.i === info.main); if (!m || !(base.dps > 0)) return []; const idx = m.gems.map((g, k) => [g, k + 1]).filter(([g]) => g.support), S = (await ask('supports', { group: m.i })), have = new Set(m.gems.map(g => g.name)), famOf = new Map(S.map(s => [s.name, s.family])), F = new Set(m.gems.map(g => famOf.get(g.name)).filter(Boolean)), last = m.gems.length + 1, L = S.filter(s => !have.has(s.name)), run = async (list, lab) => { const R = []; for (let i = 0; i < list.length; i += 16) { R.push(...await ask('try', { list: list.slice(i, i + 16), fast: true })); if (tick(lab, Math.min(list.length, i + 16), list.length) === false) return null; } return R; };
-  const A = await run(L.map(s => ({ group: m.i, index: last, gem: s.id })), 'add'); if (!A) return []; const top = L.map((s, i) => ({ s, v: A[i].error ? -9 : ln(A[i].dps, base.dps) })).filter(x => x.v > 0.01).sort((a, b) => b.v - a.v).slice(0, 10); if (!top.length) return [];
-  const T = idx.flatMap(([g, k]) => top.filter(x => !F.has(x.s.family) || x.s.family === famOf.get(g.name)).map(x => ({ g, k, x }))), R = await run(T.map(t => ({ group: m.i, index: t.k, gem: t.x.s.id })), 'swap'); if (!R) return [];
+  const A = await run(L.map(s => ({ group: m.i, index: last, gem: s.id })), 'add'); if (!A) return []; const rank = L.map((s, i) => ({ s, v: A[i].error ? -9 : ln(A[i].dps, base.dps) })).filter(x => x.v > 0.01).sort((a, b) => b.v - a.v), top = [...new Set(rank.map(x => x.s.color))].flatMap(c => rank.filter(x => x.s.color === c).slice(0, c ? 7 : 10)); if (!top.length) return [];
+  const T = idx.flatMap(([g, k]) => top.filter(x => (!F.has(x.s.family) || x.s.family === famOf.get(g.name)) && (!x.s.color || x.s.color === g.color)).map(x => ({ g, k, x }))), R = await run(T.map(t => ({ group: m.i, index: t.k, gem: t.x.s.id, ...(t.x.s.color && { quality: t.g.quality || 0 }) })), 'swap'); // PoE1: socket có màu, chỉ đổi gem cùng màu if (!R) return [];
   const O = await ask('try', { list: idx.map(([, k]) => ({ off: true, group: m.i, index: k })) }), blind = new Set(idx.filter((_, i) => !O[i].error && O[i].dps >= base.dps * 0.995).map(x => x[1]));
-  const best = new Map(); T.forEach((t, i) => { const r = R[i]; if (r.error || r.SpiritUnreserved < base.SpiritUnreserved - 1) return; const v = ln(r.dps, base.dps); if (v > 0.015 && v > (best.get(t.x.s.name)?.dmg ?? 0)) best.set(t.x.s.name, { kind: 'support', place: `s:${t.k}`, group: m.i, name: t.x.s.name, tier: t.x.s.tier, old: t.g.name, blind: blind.has(t.k), use: [], cost: 0, fast: true, dmg: v, tough: 0, sum: mix(v, 0, taste), try: { group: m.i, index: t.k, gem: t.x.s.id }, d: {} }); });
+  const best = new Map(); T.forEach((t, i) => { const r = R[i]; if (r.error || r.SpiritUnreserved < base.SpiritUnreserved - 1 || r.ManaUnreserved < 0 && base.ManaUnreserved >= 0) return; const v = ln(r.dps, base.dps); if (v > 0.015 && v > (best.get(t.x.s.name)?.dmg ?? 0)) best.set(t.x.s.name, { kind: 'support', place: `s:${t.k}`, group: m.i, name: t.x.s.name, tier: t.x.s.tier, color: t.x.s.color, old: t.g.name, blind: blind.has(t.k), use: [], cost: 0, fast: true, dmg: v, tough: 0, sum: mix(v, 0, taste), try: { group: m.i, index: t.k, gem: t.x.s.id, ...(t.x.s.color && { quality: t.g.quality || 0 }) }, d: {} }); });
   return [...best.values()].sort((a, b) => b.dmg - a.dmg).slice(0, 4);
 }
 
@@ -72,19 +74,26 @@ export async function supports(ask, info, base, taste, tick = () => true) {
 // Nên mỗi việc được tách làm hai phần: phần kháng cộng dồn tới trần, và phần còn lại (Life, Energy Shield, giáp) nhân với nhau.
 const RES4 = ['Fire', 'Cold', 'Lightning', 'Chaos'], ATT = ['Str', 'Dex', 'Int'], capOf = (b, e) => b[e] > b[`${e}Max`] + 0.5 ? b[`${e}Max`] : Math.max(75, b[`${e}Max`] || 0), left = (b, e, add) => 1 - Math.min(capOf(b, e), b[e] + add) / 100;
 const harm = f => HITS.reduce((a, t, i) => a + SHARE[t] * f(t, i), 0);
+/** Nhân vật để Mana đỡ damage (Mind over Matter): thêm bớt Mana thử vài mức để biết độ trâu đổi ra sao. null: Mana không ảnh hưởng. */
+export async function manaCurve(ask, info, base) {
+  const slot = Object.keys(info.gear)[0]; if (!slot) return null; const R = await ask('try', { list: [500, -30, -60, -90, -120, -160, -220, -320, -500, -900].map(n => ({ slot, lines: [`${n > 0 ? '+' : ''}${n} to maximum Mana`] })) }), P = R.filter(r => !r.error && r.Mana !== base.Mana).map(r => [r.Mana, ln(tough(r), tough(base))]);
+  return P.some(p => Math.abs(p[1]) > 0.004) ? [...P, [base.Mana, 0]].sort((a, b) => a[0] - b[0]) : null;
+}
+/** Độ trâu (logarit) mất hay được khi Mana còn m. */
+const byMana = (b, m) => { const C = b.manaF; if (!C) return 0; if (m <= C[0][0]) { const [p, q] = C; return p[1] + (m - p[0]) * (q[1] - p[1]) / Math.max(1, q[0] - p[0]); } for (let i = 1; i < C.length; i++) if (m <= C[i][0]) { const [p, q] = [C[i - 1], C[i]]; return p[1] + (m - p[0]) * (q[1] - p[1]) / Math.max(1, q[0] - p[0]); } return C[C.length - 1][1]; };
 /** Tách tác dụng của một việc: s là phần không do kháng của từng loại đòn, x là phần máu hiệu dụng tăng thêm ngoài kháng. */
 export function split(r, b) {
   const lr = HITS.map(t => t === 'Physical' ? 0 : Math.log(left(b, t, 0) / left(b, t, r[t] - b[t]))), s = HITS.map((t, i) => ln(r[`${t}MaximumHitTaken`], b[`${t}MaximumHitTaken`]) - lr[i]), h0 = harm(t => 1 / Math.max(1, b[`${t}MaximumHitTaken`])), hr = harm((t, i) => Math.exp(-lr[i]) / Math.max(1, b[`${t}MaximumHitTaken`]));
-  const cut = v => Math.round(v * 1e5) / 1e5; return { s: s.map(cut), x: cut(ln(r.TotalEHP, b.TotalEHP) - Math.log(h0 / hr)) };
+  const cut = v => Math.round(v * 1e5) / 1e5; return { s: s.map(cut), x: cut(ln(r.TotalEHP, b.TotalEHP) - Math.log(h0 / hr) - 2 * byMana(b, r.Mana)) };
 }
 /** Bộ việc đang chọn, cộng trừ từng việc rất nhanh. */
 class Pack {
-  constructor(b, L = []) { this.b = b; this.list = []; this.cost = 0; this.dmg = 0; this.x = 0; this.s = [0, 0, 0, 0, 0]; this.r = [0, 0, 0, 0]; this.at = [0, 0, 0]; this.h0 = HITS.map(t => SHARE[t] / Math.max(1, b[`${t}MaximumHitTaken`])); this.H = this.h0.reduce((a, v) => a + v, 0); this.cap = RES4.map(e => capOf(b, e)); this.o0 = RES4.map(e => left(b, e, 0)); this.low = ELE.map(e => Math.min(b[`${e}Max`] || 75, b[e])); for (const c of L) this.add(c); }
-  add(c, k = 1) { this.cost += k * c.cost; this.dmg += k * c.dmg; if (c.s) { this.x += k * c.x; for (let i = 0; i < 5; i++) this.s[i] += k * c.s[i]; } const d = c.d; if (d) { for (let i = 0; i < 4; i++) this.r[i] += k * (d[RES4[i]] || 0); for (let i = 0; i < 3; i++) this.at[i] += k * (d[ATT[i]] || 0); } if (k > 0) this.list.push(c); else this.list.splice(this.list.indexOf(c), 1); }
+  constructor(b, L = []) { this.b = b; this.list = []; this.cost = 0; this.dmg = 0; this.x = 0; this.s = [0, 0, 0, 0, 0]; this.r = [0, 0, 0, 0]; this.mana = 0; this.at = [0, 0, 0]; this.h0 = HITS.map(t => SHARE[t] / Math.max(1, b[`${t}MaximumHitTaken`])); this.H = this.h0.reduce((a, v) => a + v, 0); this.cap = RES4.map(e => capOf(b, e)); this.o0 = RES4.map(e => left(b, e, 0)); this.low = ELE.map(e => Math.min(b[`${e}Max`] || 75, b[e])); for (const c of L) this.add(c); }
+  add(c, k = 1) { this.cost += k * c.cost; this.dmg += k * c.dmg; if (c.s) { this.x += k * c.x; for (let i = 0; i < 5; i++) this.s[i] += k * c.s[i]; } const d = c.d; if (d) { this.mana += k * (d.Mana || 0); for (let i = 0; i < 4; i++) this.r[i] += k * (d[RES4[i]] || 0); for (let i = 0; i < 3; i++) this.at[i] += k * (d[ATT[i]] || 0); } if (k > 0) this.list.push(c); else this.list.splice(this.list.indexOf(c), 1); }
   /** Độ trâu tăng thêm (logarit) nếu thêm c và bỏ o. */
   tough(c, o) {
     let h = 0, hr = 0; for (let i = 0; i < 5; i++) { let lr = 1; if (i) { const e = RES4[i - 1]; lr = (1 - Math.min(this.cap[i - 1], this.b[e] + this.r[i - 1] + (c?.d?.[e] || 0) - (o?.d?.[e] || 0)) / 100) / this.o0[i - 1]; } hr += this.h0[i] * lr; h += this.h0[i] * lr * Math.exp(-(this.s[i] + (c?.s?.[i] || 0) - (o?.s?.[i] || 0))); }
-    return 0.5 * (this.x + (c?.x || 0) - (o?.x || 0) - Math.log(hr / this.H) - Math.log(h / this.H));
+    return 0.5 * (this.x + (c?.x || 0) - (o?.x || 0) - Math.log(hr / this.H) - Math.log(h / this.H)) + (this.b.manaF ? byMana(this.b, this.b.Mana + this.mana + (c?.d?.Mana || 0) - (o?.d?.Mana || 0)) : 0);
   }
   hurt(c) { return c && (c.d?.Fire < 0 || c.d?.Cold < 0 || c.d?.Lightning < 0 || c.d?.Str < 0 || c.d?.Dex < 0 || c.d?.Int < 0); }
   /** Có làm thủng kháng hay thiếu chỉ số không. */
@@ -95,7 +104,7 @@ const bend = x => Math.sign(x) * Math.abs(x) ** 0.6, worth = (d, t, taste) => mi
 /** Bỏ các việc thua hẳn việc khác ở cùng chỗ: đắt hơn mà không hơn điểm nào. */
 function trim(good) {
   const by = new Map(), out = []; for (const c of good) { if (!by.has(c.place)) by.set(c.place, []); by.get(c.place).push(c); }
-  const v = c => c.v ??= [c.dmg, c.x || 0, ...(c.s || [0, 0, 0, 0, 0]), ...RES4.map(e => (c.d?.[e] || 0) / 300), ...ATT.map(a => (c.d?.[a] || 0) / 900)];
+  const v = c => c.v ??= [c.dmg, c.x || 0, (c.d?.Mana || 0) / 1e4, ...(c.s || [0, 0, 0, 0, 0]), ...RES4.map(e => (c.d?.[e] || 0) / 300), ...ATT.map(a => (c.d?.[a] || 0) / 900)];
   for (const L of by.values()) { L.sort((a, b) => a.cost - b.cost); const keep = []; for (const c of L) if (!keep.some(k => !k.kin && !k.limit && v(k).every((x, i) => x >= v(c)[i] - 1e-4))) keep.push(c); out.push(...keep); } for (const c of good) delete c.v; return out;
 }
 /** Lấp dần: mỗi lượt lấy việc (hoặc cách đổi việc) được nhiều nhất trên mỗi đồng, tới khi hết tiền hoặc hết việc có lời. */
@@ -140,14 +149,23 @@ export function ladder(good, taste, base, top, n = 46) {
 export const rung = (L, budget) => L.reduce((a, q) => q.b <= budget * 1.0001 ? q : a, L[0]);
 export const pick = (good, budget, taste, base) => rung(ladder(good, taste, base, Math.max(2, budget)), budget).list;
 /** Gộp nhiều việc thành các lệnh cho Path of Building: mỗi món một lần sửa. */
-export function bundle(L, gear) {
-  const by = new Map(), out = []; for (const c of L) { if (!c.slot) { out.push(c.try); continue; } if (!by.has(c.slot)) by.set(c.slot, { slot: c.slot }); const e = by.get(c.slot), g = gear[c.slot]; if (c.kind === 'quality') e.quality = 20; else if (c.kind === 'catalyst') e.catalyst = c.try.catalyst; else if (c.kind === 'anoint') Object.assign(e, c.try); else if (c.kind === 'rune') { e.runes ??= Array.from({ length: g.sockets }, (_, i) => g.runes[i] || 'None'); while (e.runes.length <= c.socket) e.runes.push('None'); e.runes[c.socket] = c.name; } }
+export function bundle(L, gear, real = false) {
+  const by = new Map(), out = []; for (const c of L) {
+    if (!c.slot) { out.push(c.try); continue; } if (!by.has(c.slot)) by.set(c.slot, { slot: c.slot }); const e = by.get(c.slot), g = gear[c.slot], t = real && c.real || c.try; // real: làm thật trên món đồ; không thì chỉ tính phần luôn có tác dụng
+    if (c.kind === 'quality') e.quality = 20; else if (c.kind === 'catalyst') e.catalyst = t.catalyst; else if (c.kind === 'bench') e.craft = t.craft; else if (c.kind === 'anoint') { e.anoint = t.anoint; if (t.lines) e.lines = [...e.lines || [], ...t.lines]; }
+    else if (c.kind === 'rune') { e.runes ??= Array.from({ length: g.sockets }, (_, i) => g.runes[i] || 'None'); while (e.runes.length <= c.socket) e.runes.push('None'); if (c.part && !real) { e.runes[c.socket] = 'None'; e.lines = [...e.lines || [], ...c.sure]; } else e.runes[c.socket] = c.name; }
+  }
   return [...out, ...by.values()];
 }
 
-/** Các việc làm cùng nhau có khi không cộng dồn. Bỏ thử từng việc để biết việc nào thật ra không thêm gì; trả về việc tệ nhất kèm đóng góp thật. */
-export async function weakest(ask, L, gear, full, base, taste) {
-  let worst = null; for (const c of L) { const r = await ask('all', { list: bundle(L.filter(x => x !== c), gear) }), g = gain(full, r, taste), said = mix(c.dmg, c.tough, taste); if (said > 0.004 && g.sum < said * 0.6 && (!worst || said - g.sum > worst.lost)) worst = { place: c.place, name: c.name, dmg: g.dmg, tough: g.tough, lost: said - g.sum }; } return worst;
+/** Các việc làm cùng nhau có khi không cộng dồn (Mana hụt dần với Mind over Matter, Energy Shield cộng rồi nhân). Bỏ thử từng việc để lấy đóng góp thật của nó trong bộ này. */
+export async function inside(ask, L, gear, full, base, taste) {
+  const out = []; for (const c of L) { const r = await ask('all', { list: bundle(L.filter(x => x !== c), gear) }), g = gain(full, r, taste); out.push({ place: c.place, name: c.name, dmg: g.dmg, tough: g.tough }); } return out;
+}
+/** Lời hứa của bộ (plan) lệch với số thật (full): chia phần lệch cho từng việc theo mức nó góp vào chỗ lệch, rồi sửa giá trị trong good. Phần độ trâu áp cho mọi lựa chọn ở cùng chỗ, phần damage chỉ cho đúng việc đó. */
+export function correct(good, plan, inside, full) {
+  const sum = k => plan.reduce((a, c) => a + c[k], 0), gap = { dmg: full.dmg - sum('dmg'), tough: full.tough - sum('tough') }, off = plan.map(c => { const r = inside.find(x => x.place === c.place && x.name === c.name); return { c, dmg: r ? r.dmg - c.dmg : 0, tough: r ? r.tough - c.tough : 0 }; });
+  for (const k of ['dmg', 'tough']) { const L = off.filter(o => o[k] * gap[k] > 0), all = L.reduce((a, o) => a + o[k], 0); if (Math.abs(gap[k]) < 0.004 || !all) continue; for (const o of L) { const v = gap[k] * o[k] / all; for (const c of good) if (c.place === o.c.place) { if (k === 'dmg') { if (c.name === o.c.name) c.dmg += v; } else { c.x = (c.x || 0) + 2 * v; c.tough += v; } } } }
 }
 
 /* ---------- Thay món ---------- */
@@ -156,7 +174,7 @@ export const SLOT = { weapon: 'Weapon 1', offhand: 'Weapon 2', helmet: 'Helmet',
 const combos = (L, n) => n === 0 ? [[]] : L.flatMap((x, i) => combos(L.slice(i + 1), n - 1).map(c => [x, ...c]));
 /** Base đáng thử: mỗi kiểu phòng thủ lấy base mạnh nhất nhân vật mặc được; trang sức thử hết vì implicit khác nhau. */
 export function basesFor(game, cls, level) {
-  const L = game.basesOf(cls).filter(b => (b.r?.level || 0) <= level && !/^Rune(forged|mastered) /.test(b.n)), def = b => b.d ? b.d.ar + b.d.ev + b.d.es * 2 : 0; if (/Ring|Amulet|Belt/.test(cls)) return L;
+  const L = game.basesOf(cls).filter(b => (b.r?.level || 0) <= level && !/^Rune(forged|mastered) |Talisman/.test(b.n)), def = b => b.d ? b.d.ar + b.d.ev + b.d.es * 2 : 0; if (/Ring|Amulet|Belt/.test(cls)) return L;
   const by = new Map(); for (const b of L) { const k = b.d ? ['ar', 'ev', 'es'].filter(x => b.d[x] > 0).join('_') : b.n, o = by.get(k); if (!o || def(b) > def(o) || def(b) === def(o) && (b.r?.level || 0) > (o.r?.level || 0)) by.set(k, b); } return [...by.values()].slice(0, 24);
 }
 /** Kiểu phòng thủ của base, để biết hai base có cùng loại không. */

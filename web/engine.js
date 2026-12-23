@@ -17,6 +17,8 @@ function worker() {
 export function stop() { W?.terminate(); W = null; for (const p of wait.values()) p.no(new Error('đã dừng')); wait.clear(); Object.assign(E, { at: 'off', load: null, scan: null, info: null, key: null, opening: null }); }
 const send = (op, a = {}) => new Promise((ok, no) => { const id = ++n; wait.set(id, { ok, no }); worker().postMessage({ id, op, ...a }); clearTimeout(idle); idle = setTimeout(() => { if (!wait.size) stop(); }, REST); });
 const keyOf = ch => `${ch.id}|${ch.code?.length}|${ch.code?.slice(-40)}`;
+/** Bộ máy đang giữ đúng bản mã này của nhân vật, không phải bản dán lần trước. */
+export const holds = ch => E.key === keyOf(ch);
 /** Mở bộ máy cho nhân vật này, nếu chưa mở. */
 export function open(ch) {
   const key = keyOf(ch); if (E.key === key && E.opening) return E.opening; Object.assign(E, { at: 'loading', error: null, info: null, scan: null, key });
@@ -36,6 +38,6 @@ function byClass(ch, slots) { const out = {}; for (const { base, real } of slots
 export async function scan(ch, taste) {
   try { await open(ch); } catch { return; } // open() đã ghi lỗi vào E và vẽ lại
   const key = planKey(ch); if (scanning === key) return; scanning = key; E.scan = { at: 'support', done: 0, total: 1, good: [], sup: [], slots: [] }; paint('scan');
-  try { const r = await send('plan', { game: ch.game, P: market(ch.game), taste, max: priceSnap(ch.game).divine * 25 }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-3)), [ch.id]: { key, base: E.info.stats, good, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now() } }; E.scan = null; save(); paint('done'); }
+  try { const r = await send('plan', { game: ch.game, P: market(ch.game), taste, max: priceSnap(ch.game).divine * 25 }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-3)), [ch.id]: { key, base: { ...E.info.stats, manaF: r.manaF }, good, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now() } }; E.scan = null; save(); paint('done'); }
   catch (e) { if (scanning === key) { E.error = e.message; E.scan = null; paint('error'); } } finally { if (scanning === key) scanning = null; }
 }

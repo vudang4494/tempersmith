@@ -4,17 +4,18 @@ Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 v
 
 ![Kéo vạch ngân sách: đường cong là damage và độ trâu, danh sách là việc nên làm theo thứ tự](docs/character.png)
 
-## Tính thật trên nhân vật của bạn (PoE2)
+## Tính thật trên nhân vật của bạn
 
-App chạy thẳng phần tính toán của [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) trên đúng nhân vật đó, không qua bảng điểm tự chế.
+App chạy thẳng phần tính toán của Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) trên đúng nhân vật đó, không qua bảng điểm tự chế.
 
-- **Dán mã** từ Path of Building hoặc poe.ninja. App thử hơn một nghìn thay đổi: Quality, lỗ khảm, rune, soul core, idol, dòng khắc, catalyst, support gem, món mới.
-- **Kéo ngân sách.** App đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit hay chạy chậm đi.
+- **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
+- **Kéo ngân sách.** App đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
+- **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
 - **Nên mặc hay không.** Copy một món bất kỳ: damage và độ trâu đổi bao nhiêu, tụt kháng gì, giá rao có đáng hơn tiêu vào việc khác không.
 - **Lời khuyên craft theo cùng số đó.** Dòng nào đáng là do Path of Building đo trên nhân vật của bạn. Trên 6 nhân vật Hardcore, bộ 4 dòng chọn theo cách này đạt 95% lợi ích có thể có, bảng điểm chung chỉ đạt 84%.
 
-Đã kiểm: 864 con số trên 6 nhân vật Hardcore giống hệt bản gốc. Path of Building không tính được mọi thứ (ví dụ damage của Demon Magus và Spectre), chỗ nào như vậy app ghi rõ. Nhân vật PoE1 tạm thời vẫn dùng các trang cũ.
+Đã kiểm: 1.440 con số trên 10 nhân vật Hardcore của cả hai game giống hệt bản gốc. Path of Building không tính được mọi thứ (ví dụ damage của Demon Magus và Spectre), chỗ nào như vậy app ghi rõ. Timeless Jewel chưa được đưa vào.
 
 ## Trong game
 
