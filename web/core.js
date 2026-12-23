@@ -1,6 +1,7 @@
 // Lõi tính toán: pool mod, xác suất, giá trị món đồ, chọn bước craft. Không phụ thuộc giao diện.
 import { condition, expand, isPenalty, keysOf, mid, template } from './keys.js';
-import { weights } from './profiles.js';
+import { LEVELS, weights } from './profiles.js';
+import { DEFEND, defend } from './survive.js';
 
 const memo = (map, key, make) => { let v = map.get(key); if (v === undefined) map.set(key, v = make()); return v; };
 
@@ -42,8 +43,11 @@ export class Game {
 const STEADY = new Set(['life', 'lifePct', 'mana', 'es', 'armour', 'evasion', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'allRes', 'str', 'dex', 'int', 'allAttr', 'spirit', 'spiritPct', 'ms', 'lifeRegen', 'manaRegen']);
 const ONCE = ['life', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'ms'];
 export class Ctx {
-  constructor(game, ch, base, ilvl, prices, inf = [], wornRes = {}) {
-    Object.assign(this, { game, ch, base, ilvl, prices, inf });
+  /** wornRes: kháng do món đang mặc ở ô này cho. gear: mọi thứ món đó cộng vào nhân vật (survive.js), để tính đúng phần còn thiếu khi thay nó. */
+  constructor(game, ch, base, ilvl, prices, inf = [], wornRes = {}, gear = null) {
+    Object.assign(this, { game, ch, base, ilvl, prices, inf, wornRes, gear });
+    // Thước đo: món tốt nhất ở item level mà nhân vật này đang kiếm được, không phải item level của chính món đó. Nhờ vậy món nhặt từ Act cũ không bị khen quá tay.
+    this.ref = Math.max(ilvl, Math.min(game.id === 'poe2' ? 82 : 86, ch.level + 2));
     this.isWeapon = !!base.p;
     this.w = weights(ch, wornRes);
     this.lambda = 50 / Math.max(1, ch.budget); // tiêu hết ngân sách thì phải được ít nhất 50 điểm
@@ -51,19 +55,27 @@ export class Ctx {
     this.top = new Map(); // giá trị lớn nhất của từng loại dòng trên base này
     for (const e of this.all) for (const x of e.m.x) { const t = template(x); this.top.set(t, Math.max(this.top.get(t) || 0, Math.abs(mid(x)))); }
     this.here = new Set(this.all.flatMap(e => e.m.x.flatMap(keysOf))); // loại dòng mà base này ra được bình thường
+    this.guard();
     this.norm = 1; this.modScore = new Map();
-    this.norm = 100 / Math.max(1, this.ideal(ilvl).reduce((a, e) => a + this.score(e.m), 0));
+    this.norm = 100 / Math.max(1, this.ideal(this.ref).reduce((a, e) => a + this.score(e.m), 0));
     this.modScore.clear();
     this.normal = this.all.filter(e => !e.d && e.l <= ilvl);
     this.desec = this.all.filter(e => e.l <= ilvl);
     this.bestSc = new Map();
     for (const e of this.all) { e.sc = this.score(e.m); if (e.l <= ilvl && !e.d) this.bestSc.set(e.f, Math.max(this.bestSc.get(e.f) || 0, e.sc)); }
-    // Một định nghĩa duy nhất cho "bậc dùng được" và "dòng tốt", tính theo đúng item level của món đồ
-    const ideal = this.ideal(ilvl); this.goodSc = Math.max(1, 0.5 * ideal.reduce((a, e) => a + e.sc, 0) / Math.max(1, ideal.length));
+    // Một định nghĩa duy nhất cho "bậc dùng được" và "dòng tốt", theo cùng thước đo ở trên
+    const ideal = this.ideal(this.ref); for (const e of ideal) e.sc ??= this.score(e.m); this.goodSc = Math.max(1, 0.5 * ideal.reduce((a, e) => a + e.sc, 0) / Math.max(1, ideal.length));
     for (const e of this.all) { e.ok = e.sc > 0 && e.sc >= 0.7 * (this.bestSc.get(e.f) || Infinity); e.good = e.sc >= this.goodSc; }
     this.bits = new Map(); this.dupCache = new Map(); this.distCache = new Map(); this.unitCache = new Map(); this.pathCacheM = new Map(); this.actCache = new Map();
   }
 
+  /** Người chơi đã nhập chỉ số: trọng số các dòng phòng thủ tính theo chỗ nhân vật dễ chết nhất, thay cho bảng chung. */
+  guard() {
+    const lines = {}, size = {}; for (const e of this.all) if (!e.d && e.l <= this.ref && e.m.x.length === 1) { const ks = keysOf(e.m.x[0]); if (ks.length !== 1 || !DEFEND.includes(ks[0]) || condition(e.m.x[0]) || isPenalty(e.m.x[0])) continue; const t = template(e.m.x[0]), v = Math.abs(mid(e.m.x[0])); if (!(size[t] >= v)) { size[t] = v; (lines[ks[0]] ??= {})[t] = e.m.x[0]; } }
+    for (const k in lines) lines[k] = Object.values(lines[k]);
+    const f = { hc: 98, mid: 82, dmg: 62 }[this.ch.safety] ?? 82, own = defend(this.ch, this.game.foes, { gear: this.gear, lines, base: this.base, mult: this.ch.mult, full: f }); if (!own) return;
+    this.guarded = true; for (const k of DEFEND) this.w[k] = this.ch.want?.[k] != null ? LEVELS[this.ch.want[k]][2] : own[k];
+  }
   keyWeight(k) { return this.w[this.isWeapon && k === 'dmg_physical' ? 'locPhysPct' : k] || 0; }
 
   /** Điểm từng loại (khoá) của một dòng: { khoá: [điểm, phần "có mặt"] }. */
@@ -87,6 +99,11 @@ export class Ctx {
     for (const [sc, e] of list) if (sc > 0 && n[e.s] < cap[e.s] && !used.has(e.g)) { used.add(e.g); n[e.s]++; out.push(e); }
     return out;
   }
+
+  /** Giá trị của việc làm món mới từ base mà nhân vật đang nhặt được, không phải từ base cũ ở item level thấp của món này. */
+  get fresh() { return this.freshMemo ??= Math.max(this.game.rules.start(this).W, this.ref > this.ilvl ? this.game.rules.start(this.newer).W : -1e9); }
+  /** Cùng base, cùng nhân vật, ở item level mà nhân vật đang nhặt được. */
+  get newer() { return this.newerMemo ??= this.ref > this.ilvl ? new Ctx(this.game, this.ch, this.base, this.ref, this.prices, this.inf, this.wornRes, this.gear) : this; }
 
   price(name) { return this.prices[name]; }
   /** Dòng này có đẩy yêu cầu level của món vượt level nhân vật không (yêu cầu = 80% level của dòng). */
@@ -269,9 +286,18 @@ export class Ctx {
     });
   }
   best(st) {
-    const L = this.actions(st), a = L[0], ok = x => x && x.priced && x.net > 0.05 ? x : null; if (!a?.all || st.r !== 'R') return ok(a);
+    const L = this.actions(st), a = L[0], ok = x => x && x.priced && x.net > 0.05 ? x : null; if (!a?.all || st.r !== 'R') return ok(this.careful(st, L));
     // Đập lại cả món chỉ khi hơn hẳn việc giữ món đang có
-    const keep = L.find(x => x.priced && !x.all), hold = Math.max(this.sum(st), keep?.q ?? -1e9); return hold >= a.q - slack(st.mods.filter(m => m.sc >= this.goodSc).length) ? ok(keep) : ok(a);
+    const keep = this.careful(st, L.filter(x => !x.all)), hold = Math.max(this.sum(st), keep?.q ?? -1e9); return hold >= a.q - slack(st.mods.filter(m => m.sc >= this.goodSc).length) ? ok(keep) : ok(a);
+  }
+
+  /** Hai cách gần như ngang nhau thì chọn cách an toàn: không xoá dòng tốt khi còn chỗ trống, và trong các cách chắc chắn thì lấy dòng đáng giá hơn. */
+  careful(st, L) {
+    let a = L.find(x => x.priced); if (!a || st.r !== 'R') return a; const good = st.mods.filter(m => m.sc >= this.goodSc), room = this.open(st, 'P') > 0 || this.open(st, 'S') > 0;
+    const hurts = x => (x.rm || []).some(r => r.m.sc >= this.goodSc);
+    if (room && good.length >= 2 && hurts(a)) { const b = L.find(x => x.priced && !x.all && !hurts(x) && x.net > 0.05); if (b && a.q - b.q < RISK) a = b; else if (!b && a.net < RISK) return null; }
+    if (!a.sure || !a.gives) return a; const sc = x => this.score(x.gives); let top = a;
+    for (const x of L) { if (a.q - x.q > 1.5) break; if (x.priced && x.sure && x.gives && !x.all && hurts(x) <= hurts(a) && x.cost <= this.ch.budget && sc(x) > sc(top)) top = x; } return top;
   }
 
   /** Muốn có một loại dòng: các cách đáng làm, cách nên dùng đứng đầu. Tỉ lệ là tỉ lệ ra bậc dùng được. */
@@ -301,6 +327,8 @@ export class Ctx {
   }
 }
 
+/** Bước có thể xoá dòng tốt phải lời hơn bước an toàn bấy nhiêu điểm. */
+const RISK = 8;
 /** Món mới phải hơn bấy nhiêu điểm mới đáng bỏ món đang có: làm lại tốn công đập nhiều base, không chỉ tốn orb. */
 export const slack = good => good >= 3 ? 14 : good > 0 ? 8 : 2;
 

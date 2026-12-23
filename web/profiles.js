@@ -86,9 +86,14 @@ export function weights(ch, wornRes = {}) {
   return w;
 }
 
+/** Ngân sách gợi ý cho một món theo level: đồ mặc vài level rồi thay thì không đáng đổ nhiều tiền. Đơn vị Exalted (PoE2) hoặc Chaos (PoE1). */
+export function budgetFor(game, level) { const L = game === 'poe2' ? [[45, 3], [60, 10], [75, 40], [101, 100]] : [[45, 5], [68, 20], [80, 60], [101, 150]]; return L.find(([top]) => level < top)[1]; }
+/** Đổi level: ngân sách đi theo, trừ khi người chơi đã tự đặt. */
+export function setLevel(ch, level) { ch.level = Math.max(1, Math.min(100, Math.round(+level) || 1)); if (!ch.ownBudget) ch.budget = budgetFor(ch.game, ch.level); return ch; }
+
 export function newCharacter(game, cls) {
   const [style, def, weapon, offhand] = CLASSES[game][cls];
-  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: game === 'poe2' ? 100 : 150, safety: 'hc', want: {}, stats: {}, worn: {}, gems: [] };
+  return { id: Math.random().toString(36).slice(2, 9), game, name: cls, cls, style, def, weapon, offhand: offhand || 'none', level: 65, budget: budgetFor(game, 65), safety: 'hc', want: {}, stats: {}, worn: {}, gems: [], deaths: [], ownBudget: false };
 }
 
 /** Các lớp đồ của từng ô. */

@@ -18,3 +18,5 @@ func runHost(_ *app, link string, _ bool) {
 }
 
 func fatal(err error) { log.Fatal(err) }
+
+func installRoots() []string { return nil }

@@ -19,6 +19,8 @@ export function parseItem(text, games, preferred) {
 
   const q = /^Quality(?: \([^)]*\))?: \+?(\d+)%/m.exec(text), k = /^Sockets: (.+)$/m.exec(text);
   it.quality = q ? +q[1] : 0; it.sockets = k ? (k[1].match(/S/g) || []).length : 0; it.runes = (text.match(/\(rune\)\s*$/gm) || []).length;
+  // Chỉ số phòng thủ ghi trên món (đã gồm dòng cộng, Quality và rune) và các dòng rune, enchant: dùng để biết món này cộng gì cho nhân vật
+  const own = n => +(new RegExp(`^${n}: ([\\d,.]+)`, 'm').exec(text)?.[1] || '0').replace(/[,.]/g, ''); it.def = { armour: own('Armour'), evasion: own('Evasion(?: Rating)?'), es: own('Energy Shield') }; it.bonus = [];
   for (const s of secs.slice(1)) {
     const lv = /^Item Level: (\d+)/.exec(s[0]); if (lv) { it.ilvl = +lv[1]; continue; }
     if (s.length === 1 && DEAD[s[0]]) { it.flags.push(DEAD[s[0]]); continue; }
@@ -45,7 +47,7 @@ function readMods(it, lines) {
     const h = /^\{ (.*?)(Implicit|Prefix|Suffix|Unique) Modifier(?: "(.*?)")?(?: \((?:Tier|Rank): (\d+)\))?/.exec(raw);
     if (h) { cur = { side: { Prefix: 'P', Suffix: 'S' }[h[2]], kind: h[2], name: h[3] || '', tier: +h[4] || null, fr: /Fractured/.test(h[1]), de: /Desecrated/.test(h[1]), cr: /Crafted/.test(h[1]), lines: [], raw: [] }; (h[2] === 'Implicit' ? it.implicits : it.mods).push(cur); continue; }
     let l = raw, flag = null; for (let m; (m = FLAG.exec(l));) { flag = m[1].toLowerCase(); l = l.slice(0, m.index); }
-    if (/^(rune|enchant|scourge)$/.test(flag || '') || /^\(.*\)$/.test(l)) continue;
+    if (/^(rune|enchant|scourge)$/.test(flag || '')) { it.bonus.push(strip(l)); continue; } if (/^\(.*\)$/.test(l)) continue;
     if (!cur) {
       if (flag === 'implicit') { it.implicits.push({ kind: 'Implicit', lines: [strip(l)], raw: [l] }); continue; }
       it.loose ??= []; it.loose.push({ line: strip(l), raw: l, fr: flag === 'fractured', cr: flag === 'crafted', de: flag === 'desecrated' }); continue;

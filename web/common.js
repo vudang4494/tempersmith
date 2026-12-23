@@ -2,16 +2,18 @@
 import { advise, bestRunes, compare, prepare } from './advice.js';
 import { GAMES } from './build-data.js';
 import { sourceOf } from './catalog.js';
-import { Game } from './core.js';
+import { Ctx, Game, pickBases } from './core.js';
 import { finish } from './finish.js';
 import { Gems } from './gems.js';
 import { keyName, keysOf, viLine } from './keys.js';
 import { parseItem } from './parse.js';
 import { route, simulate } from './planner.js';
 import { table } from './prices.js';
-import { CLASSES, SLOTS, newCharacter, slotClass } from './profiles.js';
+import { decode, itemText, maxFrom, read as readBuild, statsFrom, tuneFrom } from './pob.js';
+import { CLASSES, DEFENCES, SLOTS, STYLES, budgetFor, needsOffhand, newCharacter, setLevel, slotClass, weaponsFor } from './profiles.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
+import { bigHits, breaksCap, change, foes, holes, itemGives, killers, linesGive, multipliers, put, ready, sheetOf, stateGives, toughness } from './survive.js';
 
 export const HOST = !!window.TEMPERSMITH, RULES = { poe1, poe2 }, G = {}, GEMS = {};
 const ME = Math.random().toString(36).slice(2);
@@ -23,21 +25,23 @@ export const h = (tag, props, ...kids) => {
 };
 
 // ---------- Trạng thái ----------
-const DEFAULT = { lang: 'vi', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {} };
+const DEFAULT = { lang: 'vi', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {}, log: { on: false, paths: {} } };
 export let S = structuredClone(DEFAULT);
 let bundled = null, saveTimer;
 export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
 export async function load() {
   let raw = null; try { raw = HOST ? await (await api('state')).json() : JSON.parse(localStorage.getItem('tempersmith') || 'null'); } catch { /* lần đầu chạy */ }
-  S = { ...structuredClone(DEFAULT), ...raw }; for (const c of S.chars) { c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; }
+  S = { ...structuredClone(DEFAULT), ...raw }; S.log ??= { on: false, paths: {} };
+  for (const c of S.chars) { c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; c.deaths ??= []; if (c.ownBudget == null) { c.ownBudget = c.budget !== (c.game === 'poe2' ? 100 : 150); setLevel(c, c.level); } } // bản cũ đặt cứng 100 hoặc 150 cho mọi level
   bundled ??= await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
+  await Promise.all(Object.keys(GAMES).map(async g => { G[g].foes ??= await (await fetch(`areas/${g}.json`)).json(); }));
   if (!S.chars.length) { S.chars = [newCharacter('poe2', 'Witch'), newCharacter('poe1', 'Witch')]; S.cur = S.chars[0].id; }
   document.documentElement.lang = S.lang;
 }
 export function save() {
-  clearTimeout(saveTimer); wornCache.clear();
+  clearTimeout(saveTimer); wornCache.clear(); gearCache.clear();
   saveTimer = setTimeout(() => { const j = JSON.stringify(S); if (HOST) api('state', { method: 'POST', body: j, headers: { 'X-Client': ME } }).catch(() => {}); else try { localStorage.setItem('tempersmith', j); } catch { /* trình duyệt chặn lưu */ } }, 250);
 }
 export function listen(on) {
@@ -75,21 +79,28 @@ export const art = n => h('svg', { viewBox: '0 0 24 24', class: 'art', 'aria-hid
 // ---------- Phân tích món đồ ----------
 const SLOT_OF = { Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Belt: 'belt', Amulet: 'amulet', Ring: 'ring' };
 export const slotOf = base => SLOT_OF[base.c] || (/Focus|Shield|Targe|Buckler|Quiver/.test(base.c) ? 'offhand' : base.c === 'Jewel' ? null : 'weapon');
-const parsed = new Map(), wornCache = new Map();
+const parsed = new Map(), wornCache = new Map(), gearCache = new Map();
 const read = (text, g) => { const k = g + text; if (!parsed.has(k)) parsed.set(k, parseItem(text, G, g)); return parsed.get(k); };
 export const wornItem = (ch, slot) => slot && ch.worn[slot] ? read(ch.worn[slot], ch.game) : null;
+/** Những gì mỗi món đang mặc cộng vào nhân vật. Ô chưa ghi món thì không có. */
+export function gearOf(ch) {
+  if (!gearCache.has(ch.id)) { const out = {}; for (const [s] of SLOTS) { const it = wornItem(ch, s); if (it && !it.error) out[s] = itemGives(it); } gearCache.set(ch.id, out); } return gearCache.get(ch.id);
+}
+/** Nhân vật kèm hệ số "một điểm trên đồ thành mấy điểm trên người": dùng cho mọi phép tính, không lưu. */
+export const full = ch => ({ ...ch, mult: multipliers(ch, gearOf(ch)) });
+
 /** Món đồ dạng văn bản -> mọi thứ cần để vẽ. null: văn bản không phải món đồ. */
 export function analyse(text, slot = null, from = char()) {
   const it = read(text, from.game); if (!it) return null; if (it.error) return { it, text, error: true };
   let ch = from; if (ch.game !== it.game) { ch = S.chars.find(c => c.game === it.game); if (!ch) { ch = newCharacter(it.game, Object.keys(CLASSES[it.game])[0]); S.chars.push(ch); } }
   slot ??= slotOf(it.base); if (slot === 'ring' && S.slot === 'ring2') slot = 'ring2';
-  const worn = wornItem(ch, slot), P = prices(it.game), x = prepare(G[it.game], ch, it, P, worn), mine = worn && ch.worn[slot].trim() === text.trim();
+  const worn = wornItem(ch, slot), P = prices(it.game), x = prepare(G[it.game], full(ch), it, P, worn), mine = worn && ch.worn[slot].trim() === text.trim();
   return { it, text, slot, ch, x, r: advise(x, it), mine, versus: worn && !mine ? compare(x, it, worn) : null, runes: it.sockets && !it.flags.includes('corrupted') ? bestRunes(x.ctx, P, 1) : [], done: finish(x.ctx, it, x.st) };
 }
 /** Tóm tắt món đang mặc để ghi trên hình nhân. */
 export function wornGrade(ch, slot) {
   if (!ch.worn[slot]) return null; const k = ch.id + slot;
-  if (!wornCache.has(k)) { const it = read(ch.worn[slot], ch.game); let v = null; if (it && !it.error) { const { ctx, st } = prepare(G[ch.game], ch, it, prices(ch.game), it); v = { it, good: st.mods.filter(m => m.sc >= ctx.goodSc).length, score: ctx.sum(st) }; } wornCache.set(k, v); }
+  if (!wornCache.has(k)) { const it = read(ch.worn[slot], ch.game); let v = null; if (it && !it.error) { const { ctx, st } = prepare(G[ch.game], full(ch), it, prices(ch.game), it); v = { it, good: st.mods.filter(m => m.sc >= ctx.goodSc).length, score: ctx.sum(st) }; } wornCache.set(k, v); }
   return wornCache.get(k);
 }
 
@@ -141,6 +152,8 @@ export function why(d) {
   const g = d.it.game, times = x => x < 1.95 ? T(`${+x.toFixed(1)} lần`, `${+x.toFixed(1)} times`) : T(`${Math.round(x)} lần`, `${Math.round(x)} times`);
   return d.r.why.map(w => ({
     must: () => T(`${gives({ gives: w.m }).split(':')[0]} là dòng bắt buộc của ${d.ch.name}, mà món này chưa có.`, `${gives({ gives: w.m }).split(':')[0]} is a must-have for ${d.ch.name} and this item lacks it.`),
+    value: () => T('Đây là dòng đáng tiền nhất trong các dòng chắc chắn lấy được: có dòng mạnh hơn nhưng giá cao hơn phần được thêm.', 'The best value among the modifiers you can guarantee: stronger ones cost more than they add.'),
+    patch: () => T(`Nó giúp bạn chịu ${TYPE[w.t][0]} tốt hơn khoảng ${pct(w.p)}.`, `It lets you take about ${pct(w.p)} more ${TYPE[w.t][1]}.`),
     useful: () => T('Đây là dòng có giá trị nhất còn thiếu mà chắc chắn lấy được.', 'The most valuable missing modifier you can guarantee.'),
     wait: () => T(`Trông vào may rủi thì ${w.n} chỗ ${w.s === 'P' ? 'prefix' : 'suffix'} còn trống chỉ có khoảng ${pct(w.p)} ra dòng đó.`, `Left to luck, the ${w.n} open ${w.s === 'P' ? 'prefix' : 'suffix'} slot(s) hit it only about ${pct(w.p)} of the time.`),
     window: () => T('Essence chỉ dùng được lúc đồ còn Magic, nên phải dùng ngay bước này.', 'An Essence only works while the item is Magic, so it has to be now.'),
@@ -174,7 +187,7 @@ const RES_NAME = { fireRes: 'fireRes', coldRes: 'coldRes', lightRes: 'lightRes',
 export function versus(d) {
   const v = d.versus; if (!v) return null; const n = Math.round(v.diff), up = n > 2, dn = n < -2;
   return h('p', { className: `versus ${up ? 'up' : dn ? 'down' : ''}` }, h('b', null, up ? T('Tốt hơn món đang mặc', 'Better than equipped') : dn ? T('Kém hơn món đang mặc', 'Worse than equipped') : T('Ngang món đang mặc', 'Equal to equipped')), h('span', { className: 'num' }, up || dn ? ` (${n > 0 ? '+' : ''}${n} ${T('điểm', 'points')})` : ''),
-    v.res.length ? [': ', v.res.map(([k, x], i) => [i ? ', ' : '', `${keyName(RES_NAME[k], S.lang)} `, h('span', { className: 'num' }, `${x > 0 ? '+' : ''}${x}%`)])] : '');
+    !v.take && v.res.length ? [': ', v.res.map(([k, x], i) => [i ? ', ' : '', `${keyName(RES_NAME[k], S.lang)} `, h('span', { className: 'num' }, `${x > 0 ? '+' : ''}${x}%`)])] : '', v.take && takeText(v.take));
 }
 /** Việc hoàn thiện: rune, Quality, Catalyst, implicit Eldritch, Divine. Mỗi việc là [tiêu đề, giải thích, giá]. */
 export function extras(d) {
@@ -187,6 +200,73 @@ export function extras(d) {
     divine: () => ['Divine Orb', T('Các con số đang ở phần thấp của bậc, roll lại có thể tăng rõ.', 'Values sit low in their tiers, a reroll can help.'), cost(f.cost)],
   }[f.k]());
   return out;
+}
+// ---------- Sống sót ----------
+export const TYPE = { physical: ['vật lý', 'physical'], fire: ['Lửa', 'fire'], cold: ['Băng', 'cold'], lightning: ['Sét', 'lightning'], chaos: ['Chaos', 'chaos'] };
+export const typeName = t => T(TYPE[t][0], TYPE[t][1]), upper = s => s[0].toUpperCase() + s.slice(1), signed = x => `${x > 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`;
+/** "Chịu đòn: Sét +12%, vật lý −3%". Khác dưới 1% thì không nhắc. */
+export const takeText = q => { const L = q.by.filter(([, x]) => Math.abs(x) >= 0.01).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4); return L.length ? [T('. Chịu đòn: ', '. Hits you can take: '), L.map(([t, x], i) => [i ? ', ' : '', `${typeName(t)} `, h('span', { className: `num ${x > 0 ? 'plus' : 'minus'}` }, signed(x))]), '.'] : ''; };
+/** Mọi thứ trang Sống sót cần. null: chưa nhập Life và ba kháng nguyên tố. */
+export function survival(ch) {
+  const D = G[ch.game].foes, F = foes(D, ch); if (!ready(ch)) return { F, ready: false }; const s = sheetOf(ch), g = ch.game;
+  return { ready: true, s, F, holes: holes(s, F, g), killers: killers(s, F, g), big: bigHits(D, s, F, g), tough: toughness(s, F, g) };
+}
+const upCache = new Map();
+/** Mỗi ô: làm món mới (hoặc gắn rune vào ô trống) thì chịu đòn thêm bao nhiêu, tốn bao nhiêu. Tính từng ô một để giao diện không đứng. */
+export function upgrades(ch, done) {
+  const g = ch.game, key = JSON.stringify([ch.id, ch.level, ch.budget, ch.stats, ch.worn, ch.want, ch.style, ch.def, ch.weapon, ch.offhand, ch.safety, ch.area, ch.maxRes, ch.tune, priceSnap(g).date, S.custom[g]]); if (upCache.has(key)) return upCache.get(key);
+  const all = SLOTS.map(([s]) => s).filter(s => slotClass(ch, s)), slots = all.filter(s => ch.worn[s]), out = { list: [], left: slots.length, total: slots.length, unknown: all.filter(s => !ch.worn[s]) }; upCache.set(key, out); if (upCache.size > 12) upCache.delete(upCache.keys().next().value);
+  const c = full(ch), s0 = sheetOf(ch), D = G[g].foes, F = foes(D, ch), P = prices(g), gear = gearOf(ch);
+  const one = () => {
+    const s = slots[out.total - out.left], it = wornItem(ch, s);
+    try {
+      if (it && !it.error) {
+        const base = pickBases(G[g], ch, slotClass(ch, s), s, 1)[0], ilvl = Math.max(base?.r.level || 1, Math.min(g === 'poe2' ? 82 : 86, ch.level + 2));
+        if (base) { const ctx = new Ctx(G[g], c, base, ilvl, P, [], {}, gear[s]), sim = simulate(ctx, 40), w = prepare(G[g], c, it, P, it), old = w.ctx.sum(w.st); // cùng một thước vì cùng nhân vật và cùng loại đồ
+          // Chấm cả 40 món craft thử: món nào hơn món đang mặc, không làm tụt kháng dưới mức nên giữ và không đổi hết damage lấy máu
+          if (sim) { const off = put(s0, gear[s], -1, c.mult, g), good = sim.all.map(q => { const s1 = put(off, stateGives(base, q.st), 1, c.mult, g); return { q, s1, take: change(s0, s1, F, g) }; }).filter(q => q.take.all > 0.004 && !breaksCap(s0, q.s1, ch.level) && q.take.by.every(([, x]) => x > -0.35) && q.q.score - old > -3).sort((x, y) => x.take.all - y.take.all), p = good.length / sim.all.length, mid = good[good.length >> 1];
+            if (mid && p >= 0.1) out.list.push({ s, k: 'fresh', take: mid.take, p, n: good.length, of: sim.all.length, cost: sim.all.reduce((x, q) => x + q.cost, 0) / sim.all.length / p, base: base.n, unique: it.rarity === 'Unique' }); } }
+        if (it.sockets > it.runes && !it.flags.includes('corrupted')) for (const q of bestRunes(prepare(G[g], c, it, P, it).ctx, P, 2)) { const take = change(s0, put(s0, linesGive(q.r.x, true), 1, c.mult, g), F, g); if (take.all > 0.004) { out.list.push({ s, k: 'rune', take, cost: q.cost ?? null, name: q.r.n, line: q.r.x.map(line).join(', ') }); break; } }
+      }
+    } catch (e) { console.error(e); }
+    out.left--; done(); if (out.left > 0 && upCache.get(key) === out) setTimeout(one, 15);
+  };
+  if (slots.length) setTimeout(one, 40); return out;
+}
+/** Xếp theo phần chịu đòn thêm được cho mỗi đồng bỏ ra. */
+export const ranked = (u, ch) => u.list.filter(q => q.take.all >= (q.k === 'rune' ? 0.005 : 0.015) && !(q.cost > ch.budget * 1.5)).sort((a, b) => b.take.all / ((b.cost ?? 1) + ch.budget * 0.1) - a.take.all / ((a.cost ?? 1) + ch.budget * 0.1));
+
+// ---------- Khu đang đứng, level: từ log của game ----------
+/** Nhận một dòng log. Trả câu cần báo cho người chơi, hoặc null. */
+export function fromLog(e) {
+  if (e.kind === 'state') { S.logPath = e.path; return null; }
+  const mine = S.chars.filter(c => c.game === e.game), now = mine.find(c => c === char()) || mine[mine.length - 1], known = e.name && mine.find(c => c.ign === e.name);
+  if (e.kind === 'zone') { if (now && G[e.game].foes.areas[e.id] && (now.area?.id !== e.id || now.area?.l !== e.level)) { now.area = { id: e.id, l: e.level, log: true }; return 'zone'; } return null; }
+  if (e.kind === 'level') { if (known) { if (e.level !== known.level && (!e.old || e.level > known.level)) { setLevel(known, e.level); return 'level'; } return null; } if (now && !now.ign && !(S.notMe || []).includes(e.name)) { S.ask = { name: e.name, cls: e.cls, level: e.level, game: e.game, id: now.id }; return 'ask'; } return null; }
+  if (e.kind === 'death' && known && !e.old) { known.deaths = [{ area: known.area || null, level: known.level, at: Date.now() }, ...(known.deaths || [])].slice(0, 20); return 'death'; }
+  return null;
+}
+export const areaName = (g, a) => a ? G[g].foes.areas[a.id]?.n || a.id : null;
+
+// ---------- Nhập từ Path of Building ----------
+const tagOf = b => Object.entries(DEFENCES).find(([, d]) => b.g.includes(d[2]))?.[0];
+/** Kiểu gây damage đoán theo skill chính. */
+function styleFrom(g, name) {
+  const w = GEMS[g], x = name && w.get(name); if (!x || x.sup) return null; if (g === 'poe2' && x.n === 'Demon Magus') return 'minion_magus'; if (x.set.has('CreatesMinion') || x.set.has('Minion')) return 'minion';
+  const V = [...w.view(x).types].map(t => t.toLowerCase()), el = V.find(t => ['fire', 'cold', 'lightning'].includes(t)); if (x.set.has('ThrowsTrap') && g === 'poe2') return 'trap'; if (x.set.has('Attack')) return el && !V.includes('physical') || x.set.has('Lightning') || x.set.has('Cold') || x.set.has('Fire') ? 'attack_ele' : 'attack_phys';
+  if (V.includes('chaos') || x.set.has('Chaos')) return 'chaos_dot'; return el ? `spell_${el}` : V.includes('physical') ? 'spell_physical' : null;
+}
+/** Dán mã Path of Building: điền level, class, chỉ số, đồ đang mặc và bộ gem. Trả câu tóm tắt. */
+export async function importBuild(code) {
+  let xml; try { xml = /<PathOfBuilding/.test(code) ? code : await decode(code); } catch { throw new Error(T('mã bị thiếu hoặc không phải mã Path of Building', 'the code is incomplete or not a Path of Building code')); }
+  const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null;
+  let ch = char(); if (ch.game !== g || cls && ch.cls !== cls) { ch = S.chars.find(c => c.game === g && c.cls === cls && c.pob) || newCharacter(g, cls || Object.keys(CLASSES[g])[0]); if (!S.chars.includes(ch)) { S.chars.push(ch); if (b.asc) ch.name = b.asc; } S.cur = ch.id; }
+  ch.pob = true; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
+  const worn = {}, byName = n => G[g].byName.get(n)?.c; for (const [s, raw] of Object.entries(b.items)) { const t = itemText(raw, g, byName), it = t && read(t, g); if (it && !it.error) worn[s] = t; } if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
+  const w = GEMS[g], sets = b.groups.map((names, i) => ({ i, L: names.map(n => w.get(n)).filter(Boolean) })).map(q => ({ ...q, main: q.L.find(x => !x.sup) })).filter(q => q.main && q.L.length > 1); if (sets.length) ch.gems = sets.sort((x, y) => (y.i === b.main - 1) - (x.i === b.main - 1)).map((q, k) => ({ id: `p${k}${Math.random().toString(36).slice(2, 6)}`, main: q.main.n, parts: q.L.filter(x => x !== q.main).map(x => x.n).slice(0, 5) }));
+  const style = styleFrom(g, sets[0]?.main.n); if (style && STYLES[style]) ch.style = style; const wp = wornItem(ch, 'weapon')?.base?.c, of = wornItem(ch, 'offhand')?.base?.c, body = wornItem(ch, 'body')?.base; if (wp && weaponsFor(g, ch.style).includes(wp)) ch.weapon = wp; else if (!weaponsFor(g, ch.style).includes(ch.weapon)) ch.weapon = weaponsFor(g, ch.style)[0];
+  ch.offhand = !needsOffhand(ch.weapon) ? 'none' : needsOffhand(ch.weapon) === 'Quiver' ? 'Quiver' : of && /Focus|Shield|Targe|Buckler/.test(of) ? of : 'none'; if (body && tagOf(body)) ch.def = tagOf(body); parsed.clear();
+  return T(`Đã nhập ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} món đang mặc, ${sets.length} bộ gem${st.life > 0 ? ', đủ chỉ số' : ', chưa có chỉ số'}.`, `Imported ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} items, ${sets.length} gem setups${st.life > 0 ? ', full stats' : ', no stats'}.`);
 }
 export const slotName = s => { const q = SLOTS.find(([k]) => k === s); return q ? T(q[1], q[2]) : ''; };
 export { SLOTS, slotClass };

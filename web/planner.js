@@ -20,7 +20,7 @@ function run(ctx, rng, floor, tally, capCost) {
 }
 
 /** Từ món đang có, làm theo app tới khi nên dừng: tốn bao nhiêu, được mấy dòng tốt, và nếu bước đầu trượt thì sao. */
-export function route(ctx, st, runs = 60, seed = 11, fresh = ctx.game.rules.start(ctx).W) {
+export function route(ctx, st, runs = 60, seed = 11, fresh = ctx.fresh) {
   const rng = rngFrom(seed), first = ctx.best(st), good = s => s.mods.filter(m => m.sc >= ctx.goodSc).length, useful = s => s.mods.filter(m => m.sc >= ctx.goodSc * 0.45).length; if (!first || first.all) return null;
   const before = useful(st), res = [], miss = { go: 0, stop: 0, drop: 0 }; let missed = 0, dropped = 0;
   for (let i = 0; i < runs; i++) {
@@ -55,7 +55,7 @@ export function simulate(ctx, runs = 200, seed = 3) {
   const q = (f, p) => { const v = res.map(f).sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(p * v.length))]; };
   const freq = new Map(); for (const r of res) for (const m of r.st.mods) if (m.sc >= ctx.goodSc) { const k = m.g + m.s, x = freq.get(k) || { m, c: 0 }; x.c++; freq.set(k, x); }
   const total = t => [...t.values()].reduce((s, y) => s + y.c, 0);
-  return { runs: res.length, cost: { p25: q(r => r.cost, 0.25), p50: q(r => r.cost, 0.5), p90: q(r => r.cost, 0.9) }, score: { p10: q(r => r.score, 0.1), p50: q(r => r.score, 0.5), p90: q(r => r.score, 0.9) },
+  return { runs: res.length, all: res.map(r => ({ st: r.st, cost: r.cost, score: r.score })), cost: { p25: q(r => r.cost, 0.25), p50: q(r => r.cost, 0.5), p90: q(r => r.cost, 0.9) }, score: { p10: q(r => r.score, 0.1), p50: q(r => r.score, 0.5), p90: q(r => r.score, 0.9) },
     tries: res.reduce((a, r) => a + r.tries, 0) / res.length, typical: res.sort((a, b) => a.score - b.score)[res.length >> 1].st,
     freq: [...freq.values()].sort((a, b) => b.c - a.c).slice(0, 8).map(x => ({ m: x.m, p: x.c / res.length })),
     stages: [...tally.entries()].sort().map(([k, t]) => ({ r: k[0], n: +k.slice(1), list: [...t.values()].sort((a, b) => b.c - a.c).slice(0, 3).map(x => ({ a: x.a, p: x.c / total(t) })) })), start: ctx.game.rules.start(ctx) };

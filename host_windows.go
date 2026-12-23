@@ -4,6 +4,7 @@ package main
 
 import (
 	"log"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -155,6 +156,7 @@ type panel struct {
 	asked  point // chỗ bấm Ctrl+C gần nhất
 	anchor point // chỗ bảng đang bám vào
 	origin point
+	until  time.Time // khác 0: đang hiện cảnh báo, tự ẩn vào lúc này
 }
 
 // workArea là phần màn hình chứa điểm p, trừ taskbar.
@@ -193,7 +195,19 @@ func (p *panel) show(tall int) {
 	if !p.pinned || !p.shown {
 		p.origin, p.anchor = p.asked, p.asked
 	}
-	p.shown = true
+	p.shown, p.until = true, time.Time{}
+	p.place(tall)
+}
+
+// note hiện bảng ở mép trái màn hình trong ít giây, dùng khi vừa vào một khu nguy hiểm. Bảng đang ghim thì để yên.
+func (p *panel) note(tall int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pinned && p.shown {
+		return
+	}
+	p.anchor = cursor() // chỉ để biết đang chơi ở màn hình nào
+	p.shown, p.until = true, time.Now().Add(9*time.Second)
 	p.place(tall)
 }
 
@@ -219,6 +233,9 @@ func (p *panel) place(tall int) {
 	if x+width > area.R { // không đủ chỗ bên phải thì sang trái
 		x = c.X - width - int32(28*scale)
 	}
+	if !p.until.IsZero() {
+		x, y = area.L+int32(20*scale), area.T+(area.B-area.T)/4
+	}
 	x, y = max(x, area.L), min(max(y, area.T), area.B-height)
 	pSetPos.Call(p.h, uintptr(topMost), uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpNoActivate|swpShow)
 }
@@ -237,6 +254,9 @@ func (p *panel) leaving() bool {
 	defer p.mu.Unlock()
 	if !p.shown || p.pinned {
 		return false
+	}
+	if !p.until.IsZero() {
+		return time.Now().After(p.until)
 	}
 	var r rect
 	pGetRect.Call(p.h, uintptr(unsafe.Pointer(&r)))
@@ -279,6 +299,30 @@ func newPanel(a *app, link string) *panel {
 	return p
 }
 
+// installRoots liệt kê các thư mục thường chứa game: bản cài thẳng, bản Steam (kể cả thư viện ở ổ khác) và Epic.
+func installRoots() []string {
+	out := []string{}
+	mask, _ := windows.GetLogicalDrives()
+	for i := range 26 {
+		if mask&(1<<i) == 0 {
+			continue
+		}
+		d := string(rune('A'+i)) + `:\`
+		if p, _ := windows.UTF16PtrFromString(d); windows.GetDriveType(p) != windows.DRIVE_FIXED {
+			continue // ổ mạng, ổ đĩa rời: hỏi tới có thể treo lâu
+		}
+		for _, r := range []string{`Program Files (x86)\Grinding Gear Games`, `Program Files\Grinding Gear Games`, `Grinding Gear Games`, `Games\Grinding Gear Games`, `Games`, ``, `Program Files\Epic Games`, `Epic Games`, `Program Files (x86)\Steam\steamapps\common`, `Program Files\Steam\steamapps\common`, `Steam\steamapps\common`, `SteamLibrary\steamapps\common`, `Games\SteamLibrary\steamapps\common`, `Games\Steam\steamapps\common`} {
+			out = append(out, filepath.Join(d, r))
+		}
+		for _, r := range []string{`Program Files (x86)\Steam`, `Program Files\Steam`, `Steam`} {
+			if b, err := os.ReadFile(filepath.Join(d, r, "steamapps", "libraryfolders.vdf")); err == nil {
+				out = append(out, steamLibraries(b)...)
+			}
+		}
+	}
+	return out
+}
+
 func openBrowser(link string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", link).Start()
 }
@@ -311,6 +355,8 @@ func runHost(a *app, link string, browser bool) {
 						switch cmd {
 						case "show":
 							p.show(height)
+						case "note":
+							p.note(height)
 						case "size":
 							p.resize(height)
 						case "pin", "unpin":

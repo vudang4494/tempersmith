@@ -1,0 +1,54 @@
+// Nhập nhân vật từ mã Path of Building (nút Export trong Path of Building, hoặc nút copy mã trên trang nhân vật của poe.ninja).
+// Chỉ đọc những gì mã đó ghi sẵn: level, class, chỉ số, đồ đang mặc, gem. Mọi thứ chạy trên máy người chơi, không gửi mã đi đâu.
+import { TYPES, maxHit, sheetOf } from './survive.js';
+
+const SLOT = { 'Weapon 1': 'weapon', 'Weapon 2': 'offhand', Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Amulet: 'amulet', 'Ring 1': 'ring', 'Ring 2': 'ring2', Belt: 'belt' };
+const XML = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }, plain = s => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (a, d, x, n) => d ? String.fromCodePoint(+d) : x ? String.fromCodePoint(parseInt(x, 16)) : XML[n] ?? a);
+const attrs = s => Object.fromEntries([...s.matchAll(/([\w:]+)="([^"]*)"/g)].map(m => [m[1], plain(m[2])]));
+/** Mọi thẻ tên name nằm trong đoạn xml: [{a: thuộc tính, in: nội dung}]. */
+const tags = (xml, name) => [...xml.matchAll(new RegExp(`<${name}(\\s[^>]*?)?(?:/>|>([^]*?)</${name}>)`, 'g'))].map(m => ({ a: attrs(m[1] || ''), in: m[2] || '' }));
+
+/** Trông giống mã Path of Building: một chuỗi base64 dài, không khoảng trắng. */
+export const looksLikeCode = t => { const s = t.trim(); return s.length > 200 && /^[\w+/=-]+$/.test(s); };
+export async function decode(code) {
+  const raw = atob(code.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+  const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), parts = []; let size = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; if ((size += value.length) > 2e7) throw new Error('mã quá lớn'); parts.push(value); }
+  const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return new TextDecoder().decode(all);
+}
+
+/** Món đồ Path of Building ghi -> văn bản giống game copy, để đọc bằng đúng một bộ đọc. */
+export function itemText(raw, game, clsOf = () => '') {
+  const L = plain(raw).split('\n').map(l => l.trim()).filter(Boolean), at = k => { const l = L.find(x => x.startsWith(`${k}: `)); return l ? l.slice(k.length + 2) : null; }, i0 = L.findIndex(l => l.startsWith('Rarity: ')); if (i0 < 0) return null;
+  const rarity = L[i0].slice(8).toLowerCase().replace(/^./, c => c.toUpperCase()), two = /Rare|Unique|Relic/.test(rarity), names = L.slice(i0 + 1, i0 + (two ? 3 : 2)), n = L.findIndex(l => /^Implicits: \d+/.test(l)), count = n < 0 ? 0 : +L[n].slice(11), pick = at('Selected Variant');
+  const PROP = /^(Armour|Evasion|Energy Shield|Quality|Sockets|Rune|Item Level|LevelReq|Unique ID|League|Source|Variant|Selected|Prefix|Suffix|Crafted|Catalyst|CatalystQuality|Radius|Limited to|Implicits|Base |Has Alt|Ward|Runic Ward|Spirit|Charm|Talisman|Cluster|Requires|Unreleased|Version|Shaper Item|Elder Item|Crusader Item|Hunter Item|Redeemer Item|Warlord Item|Searing|Eater|ArmourBasePercentile|EvasionBasePercentile|EnergyShieldBasePercentile)\b.*:?/;
+  const one = (l, imp) => { const T = []; while (/^\{[^}]*\}/.test(l)) { const m = /^\{([^}]*)\}/.exec(l); T.push(m[1]); l = l.slice(m[0].length); }
+    const v = T.find(t => t.startsWith('variant:')); if (v && pick && !v.slice(8).split(',').includes(pick)) return null; const r = T.find(t => t.startsWith('range:')), q = r ? +r.slice(6) : 0.5;
+    l = l.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (_, a, b) => { const x = +a + (+b - +a) * q; return String(Number.isInteger(+a) && Number.isInteger(+b) ? Math.round(x) : +x.toFixed(1)); }); if (!l) return null;
+    const f = ['rune', 'enchant', 'fractured', 'desecrated', 'crafted'].filter(k => T.includes(k)); return l + (imp && !f.length ? ' (implicit)' : f.length ? ` (${f[0]})` : ''); };
+  const imp = L.slice(n + 1, n + 1 + count).map(l => one(l, true)).filter(Boolean), rest = L.slice(n < 0 ? i0 + names.length + 1 : n + 1 + count), flags = rest.filter(l => /^(Corrupted|Mirrored|Sanctified|Split)$/.test(l)), exp = rest.filter(l => !flags.includes(l) && !(n < 0 && PROP.test(l))).map(l => one(l, false)).filter(Boolean), inf = L.filter(l => /^(Shaper|Elder|Crusader|Hunter|Redeemer|Warlord) Item$/.test(l));
+  const q = +at('Quality') || 0, props = [q ? `Quality: +${q}%` : '', ...[['Armour', 'Armour'], ['Evasion', 'Evasion Rating'], ['Energy Shield', 'Energy Shield']].map(([k, o]) => at(k) ? `${o}: ${at(k)}` : '')].filter(Boolean), lv = at('LevelReq') || 1;
+  return [[`Item Class: ${clsOf(names[names.length - 1]) || 'Items'}`, `Rarity: ${rarity}`, ...names], props, [game === 'poe2' ? `Requires: Level ${lv}` : `Requirements:\nLevel: ${lv}`], at('Sockets') ? [`Sockets: ${at('Sockets')}`] : [], [`Item Level: ${at('Item Level') || 1}`], imp, exp, ...inf.map(l => [l]), ...flags.map(f => [f])].filter(s => s.length).map(s => s.join('\n')).join('\n--------\n');
+}
+
+/** Toàn bộ những gì app dùng được trong một file Path of Building. */
+export function read(xml) {
+  const game = /<PathOfBuilding2[\s>]/.test(xml) ? 'poe2' : /<PathOfBuilding[\s>]/.test(xml) ? 'poe1' : null; if (!game) return null;
+  const b = attrs(/<Build(\s[^>]*)>/.exec(xml)?.[1] || ''), stat = {}; for (const m of xml.matchAll(/<PlayerStat(\s[^>]*?)\/>/g)) { const a = attrs(m[1]); if (a.stat && !(a.stat in stat)) stat[a.stat] = +a.value; }
+  const box = /<Items(\s[^>]*)?>([^]*?)<\/Items>/.exec(xml), I = box?.[2] || '', byId = new Map(tags(I, 'Item').map(t => [t.a.id, t.in.replace(/<ModRange[^>]*\/>/g, '')])), sets = tags(I, 'ItemSet'), on = attrs(box?.[1] || '').activeItemSet, set = sets.find(s => s.a.id === on) || sets[0], items = {};
+  for (const m of (set?.in || I).matchAll(/<Slot(\s[^>]*?)\/>/g)) { const a = attrs(m[1]), s = SLOT[a.name]; if (s && a.itemId !== '0' && byId.has(a.itemId)) items[s] = byId.get(a.itemId); }
+  const K = /<Skills(\s[^>]*)?>([^]*?)<\/Skills>/.exec(xml), ks = tags(K?.[2] || '', 'SkillSet'), act = attrs(K?.[1] || '').activeSkillSet, groups = [...((ks.find(s => s.a.id === act) || ks[0])?.in ?? K?.[2] ?? '').matchAll(/<Skill(\s[^>]*?)>([^]*?)<\/Skill>/g)].filter(m => attrs(m[1]).enabled !== 'false').map(m => tags(m[2], 'Gem').filter(g => g.a.enabled !== 'false').map(g => g.a.nameSpec).filter(Boolean)).filter(g => g.length);
+  return { game, level: +b.level || 1, cls: b.className || '', asc: /None/.test(b.ascendClassName || 'None') ? '' : b.ascendClassName, main: +b.mainSocketGroup || 1, stat, items, groups };
+}
+/** Chỉ số Path of Building đã tính -> ô nhập của app. Kháng cộng cả phần dư, để biết tháo món nào ra vẫn còn đủ. */
+export function statsFrom(stat) {
+  const v = k => Number.isFinite(stat[k]) ? Math.round(stat[k]) : null, res = k => Number.isFinite(stat[`${k}Resist`]) ? Math.round(stat[`${k}Resist`] + (stat[`${k}ResistOverCap`] || 0)) : null;
+  return { life: v('Life'), es: v('EnergyShield'), armour: v('Armour'), evasion: v('Evasion'), fire: res('Fire'), cold: res('Cold'), light: res('Lightning'), chaos: res('Chaos') };
+}
+/** Trần kháng khác 75% chỉ thấy được khi kháng đang vượt trần. */
+export const maxFrom = stat => Object.fromEntries([['fire', 'Fire'], ['cold', 'Cold'], ['light', 'Lightning'], ['chaos', 'Chaos']].filter(([, k]) => stat[`${k}ResistOverCap`] > 0 && stat[`${k}Resist`] > 75 && stat[`${k}Resist`] <= 90).map(([s, k]) => [s, Math.round(stat[`${k}Resist`])]));
+/** Path of Building tính cả Guard, Mind over Matter, "damage taken as"... Lấy tỉ lệ giữa số của họ và số của app để những thứ đó không bị bỏ sót. */
+export function tuneFrom(stat, ch) {
+  const N = { physical: 'Physical', fire: 'Fire', cold: 'Cold', lightning: 'Lightning', chaos: 'Chaos' }, s = { ...sheetOf(ch), tune: {} }, out = {};
+  for (const t of TYPES) { const theirs = stat[`${N[t]}MaximumHitTaken`], mine = maxHit(s, t, ch.game); if (theirs > 0 && Number.isFinite(theirs) && Number.isFinite(mine)) { const k = Math.max(0.5, Math.min(6, theirs / mine)); if (Math.abs(k - 1) > 0.03) out[t] = +k.toFixed(3); } } return out;
+}

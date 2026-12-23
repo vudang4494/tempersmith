@@ -3,6 +3,7 @@ import { Ctx, slack } from './core.js';
 import { isPenalty, keysOf, template } from './keys.js';
 import { toState } from './parse.js';
 import { STYLES, needsOffhand, weaponsFor } from './profiles.js';
+import { change, foes, itemGives, linesGive, multipliers, put, ready, sheetOf } from './survive.js';
 
 const DEAD = ['corrupted', 'mirrored', 'sanctified', 'split', 'unidentified'];
 const RES = ['fireRes', 'coldRes', 'lightRes', 'chaosRes'];
@@ -28,9 +29,9 @@ function styleFor(game, ch, base) {
 
 /** Món đồ -> bộ tính và trạng thái. note: app đã tự đổi cách chấm vì món này không thuộc bộ đồ của nhân vật. */
 export function prepare(game, ch, it, prices, worn = null) {
-  const opts = styleFor(game.data.meta.game, ch, it.base), res = resOf(worn); let best = null;
+  const opts = styleFor(game.data.meta.game, ch, it.base), res = resOf(worn), gear = worn ? itemGives(worn) : null; let best = null;
   for (const style of opts) {
-    const ctx = new Ctx(game, { ...ch, style }, it.base, it.ilvl || 1, prices, it.influences, res), s = toState(ctx, it), v = ctx.sum(s.st) + (style === ch.style ? 6 : 0);
+    const ctx = new Ctx(game, { ...ch, style }, it.base, it.ilvl || 1, prices, it.influences, res, gear), s = toState(ctx, it), v = ctx.sum(s.st) + (style === ch.style ? 6 : 0);
     if (!best || v > best.v) best = { ctx, ...s, v, style };
   }
   const foreign = !opts.includes(ch.style);
@@ -101,7 +102,10 @@ export function reasons(ctx, st, out) {
   const s = out.steps[0], L = []; if (!s || out.status === 'drop' || out.status === 'reroll') return L; const a = s.a;
   if (s.sure && s.gives) {
     const want = out.wants.find(w => w.e.g === s.gives.g && w.e.s === s.gives.t), must = s.gives.x.some(x => Object.keys(ctx.lineParts(x)).some(k => ctx.keyWeight(k) >= 88));
-    L.push({ k: must ? 'must' : 'useful', m: s.gives });
+    // Chỉ nói "đáng giá nhất" khi đúng là không có dòng chắc chắn nào khác trong ngân sách đáng hơn
+    const mine = ctx.score(s.gives), other = ctx.actions(st).some(b => b.sure && b.gives && b.priced && !b.all && b.cost <= ctx.ch.budget && ctx.score(b.gives) > mine * 1.03);
+    L.push({ k: must ? 'must' : other ? 'value' : 'useful', m: s.gives });
+    const take = ctx.guarded && swap(ctx.ch, ctx.game.foes, linesGive([]), linesGive(s.gives.x)), top = take && take.by.reduce((a, b) => b[1] > a[1] ? b : a); if (top && top[1] >= 0.02) L.push({ k: 'patch', t: top[0], p: top[1] });
     const luck = want?.ways.filter(w => !w.sure && w.cost <= s.cost).sort((x, y) => y.chance - x.chance)[0], slots = Math.max(1, out.open[s.gives.t]);
     if (luck) L.push({ k: 'wait', use: luck.use, s: s.gives.t, p: 1 - (1 - luck.chance) ** Math.max(1, slots), n: slots, ratio: s.cost / Math.max(0.01, luck.cost) });
     if (st.r === 'M' && a.id.startsWith('ess:')) L.push({ k: 'window' });
@@ -122,7 +126,7 @@ export function advise(x, it) {
   const out = { blocked, score, total, mods, good: count('good'), ok: count('ok'), bad: count('bad'), open: { P: Math.max(0, caps.P - st.mods.filter(m => m.s === 'P').length), S: Math.max(0, caps.S - st.mods.filter(m => m.s === 'S').length) }, note: x.note, unsure: x.unsure, needs: Math.max(ctx.base.r.level || 0, ...st.mods.map(m => Math.floor((m.l || 0) * 0.8))), steps: [], wants: [], repairs: [], special: [], why: [], status: 'blocked' };
   if (blocked) return out;
   out.steps = plan(ctx, st);
-  const a = out.steps[0]?.a, stop = st.r === 'R' ? score : -1e9, here = Math.max(a ? a.q : -1e9, stop), fresh = st.r === 'N' ? -1e9 : ctx.game.rules.start(ctx).W;
+  const a = out.steps[0]?.a, stop = st.r === 'R' ? score : -1e9, here = Math.max(a ? a.q : -1e9, stop), fresh = st.r === 'N' ? -1e9 : ctx.fresh;
   Object.assign(out, { here, fresh });
   const need = slack(out.good); out.soft = here < fresh - need && here >= fresh - need - 6; // món mới hơn không nhiều: vẫn chỉ cách làm tiếp
   out.status = here < fresh - need ? 'drop' : !a ? 'stop' : a.all ? 'reroll' : 'go';
@@ -134,13 +138,16 @@ export function advise(x, it) {
   return out;
 }
 
+/** Đổi món a lấy món b thì chịu đòn hơn kém bao nhiêu. null: chưa nhập Life và kháng. */
+export function swap(ch, D, a, b) { if (!D || !ready(ch)) return null; const g = ch.game, m = ch.mult || multipliers(ch, {}), s = sheetOf(ch); return change(s, put(put(s, a, -1, m, g), b, 1, m, g), foes(D, ch), g); }
+
 /** So hai món cùng ô trên cùng một thước. diff > 0: món mới tốt hơn. */
 export function compare(x, it, worn) {
   if (!worn?.base || worn.base.c !== it.base.c || !worn.mods.length && !worn.loose?.length) return null;
-  const { ctx } = x, c = new Ctx(ctx.game, ctx.ch, worn.base, worn.ilvl || 1, ctx.prices, worn.influences), s = toState(c, worn);
+  const { ctx } = x, c = new Ctx(ctx.game, ctx.ch, worn.base, worn.ilvl || 1, ctx.prices, worn.influences, ctx.wornRes, ctx.gear), s = toState(c, worn);
   const a = ctx.sum(x.st) / ctx.norm, b = c.sum(s.st) / c.norm; if (!b) return null;
   const now = resOf(it), old = resOf(worn), res = RES.map(k => [k, (now[k] || 0) - (old[k] || 0)]).filter(q => q[1]);
-  return { diff: (a - b) * ctx.norm, res };
+  return { diff: (a - b) * ctx.norm, res, take: swap(ctx.ch, ctx.game.foes, itemGives(worn), itemGives(it)) };
 }
 
 /** Rune hợp nhất cho món này theo nhân vật. slots: số ô rune. */

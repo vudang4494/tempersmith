@@ -1,5 +1,5 @@
 // Tempersmith: vỏ ứng dụng. Phục vụ giao diện trên máy người dùng và làm cầu nối tới clipboard, cửa sổ, bảng giá.
-// Không gửi phím, không đọc bộ nhớ hay file của game.
+// Không gửi phím, không đọc bộ nhớ game. File duy nhất của game mà app có thể đọc là log Client.txt, và chỉ khi người chơi bật (gamelog.go).
 package main
 
 import (
@@ -40,11 +40,16 @@ type app struct {
 	token string
 	host  string
 	watch atomic.Bool
-	panel func(cmd string, height int) // bảng cạnh chuột: show (kèm chiều cao nội dung), hide, pin, unpin; main: mở cửa sổ chính
+	panel func(cmd string, height int) // bảng cạnh chuột: show (kèm chiều cao nội dung), note (cảnh báo ở mép trái, tự ẩn), hide, pin, unpin; main: mở cửa sổ chính
 	open  func(link string) error      // mở trang phát hành bằng trình duyệt mặc định
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
+
+	logMu   sync.Mutex
+	logStop chan struct{}
+	logPace time.Duration   // nhịp đọc log, 0 là 1 giây
+	roots   func() []string // nơi tìm game, nil là các chỗ cài thường gặp
 }
 
 func (a *app) emit(name string, v any) {
@@ -214,7 +219,7 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "không hỗ trợ", http.StatusInternalServerError)
 		return
 	}
-	c := make(chan event, 8)
+	c := make(chan event, 32)
 	a.mu.Lock()
 	a.subs[c] = struct{}{}
 	a.mu.Unlock()
@@ -298,10 +303,18 @@ func (a *app) routes() http.Handler {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 8))
 		a.watch.Store(string(b) == "true")
 	})
+	m.HandleFunc("POST /api/log", func(w http.ResponseWriter, r *http.Request) {
+		var q logWish
+		if err := json.NewDecoder(io.LimitReader(r.Body, 8<<10)).Decode(&q); err != nil {
+			fail(w, err)
+			return
+		}
+		a.followLogs(q)
+	})
 	m.HandleFunc("POST /api/window", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 16))
 		cmd, size, _ := strings.Cut(string(b), " ")
-		if a.panel == nil || !slices.Contains([]string{"show", "size", "hide", "pin", "unpin", "main"}, cmd) {
+		if a.panel == nil || !slices.Contains([]string{"show", "note", "size", "hide", "pin", "unpin", "main"}, cmd) {
 			return
 		}
 		height, err := strconv.Atoi(size)

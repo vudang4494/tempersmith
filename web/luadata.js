@@ -46,7 +46,7 @@ class Reader {
     const m = n.exec(this.s);
     if (m) {
       this.i += m[0].length; let v = Number(m[0]);
-      for (const re = /[ \t]*([*/])[ \t]*(\d+\.?\d*)/y; (re.lastIndex = this.i, true);) { const o = re.exec(this.s); if (!o) return v; this.i += o[0].length; v = o[1] === '*' ? v * o[2] : v / o[2]; } // "100 / 2"
+      for (const re = /[ \t]*([*/])[ \t]*(\d+\.?\d*|\.\d+)/y; (re.lastIndex = this.i, true);) { const o = re.exec(this.s); if (!o) return v; this.i += o[0].length; v = o[1] === '*' ? v * o[2] : v / o[2]; } // "100 / 2"
     }
     const w = this.word();
     if (w === 'true') return true;

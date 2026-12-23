@@ -180,7 +180,7 @@ const ask = (g, cls, o, txt, worn) => { const ch = { ...newCharacter(g, cls), ..
 const LIFE = /^\+\(\d+-\d+\) to maximum Life$/, FIRE = /^\+\(\d+-\d+\)% to Fire Res/, COLD = /^\+\(\d+-\d+\)% to Cold Res/, ES = /^\(\d+-\d+\)% increased Energy Shield$/, FLAT = /^\+\(\d+-\d+\) to maximum Energy Shield$/, MS = /Movement Speed$/, JUNK = /Stun Threshold$/;
 
 test('áo Magic 2 dòng thiếu Life: dòng 3 là Essence of the Body, dòng 4 có cả Exalted và xương Abyss kèm tỉ lệ', () => {
-  const { r } = ask('poe2', 'Witch', { level: 65 }, text('poe2', 'Body Armours', 'Magic', 'Vile Robe', 80, [[ES, 3], [FIRE, 3]]));
+  const { r } = ask('poe2', 'Witch', { level: 65, budget: 100 }, text('poe2', 'Body Armours', 'Magic', 'Vile Robe', 80, [[ES, 3], [FIRE, 3]]));
   assert.equal(r.status, 'go'); assert.equal(r.steps[0].from, 3); assert.equal(r.steps[0].use[0][0], 'Greater Essence of the Body'); assert.ok(r.steps[0].sure);
   const four = [r.steps[1], r.steps[1].other].map(s => s.use.at(-1)[0]); assert.ok(four.includes('Exalted Orb') && four.includes('Preserved Rib'), four.join()); assert.ok(r.steps[1].chance > 0.1 && r.steps[1].targets.length === 3);
 });
