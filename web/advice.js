@@ -154,7 +154,9 @@ export function compare(x, it, worn) {
 export function bestRunes(ctx, prices, n = 3) {
   const R = ctx.game.data.runes, base = ctx.base, c = base.c, tags = base.g; if (!R.length || !base.k) return [];
   const slots = new Set([/Armour|Helmet|Gloves|Boots|Shield|Targe|Buckler|Focus/.test(c) && 'armour', tags.includes('weapon') && 'weapon', ['Wand', 'Staff', 'Sceptre', 'Focus'].includes(c) && 'caster', { TowerShield: 'tower shield', CrestShield: 'crest shield', Warstaff: 'quarterstaff', TrapTool: 'trap' }[c] || c.toLowerCase()].filter(Boolean)), seen = new Set();
-  return R.filter(r => slots.has(r.s) && r.l <= ctx.ch.level && !r.x.some(isPenalty) && !/Vision Rune|^Legacy|Masterwork/.test(r.n))
-    .map(r => ({ r, sc: ctx.norm * r.x.reduce((a, x) => a + ctx.lineScore(x), 0), cost: prices[r.n] })).filter(x => x.sc > 0.5 && !(x.cost > ctx.ch.budget)).map(x => ({ ...x, v: x.sc - ctx.lambda * (x.cost ?? 0) }))
+  // Rune chưa ai bán thì không biết có đáng không: chỉ nhắc khi không có rune nào có giá
+  const known = L => L.some(x => x.cost != null) ? L.filter(x => x.cost != null) : L;
+  return known(R.filter(r => slots.has(r.s) && r.l <= ctx.ch.level && !r.x.some(isPenalty) && !/Vision Rune|^Legacy|Masterwork/.test(r.n))
+    .map(r => ({ r, sc: ctx.norm * r.x.reduce((a, x) => a + ctx.lineScore(x), 0), cost: prices[r.n] })).filter(x => x.sc > 0.5 && !(x.cost > ctx.ch.budget))).map(x => ({ ...x, v: x.sc - ctx.lambda * (x.cost ?? 0) }))
     .sort((a, b) => b.v - a.v).filter(({ r }) => { const k = r.x.map(template).join(); return !seen.has(k) && seen.add(k); }).slice(0, n);
 }

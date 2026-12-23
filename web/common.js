@@ -153,7 +153,7 @@ export function why(d) {
   return d.r.why.map(w => ({
     must: () => T(`${gives({ gives: w.m }).split(':')[0]} là dòng bắt buộc của ${d.ch.name}, mà món này chưa có.`, `${gives({ gives: w.m }).split(':')[0]} is a must-have for ${d.ch.name} and this item lacks it.`),
     value: () => T('Đây là dòng đáng tiền nhất trong các dòng chắc chắn lấy được: có dòng mạnh hơn nhưng giá cao hơn phần được thêm.', 'The best value among the modifiers you can guarantee: stronger ones cost more than they add.'),
-    patch: () => T(`Nó giúp bạn chịu ${TYPE[w.t][0]} tốt hơn khoảng ${pct(w.p)}.`, `It lets you take about ${pct(w.p)} more ${TYPE[w.t][1]}.`),
+    patch: () => T(`Nó giúp bạn chịu ${TYPE[w.t][0]} tốt hơn khoảng ${Math.round(w.p * 100)}%.`, `It lets you take about ${Math.round(w.p * 100)}% more ${TYPE[w.t][1]}.`),
     useful: () => T('Đây là dòng có giá trị nhất còn thiếu mà chắc chắn lấy được.', 'The most valuable missing modifier you can guarantee.'),
     wait: () => T(`Trông vào may rủi thì ${w.n} chỗ ${w.s === 'P' ? 'prefix' : 'suffix'} còn trống chỉ có khoảng ${pct(w.p)} ra dòng đó.`, `Left to luck, the ${w.n} open ${w.s === 'P' ? 'prefix' : 'suffix'} slot(s) hit it only about ${pct(w.p)} of the time.`),
     window: () => T('Essence chỉ dùng được lúc đồ còn Magic, nên phải dùng ngay bước này.', 'An Essence only works while the item is Magic, so it has to be now.'),
@@ -226,7 +226,7 @@ export function upgrades(ch, done) {
           // Chấm cả 40 món craft thử: món nào hơn món đang mặc, không làm tụt kháng dưới mức nên giữ và không đổi hết damage lấy máu
           if (sim) { const off = put(s0, gear[s], -1, c.mult, g), good = sim.all.map(q => { const s1 = put(off, stateGives(base, q.st), 1, c.mult, g); return { q, s1, take: change(s0, s1, F, g) }; }).filter(q => q.take.all > 0.004 && !breaksCap(s0, q.s1, ch.level) && q.take.by.every(([, x]) => x > -0.35) && q.q.score - old > -3).sort((x, y) => x.take.all - y.take.all), p = good.length / sim.all.length, mid = good[good.length >> 1];
             if (mid && p >= 0.1) out.list.push({ s, k: 'fresh', take: mid.take, p, n: good.length, of: sim.all.length, cost: sim.all.reduce((x, q) => x + q.cost, 0) / sim.all.length / p, base: base.n, unique: it.rarity === 'Unique' }); } }
-        if (it.sockets > it.runes && !it.flags.includes('corrupted')) for (const q of bestRunes(prepare(G[g], c, it, P, it).ctx, P, 2)) { const take = change(s0, put(s0, linesGive(q.r.x, true), 1, c.mult, g), F, g); if (take.all > 0.004) { out.list.push({ s, k: 'rune', take, cost: q.cost ?? null, name: q.r.n, line: q.r.x.map(line).join(', ') }); break; } }
+        if (it.sockets > it.runes && !it.flags.includes('corrupted')) for (const q of bestRunes(prepare(G[g], c, it, P, it).ctx, P, 2)) { const take = change(s0, put(s0, linesGive(q.r.x, true), 1, c.mult, g), F, g); if (take.all > 0.004 && q.cost != null) { const had = out.list.find(o => o.k === 'rune' && o.name === q.r.n); if (had) had.more.push(s); else out.list.push({ s, k: 'rune', take, cost: q.cost, name: q.r.n, line: q.r.x.map(line).join(', '), more: [] }); break; } }
       }
     } catch (e) { console.error(e); }
     out.left--; done(); if (out.left > 0 && upCache.get(key) === out) setTimeout(one, 15);

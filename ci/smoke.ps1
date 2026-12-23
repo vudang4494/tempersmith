@@ -4,6 +4,9 @@ param([string]$Exe = "dist\Tempersmith.exe", [string]$Out = "shots")
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force $Out, "$env:APPDATA\Tempersmith" | Out-Null
 Copy-Item "test\state-smoke.json" "$env:APPDATA\Tempersmith\state.json"
+# Log giả ở một chỗ cài thường gặp: app phải tự tìm ra
+$log = "C:\Games\Path of Exile 2\logs\Client.txt"; New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
+Set-Content $log '2026/12/23 09:00:00 1000 2caa05ff [DEBUG Client 1] Generating level 1 area "G1_1" with seed 1'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
@@ -46,14 +49,21 @@ Start-Sleep 3; $b2 = Rect "Tempersmith panel"; if ($b2.H -ne $b.H) { throw "Bang
 $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Mở Kho craft trong cửa sổ chính để chụp
-[void][W.U]::SetCursorPos($a.X + 400, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
+[void][W.U]::SetCursorPos($a.X + 483, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
-[void][W.U]::SetCursorPos($a.X + 462, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "5-gems.png"
+[void][W.U]::SetCursorPos($a.X + 555, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "5-gems.png"
 [void][W.U]::SetCursorPos(200, 420)
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
 Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonance`r`n--------`r`nSupport, Remnant`r`nLevel: 1"; Start-Sleep -Milliseconds 120
 [W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep 3
 $g = Rect "Tempersmith panel"; "Bang gem: $($g | ConvertTo-Json -Compress)"; Shot "6-gem-panel.png"
 if ($g.X -lt 0 -or $g.H -lt 120 -or $g.H -eq $b.H) { throw "Bang gem khong hien dung" }
+# Vào một khu nguy hiểm: cảnh báo hiện ở mép trái, rồi tự ẩn
+[void][W.U]::SetCursorPos(1000, 740); Start-Sleep 3
+Add-Content $log '2026/12/23 09:10:00 2000 2caa05ff [DEBUG Client 1] Generating level 80 area "MapBackwash" with seed 2'
+Start-Sleep 4; $n = Rect "Tempersmith panel"; "Canh bao khu: $($n | ConvertTo-Json -Compress)"; Shot "7-area-warning.png"
+if ($n.X -lt 0 -or $n.X -gt 60 -or $n.H -lt 120) { throw "Canh bao khu khong hien dung" }
+Start-Sleep 9; $n2 = Rect "Tempersmith panel"; if ($n2.X -gt -30000) { throw "Canh bao khu khong tu an" }
+[void][W.U]::SetCursorPos($a.X + 280, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 6; Shot "8-survival.png"
 Stop-Process $p
 "OK"

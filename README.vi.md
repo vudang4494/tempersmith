@@ -1,16 +1,16 @@
 # Tempersmith
 
-Trợ lý craft và gem cho **Path of Exile 1 và 2** trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: dùng gì tiếp, tỉ lệ bao nhiêu, tốn bao nhiêu, và lúc nào nên dừng. [English](README.md)
+Trợ lý craft, gem và sống sót cho **Path of Exile 1 và 2** Hardcore trên Windows. Đặt chuột lên món đồ, bấm Ctrl+C, bảng gợi ý hiện ngay cạnh chuột: dùng gì tiếp, tỉ lệ bao nhiêu, tốn bao nhiêu, và lúc nào nên dừng. [English](README.md)
 
 ![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.png)
 
 <img src="docs/panel.png" width="460" align="right" alt="Bảng gợi ý cạnh chuột">
 
-- **Từng dòng một.** Dòng 3 dùng Greater Essence of the Body, dòng 4 dùng Exalted Orb hoặc Preserved Rib, kèm tỉ lệ ra từng dòng hữu ích.
+- **Từng dòng một.** Dòng 3 dùng Greater Essence of Grounding vì nhân vật này đang yếu Sét, dòng 4 dùng Exalted Orb hoặc Preserved Rib, kèm tỉ lệ ra từng dòng hữu ích.
 - **"Tôi muốn dòng này."** Chọn Life, kháng hay +level skill, app liệt kê mọi cách đáng làm, cách tốt nhất đứng đầu.
 - **Nói rõ vì sao.** Mỗi bước có lý do, nơi lấy nguyên liệu, chi phí cả lộ trình và phải làm gì nếu trượt.
 - **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới theo ngân sách, có mô phỏng để kiểm lại.
-- **Theo đúng nhân vật.** Class, kiểu damage, loại giáp, kháng còn thiếu và món đang mặc.
+- **Theo đúng nhân vật.** Class, level, kiểu damage, món đang mặc và loại sát thương dễ giết bạn nhất.
 - **Kế hoạch từ base trắng** cho mọi ô đồ.
 - **Giá Hardcore trade** của cả hai game, làm mới mỗi giờ từ poe.ninja, sửa tay được.
 - Tiếng Việt và tiếng Anh.
@@ -18,6 +18,18 @@ Trợ lý craft và gem cho **Path of Exile 1 và 2** trên Windows. Đặt chu�
 <br clear="right">
 
 ![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
+
+## Nhân vật này dễ chết vì gì?
+
+![Trang Sống sót: đòn to nhất chịu được của từng loại sát thương, so với boss và quái ở đúng khu đang đứng](docs/survival.png)
+
+- **Đòn to nhất bạn chịu được** của từng loại sát thương, đặt cạnh đòn của boss và quái Rare **ở đúng khu bạn đang đứng**. Dữ liệu của hơn 300 khu PoE2 và 700 khu PoE1.
+- **Nâng món nào trước.** App craft thử từng ô 40 lần, chỉ tính món thật sự hơn món đang mặc và không làm thiếu kháng hơn, rồi xếp theo phần chịu đòn thêm được cho mỗi đồng.
+- **Mọi lời khuyên craft đều theo chỗ yếu nhất.** Copy một món đồ là thấy "Chịu đòn: Sét +55%, Lửa −15%" so với món đang mặc.
+- **Tự nhận khu và level** từ file log của game, nếu bạn bật. Vào khu nguy hiểm thì cảnh báo hiện vài giây ở mép màn hình.
+- **Nhập cả nhân vật bằng một lần dán** mã Path of Building: level, chỉ số, đồ đang mặc, bộ gem.
+
+Đòn boss là mức trung bình do Path of Building ước tính. Chưa tính chí mạng, modifier của bản đồ và của quái, nên đừng coi con số nào ở đây là lời hứa an toàn.
 
 ## Gem nào hợp, gem nào vô ích?
 
@@ -41,7 +53,8 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 ## Chơi đúng luật
 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
-- Không gửi phím vào game, không đọc bộ nhớ, file hay màn hình của game.
+- Không gửi phím vào game, không đọc bộ nhớ hay màn hình của game.
+- Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
 - Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 
 Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi chính sách. Bạn tự chịu trách nhiệm khi dùng.

@@ -1,16 +1,16 @@
 # Tempersmith
 
-Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, press Ctrl+C, and a panel opens next to your cursor: what to use next, the odds, the cost, and when to stop. [Tiếng Việt](README.vi.md)
+Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on Windows. Point at an item, press Ctrl+C, and a panel opens next to your cursor: what to use next, the odds, the cost, and when to stop. [Tiếng Việt](README.vi.md)
 
 ![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.png)
 
 <img src="docs/panel.png" width="460" align="right" alt="The panel shown next to the cursor">
 
-- **Modifier by modifier.** Modifier 3 needs a Greater Essence of the Body, modifier 4 an Exalted Orb or a Preserved Rib, each with the chance of every useful result.
+- **Modifier by modifier.** Modifier 3 needs a Greater Essence of Grounding because this character is weak to lightning, modifier 4 an Exalted Orb or a Preserved Rib, each with the chance of every useful result.
 - **"I want this one."** Pick Life, a resistance or a skill level and see every sensible way to get it, best first.
 - **Tells you why.** Every step comes with its reason, where to get the material, the cost of the whole route, and what to do if it misses.
 - **Knows when to stop.** Continuing, stopping and starting over are compared within your budget, and checked by simulation.
-- **Fits your character.** Class, damage type, armour, the resistances you still lack and what you already wear.
+- **Fits your character.** Class, level, damage type, what you wear and the damage type most likely to kill you.
 - **Plans from a white base** for any slot.
 - **Hardcore trade prices** of both games, refreshed hourly from poe.ninja and editable.
 - Vietnamese and English.
@@ -18,6 +18,18 @@ Crafting assistant for **Path of Exile 1 and 2** on Windows. Point at an item, p
 <br clear="right">
 
 ![Materials by item state, with what each one does on your item type](docs/materials.png)
+
+## What kills this character?
+
+![The Survival page: the biggest hit you survive per damage type, against the boss and monsters of the area you are in](docs/survival.png)
+
+- **The biggest hit you survive** of each damage type, next to the boss and Rare monster hits **of the area you are in**. Covers over 300 PoE2 areas and 700 PoE1 areas.
+- **What to upgrade first.** Every slot is test-crafted 40 times. Only crafts that beat the equipped item without leaving you shorter on resistances count, ranked by toughness gained per currency spent.
+- **Every crafting tip follows your weakest spot.** Copy an item and see "Lightning +55%, Fire −15%" against what you wear.
+- **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds.
+- **Import a whole character** by pasting a Path of Building code: level, stats, equipment and gems.
+
+Boss hits are average values estimated by Path of Building. Critical hits, map and monster modifiers are not included, so treat no number here as a promise of safety.
 
 ## Which gems help, which do nothing?
 
@@ -41,7 +53,8 @@ Run the game in *Windowed Fullscreen* so the panel can appear on top. **Ctrl+Alt
 ## Fair play
 
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
-- Never sends input to the game, never reads its memory, files or screen.
+- Never sends input to the game, never reads its memory or screen.
+- If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. Everything else, chat included, is skipped. Off by default.
 - Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
 Grinding Gear Games does not approve individual tools and can change its policy. You use this at your own risk.
@@ -50,7 +63,8 @@ Grinding Gear Games does not approve individual tools and can change its policy.
 
 1. **Pool.** Every modifier that can roll on the base at its item level, minus groups already present, minus tiers below the orb's minimum modifier level (a modifier family always keeps its best tier).
 2. **Score.** Each modifier is weighted by your character (0 to 100 for six ideal top-tier modifiers). Harmful lines count against the item.
-3. **Decision.** For every legal action: expected final score, including what the remaining open slots are worth, minus cost scaled by your budget. When to drop a Magic item is solved as an optimal stopping problem, then the value of starting over is measured by simulation.
+3. **Survival.** With your Life and resistances known, defensive modifiers are weighted by how much they raise the hits you survive in your current area. Formulas follow Path of Building's `CalcDefence.lua`: armour A / (A + 10 × hit) in PoE2 and A / (A + 5 × hit) in PoE1; chaos takes double Energy Shield in PoE2 and bypasses it in PoE1. The score is measured against the best item at the item level your character can find.
+4. **Decision.** For every legal action: expected final score, including what the remaining open slots are worth, minus cost scaled by your budget. When to drop a Magic item is solved as an optimal stopping problem, then the value of starting over is measured by simulation.
 
 ### How accurate are the odds?
 
@@ -73,14 +87,15 @@ A method only shows up in the advice when it has a current Hardcore price, or on
 ## Develop
 
 ```sh
-node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems
+node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival
 go test ./...                           # local server; on Windows also the clipboard rule
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
+node ci/make-areas.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>    # rebuild areas and monster hits
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
