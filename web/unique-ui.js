@@ -1,8 +1,9 @@
 // Mục Đồ Unique: món nào đang có người bán mà mặc vào là nhân vật này hơn hẳn, giá bao nhiêu, vướng gì.
 import { E, seek, uniqTable } from './engine.js';
-import { HOST, S, SLOTS, T, clock, fmt, h, openLink, priceSnap, priceTime } from './common.js';
+import { S, SLOTS, T, clock, fmt, h, openLink, priceSnap, priceTime } from './common.js';
 import { say } from './lines-vi.js';
 import { uniqueUrl } from './trade.js';
+import { SLOT } from './plan.js';
 import { fair } from './tree.js';
 
 const PLACE = Object.fromEntries(Object.entries(SLOT).map(([a, p]) => [p, a]));
@@ -20,7 +21,7 @@ export function uniqueLine(ch, taste) {
   const u = uniqOf(ch), q = E.uniq; if (u) { const { ok } = ranked(u, taste); return ok.length ? T(`${ok.length} món hơn đồ đang mặc, nhất là ${ok[0].name}`, `${ok.length} beat your gear, best is ${ok[0].name}`) : T('không món nào hơn hẳn', 'nothing clearly better'); }
   if (!uniqTable(ch.game)) return T('chưa có giá', 'no prices yet'); return q ? T(`đang mặc thử, ${Math.round(q.done / q.total * 100)}%`, `trying them on, ${Math.round(q.done / q.total * 100)}%`) : T('chờ tới lượt', 'waiting');
 }
-export function uniquePane(ch, taste, base, o) {
+export function uniquePane(ch, taste, o) {
   const g = ch.game, u = uniqOf(ch), worn = E.info?.gear || {};
   if (!u) return h('div', { className: 'uniq wait' }, !uniqTable(g) ? h('p', { className: 'scan' }, T('Bảng giá đang dùng chưa có giá đồ Unique. App tự lấy lại khi có mạng.', 'The current price table has no unique prices yet. It refreshes when online.')) : h('p', { className: 'scan', role: 'status' }, h('progress', E.uniq ? { max: E.uniq.total, value: E.uniq.done } : {}), E.uniqError ? T(`Chưa thử được: ${E.uniqError} `, `Could not try them: ${E.uniqError} `) : T('Path of Building đang mặc thử từng món Unique có người bán ở Hardcore lên đúng nhân vật này.', 'Path of Building is trying every unique sold in Hardcore on this exact character.'), E.uniqError ? h('button', { className: 'link', onclick: () => { E.uniqError = null; seek(ch); } }, T('Thử lại', 'Try again')) : ''));
   const { ok: all, near } = ranked(u, taste), limit = ch.plan?.budget || 60, ok = cheap ? all.filter(x => x.cost <= limit) : all, list = [...ok, ...near], cur = list.find(x => x.key === picked) || list[0];
@@ -37,5 +38,5 @@ export function uniquePane(ch, taste, base, o) {
     cur.guess ? h('p', { className: 'dim' }, T('Món này có nhiều bản khác dòng nhau. Giá ghi ở đây là của bản rẻ nhất, xem kỹ dòng trước khi mua.', 'This unique has several versions. The price is for the cheapest one, so check the lines before buying.')) : '',
     old ? h('p', { className: 'dim' }, T(`Thay cho ${old.name}.`, `Replaces ${old.name}.`), g === 'poe1' && inside.length ? T(` Đang cắm trong món cũ: ${inside.map(s => `${s.name} (${s.gems.length} gem)`).join(', ')}. Món mới phải đủ ô nối và đúng màu cho các gem này.`, ` Socketed in the old item: ${inside.map(s => `${s.name} (${s.gems.length} gems)`).join(', ')}. The new one needs matching linked sockets.`) : '', runes.length ? T(` Mất ${runes.join(', ')} đang gắn trong món cũ.`, ` You lose the socketed ${runes.join(', ')}.`) : '') : '',
     h('div', { className: 'acts' }, link ? h('button', { className: 'main', onclick: () => openLink(link) }, T('Tìm món này trên trang trade', 'Find it on trade')) : '', h('button', { onclick: async e => { e.currentTarget.disabled = true; e.currentTarget.textContent = '…'; try { await o.wear(cur); } catch (x) { console.warn(x.message); } picked = null; o.redraw(); } }, T('Tôi đã mặc món này', 'I am wearing it now'))));
-  void base; void HOST; return h('div', { className: 'uniq' }, left, card);
+  return h('div', { className: 'uniq' }, left, card);
 }
