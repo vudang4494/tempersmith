@@ -49,7 +49,15 @@ export function listen(on) {
   for (const [k, f] of Object.entries(on)) ev.addEventListener(k, e => { const d = JSON.parse(e.data); if (k !== 'state' || d !== ME) f(d); });
 }
 export const char = () => S.chars.find(c => c.id === S.cur) || S.chars[0];
-export const priceSnap = g => S.prices[g]?.date > bundled[g].date ? S.prices[g] : bundled[g], prices = g => table(priceSnap(g), G[g].data, { ...S.custom[g], ...Object.fromEntries((S.have?.[g] || []).map(n => [n, 0])) });
+const merged = new Map();
+/** Bảng giá đang dùng. Món nào bảng mới tải về không có thì lấy giá kèm app và đánh dấu là ước tính. */
+export function priceSnap(g) {
+  const b = bundled[g], s = S.prices[g]; if (!(s?.date > b.date)) return b; const k = g + s.date;
+  if (!merged.has(k)) { const lost = Object.keys(b.p).filter(n => s.p[n] == null); merged.set(k, lost.length ? { ...s, p: { ...b.p, ...s.p }, guess: [...(s.guess || []), ...lost] } : s); } return merged.get(k);
+}
+/** Giá mua trên chợ, kể cả thứ người chơi đã có sẵn: dùng để so các cách tốn hàng nghìn nguyên liệu. */
+export function market(g) { const P = prices(g), out = { ...P }, p = priceSnap(g).p; for (const n in out) if (out[n] === 0 && p[n]) out[n] = p[n]; return out; }
+export const prices = g => table(priceSnap(g), G[g].data, { ...S.custom[g], ...Object.fromEntries((S.have?.[g] || []).map(n => [n, 0])) });
 /** Nguyên liệu người chơi có sẵn trong túi: không tính tiền. Câu trả lời đổi hẳn theo nó, vì nhiều thứ đáng dùng nhưng không đáng mua. */
 export const has = (g, n) => !!S.have?.[g]?.includes(n);
 export function toggleHave(g, n) { S.have ??= {}; const L = S.have[g] ??= []; if (L.includes(n)) S.have[g] = L.filter(x => x !== n); else L.push(n); }
@@ -122,9 +130,9 @@ const flags = m => [m.fr && 'Fractured', m.de && 'Desecrated', m.cr && 'crafted'
 export const seg = (cls, no, ...body) => h('li', { className: `seg ${cls}` }, h('i', { className: 'steel', 'aria-hidden': 'true' }, h('span', null, no)), h('div', { className: 'what' }, ...body));
 export const head = (a, b) => h('div', { className: 'line' }, h('b', null, a), b && h('span', { className: 'side num' }, b));
 
-/** full: cửa sổ chính, có thêm dòng tiếng Anh gốc và giải thích cách dùng. */
-export function rail(d, full = false) {
-  const { r, it } = d, g = it.game, rows = [], drop = r.status === 'drop', show = !r.blocked && (!drop || r.soft);
+/** full: cửa sổ chính, có thêm dòng tiếng Anh gốc và giải thích cách dùng. still: chỉ hiện các dòng đang có, vì bước kế tiếp đã nói ở chỗ khác. */
+export function rail(d, full = false, still = false) {
+  const { r, it } = d, g = it.game, rows = [], drop = r.status === 'drop', show = !still && !r.blocked && (!drop || r.soft);
   r.mods.forEach(({ m, grade }, i) => rows.push(seg(grade === 'good' ? 'good' : grade === 'ok' ? 'good pale' : 'bad', i + 1, head(modText(m), [full ? (m.s === 'P' ? 'prefix' : 'suffix') : '', grade === 'bad' ? T('không cần', 'not needed') : tier(m), ...flags(m)].filter(Boolean).join(', ')), full && S.lang === 'vi' && h('p', { className: 'en' }, modEn(m)))));
   if (show) r.steps.forEach((s, i) => rows.push(seg(i || drop ? 'raw' : 'hot', s.a.rm || s.a.all || s.a.marks || s.a.old ? '↻' : s.count > 1 ? `${s.from}–${s.from + 1}` : s.from, head(useName(s.use), s.a.priced ? fmt(s.cost, g) : T('chưa có giá', 'no price')),
     h('p', null, full && !i ? [explain(s), ' ', s.sure || s.a.marks ? '' : [odds(s), s.chance == null ? '' : '.']] : odds(s)), risk(s.risk), s.other && alt(s.other, g))));

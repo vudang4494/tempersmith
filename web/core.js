@@ -1,4 +1,5 @@
 // Lõi tính toán: pool mod, xác suất, giá trị món đồ, chọn bước craft. Không phụ thuộc giao diện.
+import { blocked, clash, fam, familiesOf } from './families.js';
 import { condition, expand, isPenalty, keysOf, mid, template } from './keys.js';
 import { LEVELS, weights } from './profiles.js';
 import { DEFEND, defend } from './survive.js';
@@ -9,6 +10,7 @@ export class Game {
   /** rules: { id, currency, weight(mod, tier), caps(rarity, base), actions(ctx, state), starts(ctx) } */
   constructor(data, rules) {
     this.data = data; this.rules = rules; this.id = rules.id;
+    for (const L of [data.mods, data.bench || []]) for (const m of L) m.b = familiesOf(rules.id, m.g); // nhóm mod thật: dùng cho mọi chỗ hỏi "hai dòng này có đi cùng nhau được không"
     this.mods = new Map(data.mods.map(m => [m.i, m]));
     this.bases = data.bases;
     this.byName = new Map(); for (const b of data.bases) if (!this.byName.has(b.n)) this.byName.set(b.n, b);
@@ -96,7 +98,7 @@ export class Ctx {
   ideal(ilvl = this.ilvl, inc = false) {
     const cap = this.game.rules.caps('R', this.base), used = new Set(), out = [], n = { P: 0, S: 0 };
     const list = this.all.filter(e => (inc || !e.d) && e.l <= ilvl).map(e => [this.score(e.m), e]).sort((a, b) => b[0] - a[0]);
-    for (const [sc, e] of list) if (sc > 0 && n[e.s] < cap[e.s] && !used.has(e.g)) { used.add(e.g); n[e.s]++; out.push(e); }
+    for (const [sc, e] of list) if (sc > 0 && n[e.s] < cap[e.s] && !clash(used, e)) { fam(e).forEach(f => used.add(f)); n[e.s]++; out.push(e); }
     return out;
   }
 
@@ -131,10 +133,10 @@ export class Ctx {
    *  Loại mod nào không có bậc đạt min thì vẫn ra được ở bậc cao nhất của nó. */
   dist(st, { min = 0, sides = 'PS', desec = false, src: from = null, mul = null } = {}) {
     const ok = [...sides].filter(s => this.open(st, s) > 0).join('');
-    const used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
+    const block = blocked(st.mods), used = [...block].sort().join();
     return memo(this.distCache, `${ok}|${min}|${desec}|${from || ''}|${mul?.id || ''}|${used}`, () => {
-      const block = new Set(st.mods.map(m => m.g)), src = from ? this.special(from) : desec ? this.desec : this.normal;
-      let list = src.filter(e => ok.includes(e.s) && !block.has(e.g));
+      const src = from ? this.special(from) : desec ? this.desec : this.normal;
+      let list = src.filter(e => ok.includes(e.s) && !clash(block, e));
       if (min) {
         const best = new Map(); for (const e of list) best.set(e.f, Math.max(best.get(e.f) || 0, e.l));
         list = list.filter(e => e.l >= min || (best.get(e.f) < min && e.l === best.get(e.f)));
@@ -177,9 +179,9 @@ export class Ctx {
   /** Lượt quay thứ k (từ 0) ở cùng một bên: nhóm mod đã ra thì không ra nữa, nên các lượt sau kém dần. low: mức sàn, vì dòng dở vẫn còn cách sửa. */
   later(d, s, k, pick = 1, low = -Infinity) {
     return memo(d.later ??= new Map(), low === -Infinity ? `${s}${k}|${pick}` : `${s}${k}|${pick}|${low.toFixed(1)}`, () => {
-      const G = new Map(), left = new Map(); for (const e of d.by[s]) { G.set(e.g, (G.get(e.g) || 0) + e.w); left.set(e.g, 1); }
+      const G = new Map(), left = new Map(); for (const e of d.by[s]) { const g = fam(e)[0]; G.set(g, (G.get(g) || 0) + e.w); left.set(g, 1); }
       for (let i = 0; i < k; i++) { let T = 0; for (const [g, w] of G) T += w * left.get(g); if (T <= 0) return 0; for (const [g, w] of G) left.set(g, left.get(g) * Math.max(0, 1 - w / T)); }
-      const L = d.by[s].map(e => [e.sc, e.w * left.get(e.g)]).sort((x, y) => x[0] - y[0]), T = L.reduce((x, e) => x + e[1], 0); if (T <= 0) return 0;
+      const L = d.by[s].map(e => [e.sc, e.w * left.get(fam(e)[0])]).sort((x, y) => x[0] - y[0]), T = L.reduce((x, e) => x + e[1], 0); if (T <= 0) return 0;
       let F = 0, out = 0; for (const [sc, w] of L) { const N = F + w / T; out += Math.max(sc, low) * (N ** pick - F ** pick); F = N; } return out;
     });
   }
@@ -204,7 +206,7 @@ export class Ctx {
   openVal(st) {
     if (st.r !== 'R') return this.game.rules.pathVal(this, st);
     const oP = this.open(st, 'P'), oS = this.open(st, 'S'); if (oP <= 0 && oS <= 0) return 0;
-    const anon = s => st.mods.reduce((a, m) => a + (m.s === s && m.g[0] === '#'), 0), used = st.mods.filter(m => m.g[0] !== '#').map(m => m.g).sort().join();
+    const anon = s => st.mods.reduce((a, m) => a + (m.s === s && m.g[0] === '#'), 0), used = [...blocked(st.mods)].sort().join();
     const kinds = st.mods.reduce((a, m) => a | (m.dup?.mask || 0), 0); // loại dòng đã có: hai món cùng số chỗ trống nhưng khác loại thì giá trị chỗ trống khác nhau
     return memo(this.unitCache, `${oP}|${oS}|${anon('P')}|${anon('S')}|${kinds}|${this.game.rules.onceKey(st)}|${used}`, () => this.game.rules.openVal(this, st));
   }
@@ -262,10 +264,10 @@ export class Ctx {
 
   /** Rút trọn một món Rare n dòng: rút từ cả pool, trùng nhóm hay hết chỗ thì rút lại. Cùng phân bố với rút từng dòng nhưng nhanh hơn nhiều. */
   fillRandom(st, n, o, rng) {
-    const d = this.dist({ r: 'R', mods: [] }, o), cum = d.cum ??= d.list.map((e => w => e += w.w)(0)), cap = { P: this.open(st, 'P'), S: this.open(st, 'S') }, used = new Set(st.mods.map(m => m.g)), out = [...st.mods];
+    const d = this.dist({ r: 'R', mods: [] }, o), cum = d.cum ??= d.list.map((e => w => e += w.w)(0)), cap = { P: this.open(st, 'P'), S: this.open(st, 'S') }, used = blocked(st.mods), out = [...st.mods];
     for (let guard = 0; out.length < n && guard < 400 && cum.length; guard++) {
       const x = rng() * d.total; let a = 0, b = cum.length - 1; while (a < b) { const k = a + b >> 1; if (cum[k] > x) b = k; else a = k + 1; }
-      const e = d.list[a]; if (!cap[e.s] || used.has(e.g)) continue; cap[e.s]--; used.add(e.g); out.push(this.inst(e));
+      const e = d.list[a]; if (!cap[e.s] || clash(used, e)) continue; cap[e.s]--; for (const f of fam(e)) used.add(f); out.push(this.inst(e));
     }
     return { ...st, mods: out };
   }
@@ -321,8 +323,8 @@ export class Ctx {
 
   /** Các dòng nên có mà món đồ còn thiếu, theo thứ tự quan trọng. */
   wants(st, n = 8) {
-    const used = new Set(st.mods.map(m => m.g)), seen = new Set(), kinds = new Set(), out = []; // kinds: ba dòng "giảm hiệu ứng xấu" khác nhau chỉ nhắc một
-    const list = this.all.filter(e => !e.d && e.l <= this.ilvl && !used.has(e.g)).sort((a, b) => b.sc - a.sc);
+    const used = blocked(st.mods), seen = new Set(), kinds = new Set(), out = []; // kinds: ba dòng "giảm hiệu ứng xấu" khác nhau chỉ nhắc một
+    const list = this.all.filter(e => !e.d && e.l <= this.ilvl && !clash(used, e)).sort((a, b) => b.sc - a.sc);
     for (const e of list) {
       if (e.sc <= 0 || seen.has(e.g)) continue; const k = e.m.x.flatMap(keysOf).join() + (e.m.x.some(x => /increased/.test(x)) ? '%' : ''); if (kinds.has(k)) continue;
       seen.add(e.g); kinds.add(k); out.push({ e, open: this.open(st.r === 'R' ? st : { ...st, r: 'R' }, e.s) > 0 }); if (out.length >= n) break;

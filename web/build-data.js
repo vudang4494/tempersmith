@@ -72,7 +72,7 @@ function buildPoe2(files) {
   for (const [id, v] of Object.entries(all)) if (rolls(v)) push(mod(id, v));
   for (const [id, v] of Object.entries(returned(need('ModJewel')))) if (rolls(v)) push(mod(id, v, { j: 1 }));
   for (const [id, v] of Object.entries(returned(need('ModVeiled'))))
-    if (explicit(v) && id.startsWith('AbyssMod') && !id.includes('Jewel')) push(mod(id, v, { d: 1 }));
+    if (explicit(v) && id.startsWith('AbyssMod') && !/Jewel(?!lery)/.test(id)) push(mod(id, v, { d: 1 }));
   const essences = [];
   for (const e of Object.values(returned(need('Essence')))) {
     const by = {};

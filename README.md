@@ -19,6 +19,19 @@ Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on W
 
 ![Materials by item state, with what each one does on your item type](docs/materials.png)
 
+## Force the modifiers you want
+
+![The Force page: steps in order, why this route, and what the other routes cost](docs/force.png)
+
+- **Pick an item and 1 to 3 modifiers.** The app combines every crafting step of that game and solves for the cheapest route from a white base. No recipe is copied from anyone.
+- **PoE1:** Alterations, Regals, Exalts, Annulments, fossils, Essences, Harvest (including "add a new X modifier") and the bench metamods, with the real limit of three crafted modifiers.
+- **PoE2:** every grade of Transmutation to Exalted, side omens, Essences, Abyss bones, Annulment, Chaos and Forgemarks.
+- **Straight comparison.** See what the route costs without one of its tools, or on another weapon type.
+- **Track while crafting.** Turn it on and copy the item you are working on: the panel gives the exact next step, the expected cost left, and what the half-finished item is worth.
+- **Impossible pairs are called out.** Two modifiers of one family never share an item, such as two gem level modifiers on one PoE2 weapon.
+
+The numbers are checked by rolling real modifiers one at a time in code written separately from the solver (`test/craft-sim.mjs`): within 5% on every item tried.
+
 ## Forgemarks
 
 ![Every modifier of the item with its marks: raise a tier, replace, or keep](docs/forgemark.png)
@@ -103,7 +116,7 @@ A method only shows up in the advice when it has a current Hardcore price, or on
 ## Develop
 
 ```sh
-node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks
+node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks, route solver
 go test ./...                           # local server; on Windows also the clipboard rule
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
@@ -115,6 +128,6 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 
 ## Credits
 
-Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
+Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

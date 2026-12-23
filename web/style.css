@@ -129,3 +129,16 @@ html:has(body.panel) { font-size: 13.5px; overflow: hidden; } body.panel { displ
 .tbody { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr); gap: 16px 44px; padding: 10px 24px 20px; align-items: start; } .tbody > div:first-child { display: grid; gap: 8px; } .tbody .dim { font-size: 14.5px; } .tbody .mats { margin-top: 4px; }
 @media (max-width: 1100px) { .tbody { grid-template-columns: 1fr; } .fmarks li { grid-template-columns: 1fr; } .fpick { justify-content: flex-start; } }
 @media (max-width: 1080px) { #top { padding: 0 10px; } #top nav button { padding: 0 7px; } #top select { max-width: 8.5rem; } #top .quiet { padding: 8px 4px; } }
+
+/* ---- Ép dòng ---- */
+.force { display: flex; flex-direction: column; gap: 20px; max-width: 1240px; margin: 0 auto; } .force .pick { margin-top: 0; } .force .pick > .inline { flex-wrap: wrap; } .pick input.wide { width: 15rem; } .force select { max-width: 22rem; }
+.fcols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; } .fcols h2 { margin-bottom: 8px; } .flines { display: flex; flex-direction: column; max-height: 232px; overflow-y: auto; background: var(--deep); }
+.fline { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 14px; font-size: 14.5px; line-height: 1.35; flex: none; } .fline small { color: var(--rust); text-align: right; font-size: 13px; } .fline.foe:disabled { opacity: .75; color: var(--dim); } .fline[aria-pressed=true], .fline[aria-pressed=true]:hover { background: var(--straw); color: #241a05; }
+.fwant { display: flex; flex-direction: column; background: var(--raise); padding: 4px 20px; } .fwant li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 9px 0; } .fwant li + li { border-top: 1px solid var(--line); } .fwant b { font-size: 17px; }
+.fout { display: flex; flex-direction: column; gap: 22px; } .fout .cols > div { display: flex; flex-direction: column; gap: 18px; } .pinrow { display: flex; gap: 18px; align-items: center; } .pinrow button { flex: none; } .fwhy, .frare { display: flex; flex-direction: column; gap: 10px; } .frare { padding: 10px 0 0; font-size: 14px; } .fnote { font-size: 13.5px; }
+.frivals th { font-weight: 400; } .frivals td { padding: 7px 0 7px 14px; } .frivals .me th, .frivals .me td { font-weight: 600; color: var(--glow); }
+.track-goal { background: var(--raw); border-left: 4px solid var(--ember); padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 5px; } .track-goal h2 { color: var(--hot-ink); } #panel .track-goal { margin: 0; padding: 10px 14px 12px; }
+@media (max-width: 1420px) { #top nav button { padding: 0 11px; } }
+@media (max-width: 1240px) { #top nav button { padding: 0 8px; } }
+@media (max-width: 1080px) { #top nav button { padding: 0 6px; font-size: 14px; } }
+@media (max-width: 1000px) { .fcols { grid-template-columns: 1fr; } .fwant li { grid-template-columns: minmax(0, 1fr) auto; } .pinrow { flex-direction: column; align-items: flex-start; } }

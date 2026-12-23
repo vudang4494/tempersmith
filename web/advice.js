@@ -1,5 +1,6 @@
 // Từ món đồ -> lời khuyên có cấu trúc. Không đụng tới giao diện, nên kiểm thử được từng câu trả lời.
 import { Ctx, slack } from './core.js';
+import { share } from './families.js';
 import { isPenalty, keysOf, template } from './keys.js';
 import { toState } from './parse.js';
 import { STYLES, needsOffhand, weaponsFor } from './profiles.js';
@@ -68,7 +69,7 @@ export function plan(ctx, st, max = 6) {
     let next = cur;
     if (a.sure) next = a.run(() => 0.5);
     else { const twice = a.id.startsWith('ex2') ? 2 : 1; steps[i].count = twice; next = cur.r === 'N' ? { r: 'M', mods: [] } : /^regal/.test(a.id) ? { ...cur, r: 'R' } : cur;
-      for (const t of targets(ctx, a, 12)) { if (next.mods.length - (cur.r === 'N' ? 0 : cur.mods.length) >= twice) break; if (ctx.open(next, t.e.s) > 0 && !next.mods.some(m => m.g === t.e.g)) next = ctx.with(next, t.e, a.id.startsWith('bone') ? 'de' : undefined); } }
+      for (const t of targets(ctx, a, 12)) { if (next.mods.length - (cur.r === 'N' ? 0 : cur.mods.length) >= twice) break; if (ctx.open(next, t.e.s) > 0 && !next.mods.some(m => share(m, t.e))) next = ctx.with(next, t.e, a.id.startsWith('bone') ? 'de' : undefined); } }
     if (next.mods.length <= cur.mods.length) break; cur = next;
   }
   return steps;

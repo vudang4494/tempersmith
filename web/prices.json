@@ -458,7 +458,8 @@
    "Primitive Chaotic Resonator": 0.5,
    "Omen of Connections": 298.3,
    "Omen of Death-dancing": 35,
-   "Omen of the Jeweller": 20
+   "Omen of the Jeweller": 20,
+   "Sacred Crystallised Lifeforce": 55
   },
   "guess": [
    "Essence of Delirium",
@@ -471,7 +472,8 @@
    "Jeweller's Orb",
    "Flesh of Xesht",
    "Mirror Shard",
-   "Blacksmith's Whetstone"
+   "Blacksmith's Whetstone",
+   "Sacred Crystallised Lifeforce"
   ],
   "tier": {
    "Deafening": 6,

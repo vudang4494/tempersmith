@@ -1,26 +1,24 @@
-**New: Forgemarks**
-- Every Magic and Rare PoE2 item now has a Forgemark table: keep, raise a tier, replace or Bloodvial for each modifier, with odds, cost and the score before and after.
-- "I have it": tell the app which marks you own. In simulation, owned marks turn a level 30 item from 14–23 points into 25–33 at the same cost; bought at market price they are rarely worth it.
-- Raising a tier ignores the item level cap. "Craft new" lists the best modifiers to raise for each slot and the level you can wear them at.
-- Reforging is always the last step, Desecrated modifiers can be marked and the item desecrated again, and an item with one loose modifier is told to spam Chaos Orbs safely.
+**New: Force the modifiers you want**
+- Pick an item and 1 to 3 modifiers. The app solves for the cheapest route from a white base, for both games, and shows each step, how often it is used and what it costs.
+- PoE1 now covers the Harvest "add a new X modifier and remove another" crafts and the bench metamods, with the real limit of three crafted modifiers. PoE2 combines all orb grades, side omens, Essences, Abyss bones and Forgemarks.
+- Compare the route with doing without one of its tools, or with another weapon type.
+- Track while crafting: copy the item you are working on and the panel gives the exact next step, the expected cost left and what the item is worth so far.
+- Checked against a separate simulation that rolls real modifiers: within 5% on every item tried.
 
-**New: tricks, checked**
-- Tricks from streamers and guides, recalculated from game data and today's Hardcore prices, with a verdict and the evidence. Some are overstated or outdated, and the app says so.
+**Fixed: modifier families**
+- The app treated each kind of modifier as its own group. The game merges many of them, so some advice could name two modifiers that never share an item, such as two gem level modifiers on one PoE2 weapon. Families now come from poedb and poe2db for both games, which corrects many odds.
+- Six Desecrated modifiers on armour and jewellery (two resistances, two attributes) were missing.
+- PoE1: protecting one or two modifiers costs 1 or 2 Divine since 3.30, not the full side lock.
 
-**New: nothing left out**
-- Every item lists every crafting method for both games, with its price and why it is not the choice.
-- Every material with a price on the Hardcore market is explained in Materials (375 in PoE2, 61 in PoE1).
-
-**Fixed**
-- Desecrated modifiers were wrongly treated as unmarkable, and tier raises were never suggested.
-- The level requirement now comes from the item itself. Items with marks waiting are read correctly.
+**New trick, checked**
+- "Force +1 all spells and +1 of a type with Harvest": half true. The prefix lock is not worth its price, and the elemental version is only certain on a Rune Dagger.
 
 **Tiếng Việt**
-- Bảng Forgemark cho từng món: chọn dòng nào giữ, nâng bậc hay đổi, thấy ngay tỉ lệ và chi phí. Có sẵn vật liệu thì bấm "Tôi có", app tính lại cả lộ trình.
-- Trang Mẹo: mẹo của streamer được tính lại bằng dữ liệu game và giá Hardcore, cái nào nói quá hay đã hết tác dụng thì ghi rõ.
-- Mỗi món có bảng so mọi cách craft, và Kho craft giải thích mọi nguyên liệu có giá trên chợ của cả hai game.
+- Trang Ép dòng: chọn 1 đến 3 dòng, app tự tìm cách rẻ nhất cho cả hai game, kèm từng bước, tỉ lệ, chi phí và so với cách khác.
+- Bật "Theo dõi khi craft" thì mỗi lần copy món đang làm, bảng cạnh chuột nói đúng bước kế tiếp và món đó đang đáng giá bao nhiêu.
+- Sửa nhóm mod của cả hai game: trước đây app có thể khuyên hai dòng không bao giờ đi chung được. Thêm 6 dòng Desecrated bị thiếu.
 
-PoE2 odds are community estimates, because the game does not publish modifier weights. The odds of single Bloodforged modifiers are unknown and treated as equal. Recombinators are not covered.
+PoE2 odds are community estimates, because the game does not publish modifier weights. For the new "1 or 2 modifiers cannot be changed" bench crafts nobody has measured which modifier is protected when there are more, so the worst case is used. An Orb of Alteration is assumed to give one or two modifiers equally often. Imprints, influence crafts and Recombinators are not part of the solver.
 
 Boss hits are average values estimated by Path of Building; critical hits, map and monster modifiers are not included. The × figures for gems are estimates for comparing supports, not real DPS.
 

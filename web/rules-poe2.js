@@ -1,5 +1,6 @@
 // Luật craft PoE2 1.0. Nguồn: poe2db.tw (Omen, Alloy, Flux, Forgemarks), patch notes 1.0.0, gamertagmythras.com, allthings.how, conquestcapped.com, poe2crafting.com.
 import { BENCH, isLocked, rngFrom, untilGood } from './core.js';
+import { blocked, clash, share } from './families.js';
 
 /* Client PoE2 không chứa tỉ lệ mod (chỉ 0/1). Các số dưới đây là ước tính cộng đồng đo bằng Recombinator,
    tổng pool đã đối chiếu với số công bố (xem test/core.test.mjs). */
@@ -173,9 +174,9 @@ export const poe2 = {
   pathVal(ctx, st) {
     if (st.r === 'N') return this.start(ctx).W;
     return ctx.pathMemo(st.mods.map(m => m.g + m.s + (m.fr ? 'f' : '')).sort().join(), () => {
-      const rare = { ...st, r: 'R' }, used = new Set(st.mods.map(m => m.g)), L = ctx.lambda; let best = 0, n = 0;
+      const rare = { ...st, r: 'R' }, used = blocked(st.mods), L = ctx.lambda; let best = 0, n = 0;
       for (const x of this.paths(ctx, st.mods.length)) {
-        if (used.has(x.g) || (x.s && ctx.open(rare, x.s) <= 0)) continue;
+        if (x.e && clash(used, x.e) || (x.s && ctx.open(rare, x.s) <= 0)) continue;
         const v = x.e ? x.e.sc + ctx.openVal(ctx.with(rare, x.e, 'cr')) : (ctx.evAdd(rare, { min: x.min }) ?? -1e9) - ctx.sum(rare) - (isLocked(rare) ? 0 : ctx.fix(rare)); // phần sửa các dòng đang có được tính riêng
         best = Math.max(best, v - L * x.c); if (++n >= 4) break;
       }
@@ -223,7 +224,7 @@ export const poe2 = {
       const rare = { ...st, r: 'R' };
       for (const [g, min] of usable(GRADES, ctx)) add(`regal${min}`, [[`${g}Regal Orb`, 1]], 'Lên Rare, giữ dòng cũ, thêm 1 dòng', 'Becomes Rare, keeps mods, adds 1', { ev: ctx.evAdd(rare, { min }), p: w => ctx.pAdd(rare, { min }, w), run: r => ctx.with(rare, ctx.draw(rare, { min }, r)) });
       for (const x of essencesFor(ctx, false)) {
-        if (st.mods.some(m => m.g === x.e.g) || ctx.open(rare, x.e.s) <= 0) continue;
+        if (st.mods.some(m => share(m, x.e)) || ctx.open(rare, x.e.s) <= 0) continue;
         const next = ctx.with(rare, x.e, 'cr');
         add(`ess:${x.n}`, [[x.n, 1]], 'Lên Rare, giữ dòng cũ, chắc chắn thêm dòng này', 'Becomes Rare, keeps mods, guarantees this modifier', { ev: ctx.value(next), p: w => w(x.e) ? 1 : 0, run: () => next, gives: x.e.m, sure: true });
       }
@@ -275,7 +276,7 @@ export const poe2 = {
     if (!has(st, 'cr')) for (const x of [...essencesFor(ctx, true), ...alloysFor(ctx)]) for (const [om, from] of [[null, 'PS'], ['Sinistral Crystallisation', 'P'], ['Dextral Crystallisation', 'S']]) {
       // [giả định] bên của dòng chắc chắn đã đầy thì chỉ xoá được dòng cùng bên
       const full = ctx.open(st, x.e.s) <= 0; if (full && from !== 'PS' && from !== x.e.s) continue;
-      const rm = ctx.removable(st, { from: full ? x.e.s : from }).filter(({ m }) => !st.mods.some(q => q !== m && q.g === x.e.g)); if (!rm.length) continue;
+      const rm = ctx.removable(st, { from: full ? x.e.s : from }).filter(({ m }) => !st.mods.some(q => q !== m && share(q, x.e))); if (!rm.length) continue;
       const tot = rm.reduce((a, q) => a + q.p, 0), rl = rm.map(q => ({ ...q, p: q.p / tot }));
       add(`pess:${x.n}${x.e.s}${from}`, [...(om ? [[OMEN(om), 1]] : []), [x.n, 1]], `Xoá 1 ${from === 'PS' ? 'dòng' : from === 'P' ? 'prefix' : 'suffix'}, chắc chắn thêm dòng này`, `Removes a ${from === 'PS' ? 'mod' : from === 'P' ? 'prefix' : 'suffix'}, guarantees this modifier`, { safe: false, rm: rl, ev: avgRemove(rl, s => ctx.value(ctx.with(s, x.e, 'cr'))), p: w => w(x.e) ? 1 : 0, run: r => ctx.with(ctx.without(st, pickOne(rl, r)), x.e, 'cr'), gives: x.e.m, sure: true });
     }

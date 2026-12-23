@@ -1,9 +1,11 @@
 // Luật craft PoE1 3.30. Tỉ lệ mod là số thật trong client (qua Path of Building). Nguồn luật: poedb.tw (Stackable_Currency, Horticrafting), patch notes 3.30.0, RePoE (fossil).
 import { rngFrom, stopValue } from './core.js';
+import { blocked, clash, share } from './families.js';
+import { ADDERS, SACRED, kits, lockCost, losses, merge, stopped } from './meta.js';
 
 const has = (st, f) => st.mods.some(m => m[f]);
 const N_MODS = { rare: [[4, 8 / 12], [5, 3 / 12], [6, 1 / 12]], jewel: [[3, 0.65], [4, 0.35]] };
-const benchCls = b => b.c === 'One Handed Sword' && b.g.includes('rapier') ? 'Thrusting One Handed Sword' : b.c;
+export const benchCls = b => b.c === 'One Handed Sword' && b.g.includes('rapier') ? 'Thrusting One Handed Sword' : b.c;
 const asEntry = (ctx, m) => ctx.all.find(a => a.m === m) || { m, s: m.t, g: m.g, l: m.l, sc: ctx.score(m), f: m.i, T: 1, nT: 1 };
 
 function bench(ctx) {
@@ -21,21 +23,19 @@ function essences(ctx) {
 }
 /* Fossil: nhân tỉ lệ của mọi dòng mang nhãn này. Số lấy từ RePoE fossils.json; nhiều fossil thì nhân dồn.
    Bỏ các fossil có tác dụng riêng (Faceted, Tangled, Hollow, Glyphic, Bloodstained, Fractured, Sanctified, Gilded): xem mục Kho craft. */
-const FOSSIL = {
+export const FOSSIL = {
   Scorched: { fire: 10, cold: 0 }, Frigid: { cold: 10, fire: 0 }, Metallic: { lightning: 10, physical: 0 }, Jagged: { physical: 10, chaos: 0 }, Aberrant: { chaos: 10, lightning: 0 },
   Pristine: { life: 10, defences: 0 }, Dense: { defences: 10, life: 0 }, Corroded: { bleed: 10, poison: 10, elemental: 0 }, Prismatic: { elemental: 6, bleed: 0, poison: 0 },
   Aetheric: { caster: 10, attack: 0.15 }, Serrated: { attack: 10, caster: 0.15 }, Lucent: { mana: 10, speed: 0 }, Shuddering: { speed: 10, mana: 0 }, Bound: { minion: 10, aura: 10, curse: 10 },
   Deft: { critical: 10, attribute: 0 }, Fundamental: { attribute: 10, critical: 0 },
 };
-const RESONATOR = [null, 'Primitive Chaotic Resonator', 'Potent Chaotic Resonator', 'Powerful Chaotic Resonator', 'Prime Chaotic Resonator'];
-const LIFE = { W: 'Wild Crystallised Lifeforce', V: 'Vivid Crystallised Lifeforce', P: 'Primal Crystallised Lifeforce' }, RANCOUR = 'Crystallised Rancour';
+export const RESONATOR = [null, 'Primitive Chaotic Resonator', 'Potent Chaotic Resonator', 'Powerful Chaotic Resonator', 'Prime Chaotic Resonator'];
+export const LIFE = { W: 'Wild Crystallised Lifeforce', V: 'Vivid Crystallised Lifeforce', P: 'Primal Crystallised Lifeforce' }, RANCOUR = 'Crystallised Rancour';
 /* Harvest "Reforge ... including a guaranteed X modifier" ở 3.30: [nhãn, tên, loại lifeforce, số lượng, Rancour]. Nguồn: poedb.tw/us/Horticrafting. */
-const HARVEST = [['fire', 'Fire', 'W', 50], ['cold', 'Cold', 'V', 50], ['lightning', 'Lightning', 'P', 50], ['physical', 'Physical', 'V', 50], ['life', 'Life', 'W', 75], ['defences', 'Defence', 'P', 75], ['chaos', 'Chaos', 'V', 100],
+export const HARVEST = [['fire', 'Fire', 'W', 50], ['cold', 'Cold', 'V', 50], ['lightning', 'Lightning', 'P', 50], ['physical', 'Physical', 'V', 50], ['life', 'Life', 'W', 75], ['defences', 'Defence', 'P', 75], ['chaos', 'Chaos', 'V', 100],
   ['attack', 'Attack', 'W', 75], ['caster', 'Caster', 'P', 75], ['speed', 'Speed', 'V', 150], ['critical', 'Critical', 'P', 150], ['minion', 'Minion', 'P', 200, 3], ['elemental', 'Elemental', 'W', 200, 1], ['attribute', 'Attribute', 'V', 200, 2], ['mana', 'Mana', 'P', 200, 2]];
 const SWAP = { Fire: 'W', Cold: 'P', Lightning: 'V' };
 const INFLUENCE = [["Shaper's", 'shaper', 'Shaper'], ["Elder's", 'elder', 'Elder'], ["Crusader's", 'crusader', 'Crusader'], ["Redeemer's", 'eyrie', 'Redeemer'], ["Hunter's", 'basilisk', 'Hunter'], ["Warlord's", 'adjudicator', 'Warlord']];
-/** Giá khoá cả một bên ở bench từ 3.30: vũ khí, giáp và quiver, trang sức. */
-const lockCost = b => b.p ? [['Divine Orb', 4], ['Sacred Orb', 1]] : /Ring|Amulet|Belt/.test(b.c) ? [['Divine Orb', 4], ['Exalted Orb', 8]] : [['Divine Orb', 4], ['Blessed Orb', 4]];
 const isEldritch = ctx => /Helmet|Gloves|Boots|Body Armour/.test(ctx.base.c) && !ctx.inf.length && ctx.ilvl >= 75;
 
 /** Các bộ fossil và kiểu đập Harvest đáng thử cho món này: ước lượng nhanh trên pool, chỉ mô phỏng vài bộ đầu. */
@@ -76,10 +76,10 @@ export const poe1 = {
   onceKey: st => has(st, 'cr'),
 
   openVal(ctx, st) {
-    const c = n => ctx.lambda * (ctx.price(n) ?? Infinity), b = c('Bench'), used = new Set(st.mods.map(m => m.g)), fixed = [];
+    const c = n => ctx.lambda * (ctx.price(n) ?? Infinity), b = c('Bench'), used = blocked(st.mods), fixed = [];
     if (!has(st, 'cr') && b < Infinity) {
       // Giá trị thêm thật sự, đã trừ phần trùng với dòng đang có (bench kháng Băng trên món đã có kháng Băng và Lửa)
-      const now = ctx.sum(st); for (const s of 'PS') if (ctx.open(st, s) > 0) { let v = -1e9; for (const e of bench(ctx).filter(x => x.s === s && !used.has(x.g)).slice(0, 6)) v = Math.max(v, ctx.sum(ctx.with(st, e, 'cr')) - now - b); if (v > 0) fixed.push({ s, v }); }
+      const now = ctx.sum(st); for (const s of 'PS') if (ctx.open(st, s) > 0) { let v = -1e9; for (const e of bench(ctx).filter(x => x.s === s && !clash(used, x)).slice(0, 6)) v = Math.max(v, ctx.sum(ctx.with(st, e, 'cr')) - now - b); if (v > 0) fixed.push({ s, v }); }
     }
     return ctx.fill(st, { adds: c('Exalted Orb') < Infinity ? [{ o: {}, c: c('Exalted Orb'), side: Infinity }] : [], fixed });
   },
@@ -122,7 +122,7 @@ export const poe1 = {
     }
     if (ctx.open(st, 'P') + ctx.open(st, 'S') > 0) {
       add('ex', [['Exalted Orb', 1]], 'Thêm 1 dòng ngẫu nhiên', 'Adds 1 random modifier', { ev: ctx.evAdd(st), p: w => ctx.pAdd(st, {}, w), run: r => ctx.with(st, ctx.draw(st, {}, r)) });
-      if (!has(st, 'cr')) for (const e of bench(ctx)) if (ctx.open(st, e.s) > 0 && !st.mods.some(m => m.g === e.g)) {
+      if (!has(st, 'cr')) for (const e of bench(ctx)) if (ctx.open(st, e.s) > 0 && !st.mods.some(m => share(m, e))) {
         const next = ctx.with(st, e, 'cr'); add(`bench:${e.m.i}`, [['Bench', 1]], 'Craft ở bench: chắc chắn thêm dòng này', 'Crafting bench: guarantees this modifier', { ev: ctx.value(next), p: w => w({ ...e, f: ctx.all.find(a => a.g === e.g && a.s === e.s)?.f }) ? 1 : 0, run: () => next, gives: e.m, sure: true });
         if (A.length > 14) break;
       }
@@ -146,20 +146,38 @@ export const poe1 = {
     // Bench "Can have up to 3 Crafted Modifiers": chiếm 1 suffix, đổi lại 2 dòng bench chắc chắn
     if (!has(st, 'cr') && ctx.open(st, 'S') > 0) {
       let next = { ...st, mods: [...st.mods, { id: '#multi', s: 'S', g: '#multi', sc: 0, l: 1, cr: 1 }] }; const got = [];
-      for (const e of bench(ctx)) if (got.length < 2 && ctx.open(next, e.s) > 0 && !next.mods.some(m => m.g === e.g)) { next = ctx.with(next, e, 'cr'); got.push(e.m); }
+      for (const e of bench(ctx)) if (got.length < 2 && ctx.open(next, e.s) > 0 && !next.mods.some(m => share(m, e))) { next = ctx.with(next, e, 'cr'); got.push(e.m); }
       if (got.length === 2) add('multi', [['Divine Orb', 2], ['Bench', 2]], 'Bench: craft "Can have up to 3 Crafted Modifiers" (chiếm 1 suffix) rồi craft thêm 2 dòng này', 'Bench: craft "Can have up to 3 Crafted Modifiers" (uses a suffix), then these 2 modifiers', { ev: ctx.value(next), p: w => got.some(m => w({ m, s: m.t, g: m.g, l: m.l, f: ctx.all.find(a => a.g === m.g && a.s === m.t)?.f, ok: true, sc: ctx.score(m), good: true })) ? 1 : 0, run: () => next, gives: got[0], also: got.slice(1), sure: true });
     }
     // Khoá một bên rồi Scouring: giữ nguyên bên tốt, xoá sạch bên kia
     for (const s of 'PS') {
       const t = s === 'P' ? 'S' : 'P', keep = st.mods.filter(m => m.s === s), lose = st.mods.filter(m => m.s === t && !m.fr), slot = ctx.open(st, t) + lose.filter(m => m.cr).length;
       if (!keep.length || !lose.length || slot <= 0) continue; const next = { ...st, mods: st.mods.filter(m => m.s === s || m.fr) };
-      add(`lock${s}`, [...lockCost(ctx.base), ['Orb of Scouring', 1]], `Bench khoá ${s === 'P' ? 'prefix' : 'suffix'} rồi Scouring: giữ nguyên ${s === 'P' ? 'prefix' : 'suffix'}, xoá sạch ${s === 'P' ? 'suffix' : 'prefix'}`, `Lock ${s === 'P' ? 'prefixes' : 'suffixes'} at the bench, then Scouring: keeps them and wipes the other side`, { safe: true, rm: lose.map(m => ({ m, p: 1 })), ev: ctx.value(next), run: () => next });
+      const n = keep.filter(m => !m.fr).length; // từ 3.30 có loại khoá đúng 1 hoặc 2 dòng, rẻ hơn khoá cả bên
+      add(`lock${s}`, [...(n <= 2 ? [['Divine Orb', Math.max(1, n)]] : lockCost(ctx.base)), ['Orb of Scouring', 1]], `Bench khoá ${n <= 2 ? `${Math.max(1, n)} ` : ''}${s === 'P' ? 'prefix' : 'suffix'} rồi Scouring: giữ nguyên ${s === 'P' ? 'prefix' : 'suffix'}, xoá sạch ${s === 'P' ? 'suffix' : 'prefix'}`, `Lock ${s === 'P' ? 'prefixes' : 'suffixes'} at the bench, then Scouring: keeps them and wipes the other side`, { safe: true, rm: lose.map(m => ({ m, p: 1 })), ev: ctx.value(next), run: () => next });
     }
+    if (!isFull && !ctx.inf.length) this.adders(ctx, st, add);
     const rm = ctx.removable(st);
     if (rm.length && ctx.special('veil').length && !st.mods.some(m => m.ve)) { const o = { src: 'veil', pick: 3, flag: 've' }; add('veilex', [['Veiled Exalted Orb', 1]], 'Xoá ngẫu nhiên 1 dòng, thêm 1 dòng Veiled; mở ra chọn 1 trong 3', 'Removes a random mod, adds a Veiled one; unveil and pick 1 of 3', { safe: false, rm, ev: rm.reduce((a, { m, p }) => a + p * (ctx.evAdd(ctx.without(st, m), o) ?? 0), 0), p: w => rm.reduce((a, { m, p }) => a + p * ctx.pAdd(ctx.without(st, m), o, w), 0), run: r => { const x = ctx.without(st, rm[Math.floor(r() * rm.length)].m); return ctx.with(x, ctx.draw(x, o, r), 've'); } }); }
     if (rm.length) add('annul', [['Orb of Annulment', 1]], 'Xoá ngẫu nhiên 1 dòng', 'Removes a random mod', { safe: false, rm, ev: rm.reduce((a, { m, p }) => a + p * ctx.value(ctx.without(st, m)), 0), run: r => { let x = r(); for (const q of rm) if ((x -= q.p) <= 0) return ctx.without(st, q.m); return ctx.without(st, rm[0].m); } });
     if (!st.mods.some(m => m.fr)) this.methods(ctx).forEach(reroll);
     return A;
+  },
+
+  /** Harvest "Add a new X modifier and remove another random modifier", kèm bộ metamod lời nhất. Đắt, nên chỉ xét khi ngân sách với tới. */
+  adders(ctx, st, add) {
+    const base = LIFE.V, floor = (ctx.price(base) ?? Infinity) * 15000 + (ctx.price(SACRED) ?? Infinity); if (!(floor <= ctx.ch.budget * 1.5)) return;
+    const loose = st.mods.filter(m => !m.fr), have = { P: loose.filter(m => m.s === 'P').length, S: loose.filter(m => m.s === 'S').length }, open = { P: ctx.open(st, 'P'), S: ctx.open(st, 'S') }, K = has(st, 'cr') ? kits(ctx.base, have, { P: 0, S: 0 }) : kits(ctx.base, have, open), out = [];
+    if (!K.length) K.push({ id: 'none', ids: [], names: [], en: [], use: [], block: [], help: [], lock: { P: 0, S: 0 }, need: { P: 0, S: 0 }, meta: 0 });
+    const worth = s => ctx.sum(s) + ctx.openVal(s), put = (s, side) => ({ ...s, mods: [...s.mods, { s: side, g: `#${side}`, sc: 0, id: '#' }] });
+    for (const [tag, name, life, q] of ADDERS) for (const kit of K) {
+      const use = merge([...kit.use, [life, q], [SACRED, 1], ...(kit.ids.length ? [['Orb of Scouring', 1]] : [])]), cost = use.reduce((a, [n, x]) => a + (ctx.price(n) ?? NaN) * x, 0); if (!(cost <= ctx.ch.budget * 2)) continue;
+      const sides = [...'PS'].filter(s => open[s] - kit.need[s] > 0).join(''), o = { sides, mul: { id: `add:${tag}:${kit.block}`, f: k => k.includes(tag) && !stopped(kit, k) ? 1 : 0 } }, d = ctx.dist(st, o); if (!d.total) continue;
+      let ev = 0; const rm = new Map(); for (const [s, p, mean] of [['P', d.pP, d.meanP], ['S', 1 - d.pP, d.meanS]]) if (p > 0) { const X = losses(kit, have, s); let stay = 1; ev += p * mean; for (const m of loose) { const x = X[m.s]; if (!x) continue; stay -= x; rm.set(m, (rm.get(m) || 0) + p * x); ev += p * x * worth(put(ctx.without(st, m), s)); } if (stay > 1e-9) ev += p * stay * worth(put(st, s)); }
+      out.push({ tag, name, kit, use, o, ev, rm: [...rm].map(([m, p]) => ({ m, p })), q: ev - ctx.lambda * cost, have, d });
+    }
+    for (const x of out.sort((a, b) => b.q - a.q).slice(0, 2)) add(`add:${x.tag}:${x.kit.id}`, x.use, `${x.kit.names.length ? `Bench: ${x.kit.names.join(', ')}. Rồi ` : ''}Harvest "Add a new ${x.name} modifier and remove another random modifier"`, `${x.kit.en.length ? `Bench: ${x.kit.en.join(', ')}. Then ` : ''}Harvest "Add a new ${x.name} modifier and remove another random modifier"`,
+      { safe: !x.rm.length, rm: x.rm, ev: x.ev, p: w => ctx.pAdd(st, x.o, w), run: r => { const e = ctx.draw(st, x.o, r), X = losses(x.kit, x.have, e.s); let y = r(), gone = null; for (const m of loose) if ((y -= X[m.s]) <= 0) { gone = m; break; } return ctx.with(gone ? ctx.without(st, gone) : st, e); } });
   },
 
   newItem(ctx, rng) {

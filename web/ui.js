@@ -1,8 +1,9 @@
-// Cửa sổ chính: Soi đồ, Sống sót, Làm món mới, Kho craft, Mẹo, Gem, Nhân vật.
+// Cửa sổ chính: Soi đồ, Sống sót, Làm món mới, Ép dòng, Kho craft, Mẹo, Gem, Nhân vật.
 import { bestRunes, resOf } from './advice.js';
 import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
 import { CATALOG, OTHER, entryOf, fits, rowsOf, stageOf } from './catalog.js';
 import { Ctx, Game, pickBases } from './core.js';
+import { forcePage, trackCard } from './force-ui.js';
 import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
@@ -26,7 +27,7 @@ const START = () => page === 'item' && !copied;
 function top() {
   const ch = char(), old = Date.now() - new Date(priceSnap(ch.game).date.replace(' UTC', 'Z').replace(' ', 'T')) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
   return [h('button', { className: 'brand', onclick: () => { copied = null; go('item'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('slot', T('Làm món mới', 'Craft new'), () => { go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('kho', T('Kho craft', 'Materials')), nav('tips', T('Mẹo', 'Tricks')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('slot', T('Làm món mới', 'Craft new'), () => { go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('force', T('Ép dòng', 'Force')), nav('kho', T('Kho craft', 'Materials')), nav('tips', T('Mẹo', 'Tricks')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value.startsWith('+')) { add(e.target.value.slice(1)); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+poe2' }, T('Thêm nhân vật PoE2', 'Add a PoE2 character')), h('option', { value: '+poe1' }, T('Thêm nhân vật PoE1', 'Add a PoE1 character'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -43,15 +44,20 @@ function side() {
       h('p', { className: 'dim tip' }, T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
+  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips' || page === 'force'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => tricksPage(() => { if (page === 'tips') keep(); }), gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => tricksPage(() => { if (page === 'tips') keep(); }), force: () => forcePage(redrawForce), gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
   $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
 
 /** Vẽ lại mà không nhảy lên đầu trang. */
 const keep = () => { const y = $('view').scrollTop; render(); $('view').scrollTop = y; };
+/** Trang Ép dòng vẽ lại nhiều lần khi các phép so tính xong: giữ chỗ đang cuộn, ô đang gõ và phần đang mở. */
+function redrawForce() {
+  if (page !== 'force') return; const view = $('view'), Y = [...view.querySelectorAll('.flines')].map(e => e.scrollTop), open = view.querySelector('details')?.open, i = document.activeElement?.id === 'ffind' ? document.activeElement.selectionStart : null;
+  keep(); view.querySelectorAll('.flines').forEach((e, k) => { e.scrollTop = Y[k] || 0; }); if (open) { const d = view.querySelector('details'); if (d) d.open = true; } if (i != null) { const e = document.getElementById('ffind'); e?.focus(); e?.setSelectionRange(i, i); }
+}
 /** Log báo một nhân vật vừa lên level: hỏi một lần xem có phải của người chơi không, vì người cùng tổ đội cũng hiện trong log. */
 function askBar() {
   const q = S.ask, ch = S.chars.find(c => c.id === q.id), end = () => { delete S.ask; persist(); }; if (!ch) { delete S.ask; return ''; }
@@ -103,14 +109,15 @@ const RARITY = { Normal: ['trắng', 'white'], Magic: ['Magic', 'Magic'], Rare: 
 function itemPage() {
   if (!copied) return startPage(); const d = copied, { it } = d;
   if (d.error) return h('div', { className: 'single' }, h('h1', null, it.name), h('p', null, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.')), pasteBox(T('Dán món khác', 'Paste another item')));
+  const goal = trackCard(d, () => { if (page === 'item' && copied === d) keep(); }), held = !!goal?.dataset.on;
   const { r, x, ch, slot } = d, v = verdict(d), wear = slot && slotClass(ch, slot), what = slot ? slotName(slot).replace(/ \d$/, '') : it.base.c === 'Jewel' ? 'Jewel' : it.base.c;
   return h('div', { className: 'work' }, h('div', { className: 'main-col' },
     h('header', { className: `ihead ${it.rarity}` }, h('div', null, h('h1', null, it.name), h('p', { className: 'dim' }, `${T(`${what} ${RARITY[it.rarity]?.[0]}`, `${RARITY[it.rarity]?.[1]} ${what}`)}${it.name !== it.base.n && it.rarity === 'Rare' ? `, ${it.base.n}` : ''}, item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, đang có ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
       h('div', { className: 'acts' }, h('button', { className: 'quiet', onclick: () => { copied = null; go('item'); } }, T('Xem món khác', 'Another item')), !wear ? '' : d.mine ? h('button', { onclick: () => { delete ch.worn[slot]; refresh(); persist(); } }, T('Tháo khỏi nhân vật', 'Remove from character')) : h('button', { onclick: () => { ch.worn[slot] = d.text; refresh(); message = T(`Đã ghi là món đang mặc ở ô ${slotName(slot)}.`, `Saved as equipped in ${slotName(slot)}.`); persist(); } }, T('Tôi đang mặc món này', 'I am wearing this')))),
-    v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
-    rail(d, true),
-    r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
-    facts(d), forgeCard(d, again), allWays(d)), sidePane(d));
+    !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
+    goal, rail(d, true, held),
+    !held && r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
+    !held && facts(d), !held && forgeCard(d, again), allWays(d)), sidePane(d));
 }
 
 // ---------- Kho craft ----------

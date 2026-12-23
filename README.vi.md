@@ -19,6 +19,19 @@ Trợ lý craft, gem và sống sót cho **Path of Exile 1 và 2** Hardcore trê
 
 ![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
 
+## Ép đúng dòng mình muốn
+
+![Trang Ép dòng: các bước theo thứ tự, vì sao đi đường đó, và chi phí của các cách khác](docs/force.png)
+
+- **Chọn loại đồ và 1 đến 3 dòng.** App ghép mọi thao tác craft của game đó lại rồi giải ra cách rẻ nhất từ base trắng. Không chép công thức của ai.
+- **PoE1:** Alteration, Regal, Exalted, Annulment, fossil, Essence, Harvest (kể cả "add a new X modifier"), và các metamod ở bench với đúng giới hạn ba dòng craft.
+- **PoE2:** Transmutation tới Exalted ba bậc, Omen chọn bên, Essence, xương Abyss, Annulment, Chaos và Forgemark.
+- **So sánh thẳng.** Bỏ một cách làm thì đắt thêm bao nhiêu, làm trên loại vũ khí khác thì sao.
+- **Theo dõi khi craft.** Bật lên rồi copy món đang làm: bảng cạnh chuột nói đúng bước kế tiếp, còn tốn khoảng bao nhiêu, và món dở dang đó đang đáng giá bao nhiêu.
+- **Cặp không thể có thì báo ngay.** Hai dòng cùng nhóm mod không bao giờ nằm chung một món, ví dụ hai dòng cộng level gem trên cùng một vũ khí PoE2.
+
+Con số được đối chứng bằng cách craft thử từng dòng mod thật, viết độc lập với bộ giải (`test/craft-sim.mjs`): lệch dưới 5% ở mọi món đã thử.
+
 ## Forgemark
 
 ![Từng dòng của món đồ và dấu đặt lên nó: nâng bậc, đổi, hay giữ](docs/forgemark.png)
@@ -77,9 +90,9 @@ Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi c
 
 ## Tỉ lệ chính xác tới đâu?
 
-PoE1 dùng tỉ lệ thật trong game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
+PoE1 dùng tỉ lệ thật trong game. Nhóm mod (dòng nào không đi chung được với dòng nào) lấy theo poedb và poe2db cho cả hai game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
 
-App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb) chỉ được giải thích trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
+App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb, imprint của Bestiary) chỉ được giải thích hoặc chưa tính, trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
 
 Cách tính, cách build và nguồn dữ liệu: xem [README tiếng Anh](README.md).
 
