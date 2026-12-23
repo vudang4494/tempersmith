@@ -1,7 +1,7 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
 import { gemPanel } from './gem-ui.js';
 import { gemText } from './gems.js';
-import { mixText } from './live-ui.js';
+import { mixText, numText } from './live-ui.js';
 import { NOTE, S, T, analyse, api, areaName, art, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
@@ -35,9 +35,9 @@ new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size 
 
 /** Vừa vào một khu: chỉ hiện khi ở đó có thứ đáng sợ với đúng nhân vật này. Không gửi phím, không đụng vào game. */
 export function areaNote(v, ch) {
-  const w = v.holes[0], K = v.killers.filter(k => k.x >= 0.3).slice(0, 3); if (w.ratio >= 1.25 && !K.length) return null; shown = null; box.className = w.ratio < 1 || K[0]?.x >= 1 ? 'drop' : 'stop';
+  const w = v.holes[0], by = w.rare > w.boss ? `${w.who} (Rare)` : 'boss', K = v.killers.filter(k => k.x >= 0.3).slice(0, 3); if (w.ratio >= 1.25 && !K.length) return null; shown = null; box.className = w.ratio < 1 || K[0]?.x >= 1 ? 'drop' : 'stop';
   return [h('header', { className: 'phead' }, h('h1', null, areaName(ch.game, ch.area)), toolbar(() => box.replaceChildren(...areaNote(v, ch))), h('p', null, `Level ${v.F.L}`)),
-    h('div', { className: `verdict ${w.ratio < 1 ? 'drop' : 'stop'}` }, h('h2', null, T(`Cẩn thận ${typeName(w.t)}`, `Watch out for ${typeName(w.t)}`)), h('p', null, w.ratio < 1 ? T(`Một đòn trung bình của boss khoảng ${Math.round(w.need)}, bạn chỉ chịu được ${Math.round(w.can)}.`, `An average boss hit is about ${Math.round(w.need)}; you survive ${Math.round(w.can)}.`) : T(`Bạn chịu được khoảng ${w.ratio.toFixed(1)} đòn trung bình của boss.`, `You survive about ${w.ratio.toFixed(1)} average boss hits.`))),
+    h('div', { className: `verdict ${w.ratio < 1 ? 'drop' : 'stop'}` }, h('h2', null, T(`Cẩn thận ${typeName(w.t)}`, `Watch out for ${typeName(w.t)}`)), h('p', null, w.ratio < 1 ? T(`Một đòn trung bình của ${by} khoảng ${numText(w.need)}, bạn chỉ chịu được ${numText(w.can)}.`, `An average ${by} hit is about ${numText(w.need)}; you survive ${numText(w.can)}.`) : T(`Bạn chịu được khoảng ${w.ratio.toFixed(1)} đòn trung bình của ${by}.`, `You survive about ${w.ratio.toFixed(1)} average ${by} hits.`))),
     K.length > 0 && h('table', { className: 'wants' }, h('tbody', null, K.map(k => h('tr', null, h('th', null, `${k.who} (Rare)`), h('td', null, upper(mixText(k.d, k.m))), h('td', { className: 'num r' }, h('b', null, k.x >= 1 ? T('chết 1 đòn', 'one hit') : T(`${pct(k.x)} máu`, `${pct(k.x)} of pool`)))))))].filter(Boolean);
 }
 function onLog(e) {
