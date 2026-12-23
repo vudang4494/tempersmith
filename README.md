@@ -19,6 +19,22 @@ Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on W
 
 ![Materials by item state, with what each one does on your item type](docs/materials.png)
 
+## Forgemarks
+
+![Every modifier of the item with its marks: raise a tier, replace, or keep](docs/forgemark.png)
+
+- **Pick the mark for every modifier**: keep, raise a tier (Sanguar), replace (three grades) or Bloodvial. The app proposes a set and shows the odds, the cost and the score before and after. You can change any of it.
+- **In the right order.** An item can be reforged only once, so open slots come first. Magic items and Desecrated modifiers can be marked too.
+- **"I have it."** Marks usually cost more than they give when you buy them, and are worth a lot when you looted them. One click tells the app which ones you own and the whole route is recalculated.
+- **Raises ignore the item level cap.** +2 Minion Skills on an item level 30 sceptre becomes +3 and can be worn at level 21 instead of 44. The level rule (a raised modifier counts for half its level) was worked out from four real items; GGG has not documented it.
+- **Against every other way.** Each item lists every crafting method, with its result, its price and why it is not the choice.
+
+## Tricks, checked
+
+![Tricks from streamers with a verdict, evidence and numbers](docs/tricks.png)
+
+What a video says is only a claim. Each trick here is recalculated from game data and the current Hardcore prices, and gets a verdict: true, overstated, depends, or outdated.
+
 ## What kills this character?
 
 ![The Survival page: the biggest hit you survive per damage type, against the boss and monsters of the area you are in](docs/survival.png)
@@ -79,15 +95,15 @@ For PoE2, pool totals match published community measurements exactly for Evasion
 
 | | Used in the advice | Explained in Materials only |
 |---|---|---|
-| PoE2 | orbs of every grade, essences, bones with side, lord and Echoes omens, alloys, Liquid Emotions, forgemarks, Fluxes, runes, catalysts | Bloodvials, Fracturing Orb, Coronation, Homogenising and Sanctification omens, Sanguar, Vaal |
+| PoE2 | orbs of every grade, essences, bones with side, lord and Echoes omens, alloys, Liquid Emotions, Forgemarks of every grade, Sanguar, Bloodvials (you choose), Fluxes, runes, catalysts | Fracturing Orb, Coronation, Homogenising and Sanctification omens, Runeforging, Hinekora's Lock, Vaal and post-corruption orbs |
 | PoE1 | orbs, essences, fossils (1 or 2 at a time), Harvest reforges and resistance swaps, bench, multiple bench crafts, side locks, Eldritch, influence and veiled orbs, catalysts | special fossils, Harvest enchants, Awakener's Orb, Orb of Dominance, Fracturing Orb, Vaal |
 
-A method only shows up in the advice when it has a current Hardcore price, or one you typed in. Recombinators are not covered. Assumptions are marked `[giả định]` in the rules files.
+A method only shows up in the advice when it has a current Hardcore price, or one you typed in. Every material with a price on the Hardcore market is explained in Materials, and a test fails if one is missing. Recombinators are not covered. The odds of single Bloodforged modifiers have not been measured by anyone, so they are treated as equal. Assumptions are marked `[giả định]` in the rules files.
 
 ## Develop
 
 ```sh
-node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival
+node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks
 go test ./...                           # local server; on Windows also the clipboard rule
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
@@ -95,7 +111,7 @@ node ci/make-areas.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>    # reb
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 

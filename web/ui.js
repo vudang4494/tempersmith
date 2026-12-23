@@ -1,8 +1,9 @@
-// Cửa sổ chính: Soi đồ, Sống sót, Làm món mới, Kho craft, Gem, Nhân vật.
+// Cửa sổ chính: Soi đồ, Sống sót, Làm món mới, Kho craft, Mẹo, Gem, Nhân vật.
 import { bestRunes, resOf } from './advice.js';
 import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
-import { CATALOG, entryOf, fits, rowsOf, stageOf } from './catalog.js';
+import { CATALOG, OTHER, entryOf, fits, rowsOf, stageOf } from './catalog.js';
 import { Ctx, Game, pickBases } from './core.js';
+import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { keyName } from './keys.js';
@@ -10,9 +11,10 @@ import { STATS, livePage, pasteCode, statInput } from './live-ui.js';
 import { looksLikeCode } from './pob.js';
 import { keepList, simulate } from './planner.js';
 import { PRICE_FILE, isGuess } from './prices.js';
+import { tricksPage } from './tricks-ui.js';
 import { CLASSES, DEFENCES, LEVELS, OFFHANDS, STYLES, WEAPONS, levelOf, needsOffhand, newCharacter, setLevel, weaponsFor, weights } from './profiles.js';
 import { DEFEND, defend } from './survive.js';
-import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, char, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, importBuild, head, line, listen, load, outlook, outlookFacts, pct, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade, wornItem } from './common.js';
+import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, char, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, importBuild, head, line, listen, load, outlook, outlookFacts, pct, priceKey, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade, wornItem } from './common.js';
 
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', newer = null, pick = null, find = '', kind = null;
@@ -24,7 +26,7 @@ const START = () => page === 'item' && !copied;
 function top() {
   const ch = char(), old = Date.now() - new Date(priceSnap(ch.game).date.replace(' UTC', 'Z').replace(' ', 'T')) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
   return [h('button', { className: 'brand', onclick: () => { copied = null; go('item'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('slot', T('Làm món mới', 'Craft new'), () => { go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('kho', T('Kho craft', 'Materials')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('slot', T('Làm món mới', 'Craft new'), () => { go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('kho', T('Kho craft', 'Materials')), nav('tips', T('Mẹo', 'Tricks')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value.startsWith('+')) { add(e.target.value.slice(1)); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+poe2' }, T('Thêm nhân vật PoE2', 'Add a PoE2 character')), h('option', { value: '+poe1' }, T('Thêm nhân vật PoE1', 'Add a PoE1 character'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -41,9 +43,9 @@ function side() {
       h('p', { className: 'dim tip' }, T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || page === 'kho' || page === 'gem'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
+  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => tricksPage(() => { if (page === 'tips') keep(); }), gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
   $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
@@ -76,6 +78,8 @@ function startPage() {
       : h('div', { className: 'ask' }, h('button', { className: 'main', onclick: () => open(SAMPLE, 'body') }, T('Xem thử một món mẫu', 'Try a sample item')), HOST && h('p', { className: 'ready' }, T('Đã sẵn sàng. Để game ở Windowed Fullscreen, thu nhỏ cửa sổ này rồi vào game.', 'Ready. Set the game to Windowed Fullscreen, minimise this window and play.'))),
     pasteBox(T('Hoặc dán vào đây: một món đồ, hoặc mã Path of Building để nhập cả nhân vật', 'Or paste here: an item, or a Path of Building code to import a character')))];
 }
+/** Vẽ lại tại chỗ sau khi đổi dấu. reprice: có sẵn hay không cũng là đổi giá, phải chấm lại từ đầu. */
+const again = reprice => { if (reprice) { simCache.clear(); khoCache.clear(); refresh(); save(); } keep(); };
 const openKho = name => { const e = entryOf(char().game, name); if (!e) return; pick = e.id; find = ''; kind = null; page = 'kho'; render(); $('view').scrollTop = 0; };
 function wantPane(d) {
   const { r, x, it } = d, W = r.wants; if (!W.length || r.blocked) return null; const cur = W.find(w => w.e.f === wantFam) || W.find(w => w.open && w.ways.length) || W[0], low = x.ctx.all.filter(e => e.f === cur.e.f && e.ok && e.l <= x.ctx.ilvl).sort((a, b) => a.l - b.l)[0] || cur.e;
@@ -106,14 +110,14 @@ function itemPage() {
     v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
     rail(d, true),
     r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
-    facts(d)), sidePane(d));
+    facts(d), forgeCard(d, again), allWays(d)), sidePane(d));
 }
 
 // ---------- Kho craft ----------
 const JEWELS = { poe2: ['Ruby', 'Sapphire', 'Emerald'], poe1: ['Cobalt Jewel', 'Crimson Jewel', 'Viridian Jewel'] }, khoCache = new Map();
 function khoCtx() {
   const ch = char(), g = ch.game; if (!kind && copied && !copied.error && copied.it.game === g) return { ctx: copied.x.ctx, here: stageOf(g, copied.r, copied.it.rarity), name: copied.it.name };
-  const k = kind || S.slot || 'body', key = JSON.stringify([k, ch, priceSnap(g).date, S.custom[g]]);
+  const k = kind || S.slot || 'body', key = JSON.stringify([k, ch, priceKey(g)]);
   if (!khoCache.has(key)) { const cls = slotClass(ch, k), base = JEWELS[g].includes(k) ? G[g].byName.get(k) : cls && pickBases(G[g], ch, cls, k, 1)[0]; khoCache.set(key, new Ctx(G[g], ch, base || pickBases(G[g], ch, 'Body Armour', 'body', 1)[0], g === 'poe2' ? 82 : 86, prices(g), [], {}, gearOf(ch)[k]));  }
   return { ctx: khoCache.get(key), here: null };
 }
@@ -121,7 +125,7 @@ function khoPage() {
   const ch = char(), g = ch.game, { ctx, here, name } = khoCtx(), c = ctx.base.c, P = prices(g), q = find.trim().toLowerCase(), title = i => typeof i.n === 'string' ? i.n : L(i.n);
   const txt = i => [title(i), ...i.d, ...i.full, ...(i.pair || []).map(p => p[0]), ...(q ? rowsOf(i, ctx, P).flatMap(r => [r.n, ...(r.m || []), ...(r.m || []).map(line)]) : [])].join(' ').toLowerCase(), hit = new Map(CATALOG[g].flatMap(s => s.items).map(i => [i, !q || txt(i).includes(q)]));
   const all = CATALOG[g].flatMap(s => s.items), first = (CATALOG[g].find(s => s.id === here) || CATALOG[g][3]).items.find(i => fits(i, c)); let cur = all.find(i => i.id === pick) || first; if (q && !hit.get(cur)) cur = all.find(i => hit.get(i) && fits(i, c)) || cur;
-  const range = i => { const v = rowsOf(i, ctx, P).map(r => r.cost).filter(x => x != null); if (!v.length) return ''; const a = Math.min(...v), b = Math.max(...v), f = x => x < 0.1 ? +x.toFixed(2) : +x.toFixed(x < 10 ? 1 : 0); return f(a) === f(b) ? `${f(a)}` : T(`${f(a)} đến ${f(b)}`, `${f(a)} to ${f(b)}`); };
+  const range = i => { const v = rowsOf(i, ctx, P).map(r => r.cost).filter(x => x != null); if (!v.length) return ''; const a = Math.min(...v), b = Math.max(...v), f = x => x < 0.1 ? +x.toFixed(2) : +x.toFixed(x < 10 ? 1 : 0); return f(a) === f(b) ? `${f(a)}` : `${f(a)}–${f(b)}`; };
   const rows = rowsOf(cur, ctx, P), slots = [...SLOTS.filter(([s]) => s !== 'ring2' && slotClass(ch, s)).map(([s, vi, en]) => [s, s === 'ring' ? T('Nhẫn', 'Ring') : T(vi, en)]), ...JEWELS[g].map(n => [n, n])], hasT = rows.some(r => r.m || r.t);
   return h('div', { className: 'kho' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T('Kho craft', 'Materials')), h('p', { className: 'dim' }, T(`Đi từ trái sang phải theo trạng thái món đồ. Giá tính bằng ${unit(g)}. Bấm một nguyên liệu để xem nó làm gì, đi kèm gì, lấy ở đâu.`, `Left to right by item state. Prices in ${unit(g)}. Click a material to see what it does, what goes with it and where it comes from.`))),
       h('div', { className: 'acts' }, h('label', { className: 'inline' }, h('span', { className: 'dim' }, T('Cho', 'For')), h('select', { onchange: e => { kind = e.target.value || null; render(); } }, name && h('option', { value: '', selected: !kind }, name), slots.map(([v, n]) => h('option', { value: v, selected: name ? kind === v : v === (kind || S.slot || 'body') }, n)))),
@@ -130,7 +134,8 @@ function khoPage() {
       s.items.map(i => h('button', { className: `mat${fits(i, c) ? '' : ' off'}${hit.get(i) ? '' : ' miss'}`, 'aria-pressed': String(i === cur), onclick: () => { pick = i.id; render(); document.querySelector('.detail').scrollIntoView({ block: 'nearest' }); } }, h('span', null, h('b', null, title(i)), h('i', { className: 'num' }, fits(i, c) ? range(i) : '')), h('small', null, fits(i, c) ? L(i.d) : T('Không dùng cho loại đồ này', 'Not for this item type'))))))),
     h('section', { className: 'detail' }, h('div', { className: 'about' }, h('h2', null, title(cur)), h('p', null, L(cur.full)), h('h3', null, T('Lấy ở đâu', 'Where to get it')), h('p', null, L(cur.from)),
         cur.pair && [h('h3', null, T('Omen đi kèm', 'Omens that go with it')), h('table', { className: 'mats' }, h('tbody', null, cur.pair.map(([n, t]) => h('tr', null, h('th', null, n), h('td', null, L(t)), h('td', { className: 'num r' }, P[n] == null ? h('span', { className: 'dim' }, T('chưa ai bán', 'none listed')) : fmt(P[n], g))))))]),
-      h('div', { className: 'table' }, h('h3', null, hasT ? T(`Từng loại, cho ${c === 'Body Armour' ? 'áo' : ctx.base.n}`, `Each kind, for ${ctx.base.n}`) : T('Giá', 'Price')), rows.length ? h('table', { className: 'mats' }, h('tbody', null, rows.map((r, i) => h('tr', { className: q && [r.n, ...(r.m || []), ...(r.m || []).map(line)].join(' ').toLowerCase().includes(q) ? 'found' : '' }, h('th', null, i && rows[i - 1].n === r.n && !r.q ? '' : r.n === 'Bench' ? T('Bàn craft', 'Bench') : `${r.q > 1 ? `${r.q} × ` : ''}${r.n}`), h('td', null, r.m ? r.m.map(x => line(x).replace(/ đến /g, '–')).join(', ') : r.t ? L(r.t) : ''), h('td', { className: 'num r' }, r.p ? pct(r.p) : i && rows[i - 1].n === r.n && !r.q ? '' : r.cost == null ? h('span', { className: 'dim' }, T('chưa ai bán', 'none listed')) : fmt(r.cost, g)))))) : h('p', { className: 'dim' }, T('Không có loại nào dùng được cho đồ này.', 'Nothing here works on this item type.')))));
+      h('div', { className: 'table' }, h('h3', null, hasT ? T(`Từng loại, cho ${c === 'Body Armour' ? 'áo' : ctx.base.n}`, `Each kind, for ${ctx.base.n}`) : T('Giá', 'Price')), rows.length ? h('table', { className: 'mats' }, h('tbody', null, rows.map((r, i) => h('tr', { className: q && [r.n, ...(r.m || []), ...(r.m || []).map(line)].join(' ').toLowerCase().includes(q) ? 'found' : '' }, h('th', null, i && rows[i - 1].n === r.n && !r.q ? '' : r.n === 'Bench' ? T('Bàn craft', 'Bench') : `${r.q > 1 ? `${r.q} × ` : ''}${r.n}`), h('td', null, r.m ? r.m.map(x => line(x).replace(/ đến /g, '–')).join(', ') : r.t ? L(r.t) : ''), h('td', { className: 'num r' }, r.p ? pct(r.p) : i && rows[i - 1].n === r.n && !r.q ? '' : r.cost == null ? h('span', { className: 'dim' }, T('chưa ai bán', 'none listed')) : fmt(r.cost, g)))))) : h('p', { className: 'dim' }, T('Không có loại nào dùng được cho đồ này.', 'Nothing here works on this item type.')))),
+    h('details', { className: 'others' }, h('summary', null, T('Có giá trên chợ nhưng không dùng để craft trang bị', 'Traded, but not for crafting gear')), h('table', { className: 'mats' }, h('tbody', null, OTHER[g].map(([re, vi, en]) => { const N = Object.keys(P).filter(n => re.test(n)); return N.length ? h('tr', null, h('th', null, N.join(', ')), h('td', null, T(vi, en))) : null; })))));
 }
 
 // ---------- Làm món mới cho một ô ----------
@@ -138,11 +143,11 @@ const simCache = new Map();
 function slotPage() {
   const ch = char(), g = ch.game, s = S.slot, cls = slotClass(ch, s); if (!cls) { page = 'item'; return itemPage(); }
   const bases = pickBases(G[g], ch, cls, s, 4), key = `${ch.id}${s}`, base = bases.find(b => b.n === S.base[key]) || bases[0], ilvl = S.ilvl[key] || Math.min(g === 'poe2' ? 82 : 86, Math.max(ch.level + 3, base.r.level || 1)), worn = ch.worn[s];
-  const id = JSON.stringify([{ ...ch, worn: worn || '', name: '' }, s, base.n, ilvl, priceSnap(g).date, S.custom[g]]), done = simCache.get(id);
+  const id = JSON.stringify([{ ...ch, worn: worn || '', name: '' }, s, base.n, ilvl, priceKey(g)]), done = simCache.get(id);
   if (!done) setTimeout(() => { if (simCache.has(id)) return; const ctx = new Ctx(G[g], full(ch), base, ilvl, prices(g), [], worn ? resOf(wornItem(ch, s)) : {}, gearOf(ch)[s]); simCache.set(id, { ctx, sim: simulate(ctx, 120), keep: g === 'poe2' ? keepList(ctx) : null }); if (page === 'slot') render(); }, 40);
   return h('div', { className: 'single' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T(`${slotName(s)}: làm món mới`, `${slotName(s)}: craft a new one`)), h('p', { className: 'dim' }, T(`Cho ${ch.name}, ngân sách ${fmt(ch.budget, g)} một món`, `For ${ch.name}, budget ${fmt(ch.budget, g)} per item`))), h('div', { className: 'acts' }, worn && h('button', { onclick: () => open(worn, s) }, T('Xem món đang mặc', 'View equipped item')), h('button', { onclick: () => { kind = s; go('kho'); } }, T('Nguyên liệu cho ô này', 'Materials for this slot')))),
     h('div', { className: 'pick' }, h('div', { className: 'chips' }, bases.map(b => h('button', { 'aria-pressed': String(b === base), onclick: () => { S.base[key] = b.n; persist(); } }, b.n))), h('label', { className: 'inline' }, 'Item level', h('input', { type: 'number', min: 1, max: 100, value: ilvl, onchange: e => { S.ilvl[key] = Math.max(1, Math.min(100, +e.target.value || 1)); persist(); } }))),
-    done ? planBody(done, g, base, ilvl) : h('p', { className: 'dim wait' }, T('Đang craft thử 120 lần...', 'Simulating 120 crafts...')));
+    done ? [planBody(done, g, base, ilvl), forgeSlot(done.ctx, ilvl, again)] : h('p', { className: 'dim wait' }, T('Đang craft thử 120 lần...', 'Simulating 120 crafts...')));
 }
 function planBody({ ctx, sim, keep }, g, base, ilvl) {
   if (!sim) return h('p', { className: 'none' }, T('Ngân sách này chưa đủ để làm từ đầu. Tăng ngân sách ở phần Sửa nhân vật, hoặc mua món làm sẵn.', 'This budget is too low to craft from scratch. Raise it under Edit, or buy a finished item.'));

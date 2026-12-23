@@ -55,7 +55,7 @@ export const describe = (ctx, a, st) => ({ a, use: a.use, cost: a.cost, sure: !!
 const kind = a => a.use[a.use.length - 1][0].replace(/^(Greater|Perfect|Lesser|Preserved|Ancient|Gnawed) /, '').replace(/^Essence of .*/, m => m);
 /** Cách làm khác đáng cân nhắc cho cùng bước (Abyss hay Exalted, Essence này hay Essence kia). */
 function second(ctx, st, a) {
-  const grow = !a.rm; return ctx.actions(st).find(b => b.priced && !b.all && b.id !== a.id && kind(b) !== kind(a) && !b.rm === grow && b.net > 0.05 && b.q > a.q - Math.max(4, Math.abs(a.net) * 0.5) && b.cost <= ctx.ch.budget);
+  const grow = !a.rm, room = st.r !== 'R' || ctx.open(st, 'P') > 0 || ctx.open(st, 'S') > 0; return ctx.actions(st).find(b => b.priced && !b.all && !(b.id === 'forge' && room) && b.id !== a.id && kind(b) !== kind(a) && !b.rm === grow && b.net > 0.05 && b.q > a.q - Math.max(4, Math.abs(a.net) * 0.5) && b.cost <= ctx.ch.budget);
 }
 
 /** Kế hoạch từng dòng: dòng 3 dùng gì, dòng 4 dùng gì. Bước sau giả định bước trước ra dòng đáng mong nhất. */
@@ -64,7 +64,7 @@ export function plan(ctx, st, max = 6) {
   for (let i = 0; i < max; i++) {
     const a = ctx.best(cur); if (!a || i && a.net < 0.4) break;
     const s = describe(ctx, a, cur), b = second(ctx, cur, a); if (i && !s.sure && s.chance < 0.01) break;
-    steps.push({ ...s, from: cur.mods.length + 1, count: 1, other: b ? describe(ctx, b, cur) : null, state: cur }); if (a.all || a.rm) break;
+    steps.push({ ...s, from: cur.mods.length + 1, count: 1, other: b ? describe(ctx, b, cur) : null, state: cur }); if (a.all || a.rm || a.marks || a.old) break;
     let next = cur;
     if (a.sure) next = a.run(() => 0.5);
     else { const twice = a.id.startsWith('ex2') ? 2 : 1; steps[i].count = twice; next = cur.r === 'N' ? { r: 'M', mods: [] } : /^regal/.test(a.id) ? { ...cur, r: 'R' } : cur;
@@ -76,7 +76,7 @@ export function plan(ctx, st, max = 6) {
 
 /** Đồ đã đầy: thay dòng kém nhất bằng cách nào. Cách nhắm trúng dòng kém nhiều nhất đứng đầu. */
 function repairs(ctx, st) {
-  const weak = m => gradeOf(ctx, m) !== 'good', seen = new Set(), out = [];
+  const weak = m => !m.mk && gradeOf(ctx, m) !== 'good', seen = new Set(), out = [];
   if (!st.mods.some(weak)) return out;
   for (const a of ctx.actions(st)) {
     if (!a.priced || a.all || a.cost > ctx.ch.budget || !(a.bad || a.rm) || a.sure && ctx.score(a.gives) < ctx.goodSc * 0.6) continue; // chắc chắn ra một dòng vô dụng thì không phải là sửa
@@ -122,8 +122,8 @@ export function reasons(ctx, st, out) {
 export function advise(x, it) {
   const { ctx, st } = x, caps = ctx.game.rules.caps('R', ctx.base), total = caps.P + caps.S;
   const blocked = it.flags.find(f => DEAD.includes(f)) || (it.rarity === 'Unique' ? 'unique' : null), score = ctx.sum(st);
-  const mods = st.mods.map(m => ({ m, grade: gradeOf(ctx, m) })), count = g => mods.filter(q => q.grade === g).length;
-  const out = { blocked, score, total, mods, good: count('good'), ok: count('ok'), bad: count('bad'), open: { P: Math.max(0, caps.P - st.mods.filter(m => m.s === 'P').length), S: Math.max(0, caps.S - st.mods.filter(m => m.s === 'S').length) }, note: x.note, unsure: x.unsure, needs: Math.max(ctx.base.r.level || 0, ...st.mods.map(m => Math.floor((m.l || 0) * 0.8))), steps: [], wants: [], repairs: [], special: [], why: [], status: 'blocked' };
+  const mods = st.mods.filter(m => !m.mk).map(m => ({ m, grade: gradeOf(ctx, m) })), count = g => mods.filter(q => q.grade === g).length;
+  const out = { blocked, score, total, mods, good: count('good'), ok: count('ok'), bad: count('bad'), open: { P: Math.max(0, caps.P - st.mods.filter(m => m.s === 'P').length), S: Math.max(0, caps.S - st.mods.filter(m => m.s === 'S').length) }, note: x.note, unsure: x.unsure, needs: it.req ?? Math.max(ctx.base.r.level || 0, ...st.mods.map(m => Math.floor((m.l || 0) * 0.8))), marked: st.mods.filter(m => m.mk).length, steps: [], wants: [], repairs: [], special: [], why: [], status: 'blocked' };
   if (blocked) return out;
   out.steps = plan(ctx, st);
   const a = out.steps[0]?.a, stop = st.r === 'R' ? score : -1e9, here = Math.max(a ? a.q : -1e9, stop), fresh = st.r === 'N' ? -1e9 : ctx.fresh;

@@ -1,24 +1,29 @@
-**New: Survival**
-- See the biggest hit you survive of each damage type, next to the boss and Rare monster hits of the area you are in.
-- "What to upgrade first": every slot is test-crafted 40 times and ranked by toughness gained per currency. Crafts that leave you shorter on resistances are skipped.
-- Copy an item and the panel shows what it does to the hits you can take compared with what you wear.
-- Optional: follow your area and level from the game's log file. Entering an area that can kill you shows a short warning. Off by default, chat is never read.
-- Paste a Path of Building code to import level, stats, equipment and gems.
+**New: Forgemarks**
+- Every Magic and Rare PoE2 item now has a Forgemark table: keep, raise a tier, replace or Bloodvial for each modifier, with odds, cost and the score before and after.
+- "I have it": tell the app which marks you own. In simulation, owned marks turn a level 30 item from 14–23 points into 25–33 at the same cost; bought at market price they are rarely worth it.
+- Raising a tier ignores the item level cap. "Craft new" lists the best modifiers to raise for each slot and the level you can wear them at.
+- Reforging is always the last step, Desecrated modifiers can be marked and the item desecrated again, and an item with one loose modifier is told to spam Chaos Orbs safely.
+
+**New: tricks, checked**
+- Tricks from streamers and guides, recalculated from game data and today's Hardcore prices, with a verdict and the evidence. Some are overstated or outdated, and the app says so.
+
+**New: nothing left out**
+- Every item lists every crafting method for both games, with its price and why it is not the choice.
+- Every material with a price on the Hardcore market is explained in Materials (375 in PoE2, 61 in PoE1).
 
 **Fixed**
-- Items are now judged against what your character can find at its level, not by the item's own level. Old low-level items are no longer praised.
-- Steps that can remove a good modifier are no longer suggested while slots are open, unless they are clearly better.
-- The budget follows your level (you can still set your own), and the start page asks for your level.
-- Gem suggestions put supports without a drawback first and name the price of the others. Trigger-on-death supports are no longer suggested.
-- "Best missing modifier" is only claimed when it is true. Going to "Craft new" keeps the item you copied. Larger buttons on the Character page.
+- Desecrated modifiers were wrongly treated as unmarkable, and tier raises were never suggested.
+- The level requirement now comes from the item itself. Items with marks waiting are read correctly.
 
 **Tiếng Việt**
-- Trang Sống sót mới: ở khu này loại sát thương nào dễ giết bạn nhất, và nâng món nào vá được chỗ đó rẻ nhất.
-- Tự nhận khu và level từ log của game (tuỳ chọn, mặc định tắt), nhập cả nhân vật bằng mã Path of Building.
-- Sửa 7 lỗi: chấm đồ theo level nhân vật, không khuyên bước dễ mất dòng tốt, ngân sách theo level, gợi ý gem nói rõ phải đổi gì.
+- Bảng Forgemark cho từng món: chọn dòng nào giữ, nâng bậc hay đổi, thấy ngay tỉ lệ và chi phí. Có sẵn vật liệu thì bấm "Tôi có", app tính lại cả lộ trình.
+- Trang Mẹo: mẹo của streamer được tính lại bằng dữ liệu game và giá Hardcore, cái nào nói quá hay đã hết tác dụng thì ghi rõ.
+- Mỗi món có bảng so mọi cách craft, và Kho craft giải thích mọi nguyên liệu có giá trên chợ của cả hai game.
+
+PoE2 odds are community estimates, because the game does not publish modifier weights. The odds of single Bloodforged modifiers are unknown and treated as equal. Recombinators are not covered.
 
 Boss hits are average values estimated by Path of Building; critical hits, map and monster modifiers are not included. The × figures for gems are estimates for comparing supports, not real DPS.
 
-The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`. PoE2 odds are community estimates, because the game does not publish modifier weights.
+The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

@@ -19,6 +19,22 @@ Trợ lý craft, gem và sống sót cho **Path of Exile 1 và 2** Hardcore trê
 
 ![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
 
+## Forgemark
+
+![Từng dòng của món đồ và dấu đặt lên nó: nâng bậc, đổi, hay giữ](docs/forgemark.png)
+
+- **Chọn dấu cho từng dòng**: giữ, nâng bậc (Sanguar), đổi (ba bậc vật liệu) hoặc Bloodvial. App đề xuất sẵn một bộ, kèm tỉ lệ, chi phí và điểm trước sau. Bạn đổi gì cũng được, app tính lại ngay.
+- **Đúng thứ tự.** Mỗi món chỉ rèn được một lần nên phải lấp chỗ trống trước. Đồ Magic và dòng Desecrated cũng đánh dấu được.
+- **"Tôi có".** Mua dấu ở chợ thường tốn hơn phần được, còn nhặt được sẵn thì rất đáng dùng. Bấm một cái để app biết bạn có gì, cả lộ trình được tính lại.
+- **Nâng bậc vượt giới hạn item level.** +2 Minion Skills trên sceptre item level 30 thành +3, mặc được từ level 21 thay vì 44. Quy luật level (dòng được nâng chỉ tính nửa level) rút ra từ 4 món thật, GGG chưa ghi ở đâu.
+- **So với mọi cách khác.** Mỗi món đều có bảng tất cả cách craft: ra gì, giá bao nhiêu, vì sao không chọn.
+
+## Mẹo, đã kiểm
+
+![Mẹo của streamer kèm kết luận, bằng chứng và số liệu](docs/tricks.png)
+
+Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằng dữ liệu game và giá Hardcore hiện tại, rồi mới kết luận: đúng, nói quá, tuỳ lúc, hoặc hết tác dụng.
+
 ## Nhân vật này dễ chết vì gì?
 
 ![Trang Sống sót: đòn to nhất chịu được của từng loại sát thương, so với boss và quái ở đúng khu đang đứng](docs/survival.png)
@@ -63,7 +79,7 @@ Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi c
 
 PoE1 dùng tỉ lệ thật trong game. PoE2 không công bố tỉ lệ, nên app dùng ước tính của cộng đồng; tổng pool khớp số đã công bố với giày Evasion và lệch dưới 1% với One Hand Mace. Vũ khí khác và đồ caster kém chắc hơn. Hãy tin thứ tự các cách làm hơn là con số lẻ.
 
-App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Bloodvial, Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb) chỉ được giải thích trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
+App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb) chỉ được giải thích trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
 
 Cách tính, cách build và nguồn dữ liệu: xem [README tiếng Anh](README.md).
 

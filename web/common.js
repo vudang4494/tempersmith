@@ -2,7 +2,7 @@
 import { advise, bestRunes, compare, prepare } from './advice.js';
 import { GAMES } from './build-data.js';
 import { sourceOf } from './catalog.js';
-import { Ctx, Game, pickBases } from './core.js';
+import { BENCH, Ctx, Game, pickBases } from './core.js';
 import { finish } from './finish.js';
 import { Gems } from './gems.js';
 import { keyName, keysOf, viLine } from './keys.js';
@@ -49,13 +49,17 @@ export function listen(on) {
   for (const [k, f] of Object.entries(on)) ev.addEventListener(k, e => { const d = JSON.parse(e.data); if (k !== 'state' || d !== ME) f(d); });
 }
 export const char = () => S.chars.find(c => c.id === S.cur) || S.chars[0];
-export const priceSnap = g => S.prices[g]?.date > bundled[g].date ? S.prices[g] : bundled[g], prices = g => table(priceSnap(g), G[g].data, S.custom[g]);
+export const priceSnap = g => S.prices[g]?.date > bundled[g].date ? S.prices[g] : bundled[g], prices = g => table(priceSnap(g), G[g].data, { ...S.custom[g], ...Object.fromEntries((S.have?.[g] || []).map(n => [n, 0])) });
+/** Nguyên liệu người chơi có sẵn trong túi: không tính tiền. Câu trả lời đổi hẳn theo nó, vì nhiều thứ đáng dùng nhưng không đáng mua. */
+export const has = (g, n) => !!S.have?.[g]?.includes(n);
+export function toggleHave(g, n) { S.have ??= {}; const L = S.have[g] ??= []; if (L.includes(n)) S.have[g] = L.filter(x => x !== n); else L.push(n); }
+export const priceKey = g => [priceSnap(g).date, S.custom[g], S.have?.[g]];
 
 // ---------- Chữ ----------
 export const unit = g => g === 'poe2' ? 'Exalted' : 'Chaos';
-export const fmt = (x, g) => { if (!Number.isFinite(x)) return '?'; const d = priceSnap(g).divine; return x >= d ? `${+(x / d).toFixed(x / d < 10 ? 1 : 0)} Divine` : `${x < 0.1 ? '< 0.1' : +x.toFixed(x < 10 ? 1 : 0)} ${unit(g)}`; };
+export const fmt = (x, g) => { if (!Number.isFinite(x)) return '?'; if (x === 0) return T('có sẵn', 'owned'); const d = priceSnap(g).divine; return x >= d ? `${+(x / d).toFixed(x / d < 10 ? 1 : 0)} Divine` : `${x < 0.1 ? '< 0.1' : +x.toFixed(x < 10 ? 1 : 0)} ${unit(g)}`; };
 export const pct = p => p >= 0.995 ? '100%' : p < 0.001 ? '< 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
-export const useName = use => use.map(([n, q]) => `${q > 1 ? `${q} × ` : ''}${n === 'Bench' ? 'Crafting Bench' : n}`).join(' + ');
+export const useName = use => use.map(([n, q]) => `${q > 1 ? `${q} × ` : ''}${n === 'Bench' ? 'Crafting Bench' : n === BENCH ? T('Rèn ở Reforging Bench', 'Reforging Bench') : n}`).join(' + ');
 export const line = x => S.lang === 'vi' && viLine(x) ? viLine(x) : x;
 const plain = x => x.replace(/(\d)\([^)]*\)/g, '$1');
 export const modText = m => (m.txt || m.m.x).map(x => line(plain(x))).join(', '), modEn = m => (m.txt || m.m.x).map(plain).join(' / ');
@@ -66,7 +70,7 @@ export function famName(e) {
   for (const x of e.m.x) for (const k of keysOf(x)) { const f = form.get(k) || new Set(); if (DEF.includes(k)) f.add(/increased/.test(x) ? '%' : T('số', 'flat')); form.set(k, f); }
   return [...form].map(([k, f]) => keyName(k, S.lang) + (f.size ? ` (${[...f].sort().reverse().join(T(' và ', ' and '))})` : '')).join(' + ') || e.m.x[0];
 }
-const short = x => line(x).replace(/ đến /g, '–');
+export const short = x => line(x).replace(/ đến /g, '–');
 export const givesText = m => m.x.map(short).join(', ');
 
 // ---------- Hình ----------
@@ -110,7 +114,7 @@ export const risk = r => { const t = riskText(r); return t && h('p', { className
 const gives = s => [s.gives, ...(s.a?.also || [])].map(givesText).join(', ');
 /** Câu giải thích cách dùng. Dòng chắc chắn được gọi thẳng tên. */
 export const explain = s => { const t = L([s.a.vi, s.a.en]); if (!s.gives) return [t, '.']; const [a, b] = t.split(/chắc chắn (?:thêm|có) dòng này|guarantees this modifier|(?:, )?with this modifier guaranteed/); return b == null ? [t, ': ', h('b', null, gives(s)), '.'] : [a, T('chắc chắn có ', 'guarantees '), h('b', null, gives(s)), b, '.']; };
-export const odds = (s, n = 3) => s.sure ? [T('Chắc chắn có ', 'Guarantees '), h('b', null, gives(s))]
+export const odds = (s, n = 3) => s.a?.marks ? explain(s) : s.sure ? [T('Chắc chắn có ', 'Guarantees '), h('b', null, gives(s))]
   : s.chance == null ? '' : [h('b', { className: 'num' }, pct(s.chance)), T(' ra dòng có ích', ' for a useful modifier'), s.targets.length ? ': ' : '', s.targets.slice(0, n).map((t, i) => [i ? ', ' : '', famName(t.e), ' ', h('span', { className: 'num' }, pct(t.p))])];
 const alt = (s, g) => h('p', { className: 'alt' }, T('Hoặc ', 'Or '), useName(s.use), ', ', fmt(s.cost, g), ': ', s.sure ? [T('chắc chắn có ', 'guarantees '), gives(s)] : [h('span', { className: 'num' }, pct(s.chance ?? 0)), T(' ra dòng có ích', ' for a useful one')], '.');
 const tier = m => m.T ? T(`bậc ${m.T} trên ${m.nT}`, `tier ${m.T} of ${m.nT}`) : '';
@@ -122,9 +126,9 @@ export const head = (a, b) => h('div', { className: 'line' }, h('b', null, a), b
 export function rail(d, full = false) {
   const { r, it } = d, g = it.game, rows = [], drop = r.status === 'drop', show = !r.blocked && (!drop || r.soft);
   r.mods.forEach(({ m, grade }, i) => rows.push(seg(grade === 'good' ? 'good' : grade === 'ok' ? 'good pale' : 'bad', i + 1, head(modText(m), [full ? (m.s === 'P' ? 'prefix' : 'suffix') : '', grade === 'bad' ? T('không cần', 'not needed') : tier(m), ...flags(m)].filter(Boolean).join(', ')), full && S.lang === 'vi' && h('p', { className: 'en' }, modEn(m)))));
-  if (show) r.steps.forEach((s, i) => rows.push(seg(i || drop ? 'raw' : 'hot', s.a.rm || s.a.all ? '↻' : s.count > 1 ? `${s.from}–${s.from + 1}` : s.from, head(useName(s.use), s.a.priced ? fmt(s.cost, g) : T('chưa có giá', 'no price')),
-    h('p', null, full && !i ? [explain(s), ' ', s.sure ? '' : [odds(s), s.chance == null ? '' : '.']] : odds(s)), risk(s.risk), s.other && alt(s.other, g))));
-  const left = r.open.P + r.open.S, planned = r.steps.reduce((a, s) => a + (s.a.rm || s.a.all ? 0 : s.count), 0);
+  if (show) r.steps.forEach((s, i) => rows.push(seg(i || drop ? 'raw' : 'hot', s.a.rm || s.a.all || s.a.marks || s.a.old ? '↻' : s.count > 1 ? `${s.from}–${s.from + 1}` : s.from, head(useName(s.use), s.a.priced ? fmt(s.cost, g) : T('chưa có giá', 'no price')),
+    h('p', null, full && !i ? [explain(s), ' ', s.sure || s.a.marks ? '' : [odds(s), s.chance == null ? '' : '.']] : odds(s)), risk(s.risk), s.other && alt(s.other, g))));
+  const left = r.open.P + r.open.S, planned = r.steps.reduce((a, s) => a + (s.a.rm || s.a.all || s.a.marks || s.a.old ? 0 : s.count), 0);
   if (show && left > planned && it.rarity === 'Rare' && r.status !== 'go') rows.push(seg('raw', '', h('p', { className: 'dim' }, T(`Còn trống ${r.open.P} prefix, ${r.open.S} suffix`, `${r.open.P} prefix and ${r.open.S} suffix open`))));
   return h('ol', { className: `blade${full ? ' full' : ''}` }, rows);
 }
@@ -133,7 +137,7 @@ export function rail(d, full = false) {
 const later = new Map();
 /** Tính phần nặng sau khi đã vẽ xong: lộ trình từ món này, hoặc chi phí làm món mới nếu nên bỏ. done(kết quả) được gọi một lần. */
 export function outlook(d, done) {
-  const { r, x, ch, it } = d, key = JSON.stringify([d.text, ch, priceSnap(it.game).date, S.custom[it.game]]); if (r.blocked || r.status === 'stop' || r.status === 'reroll' && it.rarity !== 'Normal') return null;
+  const { r, x, ch, it } = d, key = JSON.stringify([d.text, ch, priceKey(it.game)]); if (r.blocked || r.status === 'stop' || r.status === 'reroll' && it.rarity !== 'Normal') return null;
   if (later.has(key)) return later.get(key);
   setTimeout(() => { if (later.has(key)) return; let v = null; try { if (r.status === 'go') v = { go: route(x.ctx, x.st) }; else { const s = simulate(x.ctx, 60), k = it.rarity === 'Normal' ? null : route(x.ctx, x.st, 40, 5, -1e9); v = s && { fresh: { cost: s.cost.p50, good: s.typical.mods.filter(m => m.sc >= x.ctx.goodSc).length, score: s.score.p50 }, keep: k }; } } catch (e) { console.error(e); } later.set(key, v || {}); if (later.size > 60) later.delete(later.keys().next().value); done(); }, 30);
   return 'wait';
@@ -214,7 +218,7 @@ export function survival(ch) {
 const upCache = new Map();
 /** Mỗi ô: làm món mới (hoặc gắn rune vào ô trống) thì chịu đòn thêm bao nhiêu, tốn bao nhiêu. Tính từng ô một để giao diện không đứng. */
 export function upgrades(ch, done) {
-  const g = ch.game, key = JSON.stringify([ch.id, ch.level, ch.budget, ch.stats, ch.worn, ch.want, ch.style, ch.def, ch.weapon, ch.offhand, ch.safety, ch.area, ch.maxRes, ch.tune, priceSnap(g).date, S.custom[g]]); if (upCache.has(key)) return upCache.get(key);
+  const g = ch.game, key = JSON.stringify([ch.id, ch.level, ch.budget, ch.stats, ch.worn, ch.want, ch.style, ch.def, ch.weapon, ch.offhand, ch.safety, ch.area, ch.maxRes, ch.tune, priceKey(g)]); if (upCache.has(key)) return upCache.get(key);
   const all = SLOTS.map(([s]) => s).filter(s => slotClass(ch, s)), slots = all.filter(s => ch.worn[s]), out = { list: [], left: slots.length, total: slots.length, unknown: all.filter(s => !ch.worn[s]) }; upCache.set(key, out); if (upCache.size > 12) upCache.delete(upCache.keys().next().value);
   const c = full(ch), s0 = sheetOf(ch), D = G[g].foes, F = foes(D, ch), P = prices(g), gear = gearOf(ch);
   const one = () => {

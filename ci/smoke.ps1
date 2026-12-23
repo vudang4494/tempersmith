@@ -51,7 +51,8 @@ if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Mở Kho craft trong cửa sổ chính để chụp
 [void][W.U]::SetCursorPos($a.X + 483, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "4-materials.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
-[void][W.U]::SetCursorPos($a.X + 555, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "5-gems.png"
+[void][W.U]::SetCursorPos($a.X + 555, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 6; Shot "5-tricks.png"
+[void][W.U]::SetCursorPos($a.X + 610, $a.Y + 60); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot "5-gems.png"
 [void][W.U]::SetCursorPos(200, 420)
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
 Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonance`r`n--------`r`nSupport, Remnant`r`nLevel: 1"; Start-Sleep -Milliseconds 120

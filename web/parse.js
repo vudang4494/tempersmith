@@ -18,6 +18,7 @@ export function parseItem(text, games, preferred) {
   if (!it.base) return { ...it, error: 'base' };
 
   const q = /^Quality(?: \([^)]*\))?: \+?(\d+)%/m.exec(text), k = /^Sockets: (.+)$/m.exec(text);
+  const rq = /^Requires:.*?Level (\d+)/m.exec(text) || /^Requirements:\nLevel: (\d+)/m.exec(text.replace(/\r/g, '')); it.req = rq ? +rq[1] : null; // yêu cầu level ghi trên món: đúng cả khi có dòng được nâng bậc
   it.quality = q ? +q[1] : 0; it.sockets = k ? (k[1].match(/S/g) || []).length : 0; it.runes = (text.match(/\(rune\)\s*$/gm) || []).length;
   // Chỉ số phòng thủ ghi trên món (đã gồm dòng cộng, Quality và rune) và các dòng rune, enchant: dùng để biết món này cộng gì cho nhân vật
   const own = n => +(new RegExp(`^${n}: ([\\d,.]+)`, 'm').exec(text)?.[1] || '0').replace(/[,.]/g, ''); it.def = { armour: own('Armour'), evasion: own('Evasion(?: Rating)?'), es: own('Energy Shield') }; it.bonus = [];
@@ -46,6 +47,8 @@ function readMods(it, lines) {
   for (const raw of lines) {
     const h = /^\{ (.*?)(Implicit|Prefix|Suffix|Unique) Modifier(?: "(.*?)")?(?: \((?:Tier|Rank): (\d+)\))?/.exec(raw);
     if (h) { cur = { side: { Prefix: 'P', Suffix: 'S' }[h[2]], kind: h[2], name: h[3] || '', tier: +h[4] || null, fr: /Fractured/.test(h[1]), de: /Desecrated/.test(h[1]), cr: /Crafted/.test(h[1]), lines: [], raw: [] }; (h[2] === 'Implicit' ? it.implicits : it.mods).push(cur); continue; }
+    const mk = /^(Upgrading |Greater |Perfect )?(Forgemark|Bloodmark)$/.exec(raw.replace(FLAG, '')); // dấu đã đặt mà chưa rèn
+    if (mk) { const side = cur && !cur.lines.length ? cur.side : null; if (side) it.mods.splice(it.mods.indexOf(cur), 1); cur = null; (it.marks ??= []).push({ side, kind: mk[2] === 'Bloodmark' ? 'blood' : mk[1] === 'Upgrading ' ? 'up' : 'swap', min: mk[1] === 'Greater ' ? 35 : mk[1] === 'Perfect ' ? 50 : 0 }); continue; }
     let l = raw, flag = null; for (let m; (m = FLAG.exec(l));) { flag = m[1].toLowerCase(); l = l.slice(0, m.index); }
     if (/^(rune|enchant|scourge)$/.test(flag || '')) { it.bonus.push(strip(l)); continue; } if (/^\(.*\)$/.test(l)) continue;
     if (!cur) {
@@ -98,6 +101,9 @@ export function toState(ctx, it) {
       else { const l = lines[p.i].line, side = cands.find(e => e.m.x.some(x => template(x) === template(l)))?.s || (st.mods.filter(m => m.s === 'P').length < caps.P ? 'P' : 'S'); st.mods.push(pseudo(side, src, [l])); }
     }
   }
+  // Dấu đang chờ rèn chiếm một chỗ. Không rõ bên thì xếp vào bên còn trống.
+  const caps = ctx.game.rules.caps(st.r, ctx.base), room = s => caps[s] - st.mods.filter(m => m.s === s).length;
+  (it.marks || []).forEach((k, i) => { const s = k.side || (k.kind === 'blood' ? 'S' : room('S') > 0 ? 'S' : 'P'), d = ctx.dist({ ...st, r: 'R' }, { min: k.min, sides: s }); st.mods.push({ id: `mk${i}`, m: { i: 'mk', x: [] }, s, g: `#k${s}`, sc: 0, l: 1, mk: { min: k.min, kind: k.kind, v: s === 'P' ? d.meanP : d.meanS } }); });
   return { st, unsure };
 }
 
