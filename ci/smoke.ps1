@@ -44,19 +44,20 @@ if (-not $b.Top -or $b.X -lt 0 -or $b.W -ge $a.W -or $b.H -lt 200) { throw "Bang
 $i = New-Object Drawing.Bitmap 1, $b.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.X + 230, $b.Y, 0, 0, $i.Size); $top = $i.GetPixel(0, 0).ToString(); $end = $i.GetPixel(0, $b.H - 1).ToString()
 if ($top -ne $end) { throw "Day bang bi cat: vien tren $top, vien duoi $end" }
 $m = Rect; if ($m.W -ne $a.W -or $m.X -ne $a.X) { throw "Cua so chinh bi doi kich thuoc" }
-Start-Sleep 3; $b2 = Rect "Tempersmith panel"; if ($b2.H -ne $b.H) { throw "Bang doi chieu cao sau khi tinh xong" }
+# Cửa sổ chính thử món lên nhân vật bằng Path of Building rồi gửi sang bảng: đợi xong, bảng không được đổi cao quá một dòng chữ
+Start-Sleep 20; $b2 = Rect "Tempersmith panel"; "Bang sau khi thu do: $($b2 | ConvertTo-Json -Compress)"; Shot "2-panel-tried.png"; if ([Math]::Abs($b2.H - $b.H) -gt 30) { throw "Bang doi chieu cao sau khi tinh xong" }
 [void][W.U]::SetCursorPos(1000, 740); Start-Sleep 2
 $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Lò rèn: bấm nút, đợi giải xong, đánh vài nhát bằng phím cách, rồi cho tự rèn
 function Click($x, $y, $wait) { [void][W.U]::SetCursorPos($a.X + $x, $a.Y + $y); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep $wait }
-Click 184 60 14; Shot "4-forge.png"
+Click 322 60 14; Shot "4-forge.png"
 Click 500 200 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
-# Kèo: máy săn chạy ở luồng riêng
-Click 230 60 20; Shot "5-finds.png"
-Click 415 60 2; Shot "5-materials.png"
+# Tra cứu: nguyên liệu, kèo (máy săn chạy ở luồng riêng), gem
+Click 452 60 3; Shot "5-materials.png"
+Click 312 122 20; Shot "5-finds.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
-Click 475 60 2; Shot "5-gems.png"
+Click 223 122 2; Shot "5-gems.png"
 [void][W.U]::SetCursorPos(200, 420)
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
 Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonance`r`n--------`r`nSupport, Remnant`r`nLevel: 1"; Start-Sleep -Milliseconds 120
@@ -69,6 +70,9 @@ Add-Content $log '2026/12/23 09:10:00 2000 2caa05ff [DEBUG Client 1] Generating 
 Start-Sleep 4; $n = Rect "Tempersmith panel"; "Canh bao khu: $($n | ConvertTo-Json -Compress)"; Shot "7-area-warning.png"
 if ($n.X -lt 0 -or $n.X -gt 60 -or $n.H -lt 120) { throw "Canh bao khu khong hien dung" }
 Start-Sleep 9; $n2 = Rect "Tempersmith panel"; if ($n2.X -gt -30000) { throw "Canh bao khu khong tu an" }
-Click 341 60 6; Shot "8-survival.png"
+Click 385 60 6; Shot "8-survival.png"
+# Trang Nhân vật: bộ máy Path of Building chạy trong WebView2, quét xong phải có kế hoạch
+Click 202 60 25; Shot "9-character.png"
+$st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if (-not $st.plans.w1.good.Count) { throw "Path of Building trong app khong ra ke hoach" }; "Ke hoach: $($st.plans.w1.tried) thay doi da thu, $($st.plans.w1.good.Count) co loi"
 Stop-Process $p
 "OK"

@@ -1,0 +1,25 @@
+# Path of Building inside Tempersmith
+
+The app runs the calculation code of [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) unchanged except for syntax, on a Lua 5.2 interpreter (MIT) compiled to WebAssembly.
+
+Rebuild after a new Path of Building release:
+
+```sh
+python3 ci/engine/pack.py <PathOfBuilding-PoE2>/src /tmp/pob2 1_0        # copy and convert LuaJIT-only syntax
+node ci/engine/pack.mjs /tmp/pob2 web/engine/poe2.pack                   # one gzip file
+node --test test/engine.test.mjs                                         # numbers must match Path of Building
+```
+
+Rebuild the interpreter (needs `pip install ziglang` and the Lua 5.2 sources):
+
+```sh
+patch -p1 -d lua52 < ci/engine/lua52.patch && cp ci/engine/bridge.c ci/engine/lbit.c lua52/
+cd lua52 && python3 -m ziglang cc -target wasm32-wasi -O3 -flto -mnontrapping-fptoint -mbulk-memory -msign-ext -mexec-model=reactor \
+  -DLUA_COMPAT_ALL -D_WASI_EMULATED_SIGNAL -DLUA_USE_LONGLONG -Wno-everything -o ../web/engine/lua.wasm \
+  $(ls *.c | grep -v '^luac.c$\|^lua.c$\|^liolib.c$\|^loslib.c$\|^ltests.c$') -lwasi-emulated-signal \
+  -Wl,--export=__stack_pointer -Wl,-z,stack-size=4194304 -Wl,--strip-all
+```
+
+- `port.py`: turns `+=`, `continue`, `a?.b`, `const` and `|x| -> y` into plain Lua 5.2.
+- `bridge.c`: file reads and calls between JavaScript and Lua. Lua errors travel as JavaScript exceptions.
+- `pack.py` also skips parsing thousands of sample items at start and fixes the comparison of sceptres, which dropped the off-hand.

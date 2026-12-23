@@ -1,5 +1,5 @@
 // Trang "Kèo": những gì máy săn tìm được cho nhân vật đang chọn, cộng phần mẹo của streamer đã kiểm.
-import { G, S, T, art, char, famName, fmt, full, gearOf, givesText, h, market, pct, priceKey, priceSnap, save, useName, wornGrade, wornItem } from './common.js';
+import { G, S, T, art, char, famName, fmt, full, gearOf, givesText, h, market, pct, planStamp, priceKey, priceSnap, save, useName, wornGrade, wornItem } from './common.js';
 import { resOf } from './advice.js';
 import { swaps } from './hunt.js';
 import { ask } from './jobs.js';
@@ -11,7 +11,7 @@ let paint = () => {}; const found = new Map(), sureMemo = new Map(); let tab = '
 /** Trang nào đang mở thì nhận tin khi máy quét xong thêm một ô. */
 export const onFound = f => { paint = f; };
 const slotsOf = ch => SLOTS.map(([s]) => s).filter(s => s !== 'ring2' && slotClass(ch, s));
-const who = ch => JSON.stringify([ch.id, ch.level, ch.style, ch.def, ch.weapon, ch.offhand, ch.want, ch.stats, ch.budget, ch.worn]), keyOf = ch => who(ch) + JSON.stringify(priceKey(ch.game));
+const who = ch => JSON.stringify([ch.id, ch.level, ch.style, ch.def, ch.weapon, ch.offhand, ch.want, ch.stats, ch.budget, ch.worn, planStamp(ch)]), keyOf = ch => who(ch) + JSON.stringify(priceKey(ch.game));
 /** Quét từng ô đồ ở luồng riêng. Kết quả hiện dần. */
 function scan(ch) {
   const k = keyOf(ch); let R = found.get(k); if (R) return R; if (found.size > 6) found.clear(); const last = S.found?.[ch.id], old = last?.who === who(ch); found.set(k, R = { todo: slotsOf(ch), rows: old ? last.rows : [], all: slotsOf(ch).length, old }); // cùng nhân vật, chỉ khác giá: hiện kết quả lần trước trong lúc quét lại

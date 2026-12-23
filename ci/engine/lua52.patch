@@ -1,0 +1,108 @@
+diff -ru -x bridge.c -x lbit.c -x ltests.c lupa-2.9/third-party/lua52/ldo.c src52/ldo.c
+--- lupa-2.9/third-party/lua52/ldo.c	2026-12-17 14:21:22.001240000 +0700
++++ src52/ldo.c	2026-12-23 13:35:57.760472473 +0700
+@@ -5,7 +5,9 @@
+ */
+ 
+ 
++#if !defined(__wasm__)
+ #include <setjmp.h>
++#endif
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -46,6 +48,13 @@
+ ** C++ code, with _longjmp/_setjmp when asked to use them, and with
+ ** longjmp/setjmp otherwise.
+ */
++#if defined(__wasm__)
++__attribute__((import_module("host"), import_name("try"))) void host_try(void (*f)(lua_State *, void *), lua_State *L, void *ud);
++__attribute__((import_module("host"), import_name("throw"), noreturn)) void host_throw(void);
++#define LUAI_THROW(L,c) host_throw()
++#define LUAI_TRY(L,c,a) host_try(f, L, ud);
++#define luai_jmpbuf int
++#endif
+ #if !defined(LUAI_THROW)
+ 
+ #if defined(__cplusplus) && !defined(LUA_USE_LONGJMP)
+diff -ru -x bridge.c -x lbit.c -x ltests.c lupa-2.9/third-party/lua52/linit.c src52/linit.c
+--- lupa-2.9/third-party/lua52/linit.c	2026-12-17 14:21:22.001240000 +0700
++++ src52/linit.c	2026-12-23 13:36:08.976333087 +0700
+@@ -26,17 +26,21 @@
+ ** these libs are loaded by lua.c and are readily available to any Lua
+ ** program
+ */
++int luaopen_bit(lua_State *L);
+ static const luaL_Reg loadedlibs[] = {
+   {"_G", luaopen_base},
+   {LUA_LOADLIBNAME, luaopen_package},
+   {LUA_COLIBNAME, luaopen_coroutine},
+   {LUA_TABLIBNAME, luaopen_table},
++#if !defined(__wasm__)
+   {LUA_IOLIBNAME, luaopen_io},
+   {LUA_OSLIBNAME, luaopen_os},
++#endif
+   {LUA_STRLIBNAME, luaopen_string},
+   {LUA_BITLIBNAME, luaopen_bit32},
+   {LUA_MATHLIBNAME, luaopen_math},
+   {LUA_DBLIBNAME, luaopen_debug},
++  {"bit", luaopen_bit},
+   {NULL, NULL}
+ };
+ 
+diff -ru -x bridge.c -x lbit.c -x ltests.c lupa-2.9/third-party/lua52/loslib.c src52/loslib.c
+--- lupa-2.9/third-party/lua52/loslib.c	2026-12-17 14:21:22.002240200 +0700
++++ src52/loslib.c	2026-12-23 13:35:57.764540882 +0700
+@@ -54,7 +54,7 @@
+ #elif !defined(lua_tmpnam)
+ 
+ #define LUA_TMPNAMBUFSIZE	L_tmpnam
+-#define lua_tmpnam(b,e)		{ e = (tmpnam(b) == NULL); }
++#define lua_tmpnam(b,e)		{ e = (NULL == NULL); }
+ 
+ #endif
+ 
+diff -ru -x bridge.c -x lbit.c -x ltests.c lupa-2.9/third-party/lua52/lstrlib.c src52/lstrlib.c
+--- lupa-2.9/third-party/lua52/lstrlib.c	2026-12-17 14:21:22.003240000 +0700
++++ src52/lstrlib.c	2026-12-23 13:34:12.859510371 +0700
+@@ -916,20 +916,14 @@
+         }
+         case 'd': case 'i': {
+           lua_Number n = luaL_checknumber(L, arg);
+-          LUA_INTFRM_T ni = (LUA_INTFRM_T)n;
+-          lua_Number diff = n - (lua_Number)ni;
+-          luaL_argcheck(L, -1 < diff && diff < 1, arg,
+-                        "not a number in proper range");
++          LUA_INTFRM_T ni = (n > -9.2e18 && n < 9.2e18) ? (LUA_INTFRM_T)n : 0;
+           addlenmod(form, LUA_INTFRMLEN);
+           nb = sprintf(buff, form, ni);
+           break;
+         }
+         case 'o': case 'u': case 'x': case 'X': {
+           lua_Number n = luaL_checknumber(L, arg);
+-          unsigned LUA_INTFRM_T ni = (unsigned LUA_INTFRM_T)n;
+-          lua_Number diff = n - (lua_Number)ni;
+-          luaL_argcheck(L, -1 < diff && diff < 1, arg,
+-                        "not a non-negative number in proper range");
++          unsigned LUA_INTFRM_T ni = (n > -9.2e18 && n < 9.2e18) ? (unsigned LUA_INTFRM_T)(LUA_INTFRM_T)n : 0;
+           addlenmod(form, LUA_INTFRMLEN);
+           nb = sprintf(buff, form, ni);
+           break;
+diff -ru -x bridge.c -x lbit.c -x ltests.c lupa-2.9/third-party/lua52/luaconf.h src52/luaconf.h
+--- lupa-2.9/third-party/lua52/luaconf.h	2026-12-17 14:21:22.004240300 +0700
++++ src52/luaconf.h	2026-12-23 13:37:51.136780250 +0700
+@@ -505,6 +505,14 @@
+ #define LUA_NANTRICK
+ 
+ 
++/* WebAssembly: con trỏ 32 bit, số thực little endian; ép số đã có lệnh bão hoà nên không cần mẹo cộng */
++#elif defined(__wasm__)
++
++#define LUA_IEEEENDIAN		0
++#define LUA_NANTRICK
++#define LUA_IEEE754TRICK
++#define LUA_IEEELL
++
+ /* pentium 32 bits? */
+ #elif defined(__i386__) || defined(__i386) || defined(__X86__) /* }{ */
+ 

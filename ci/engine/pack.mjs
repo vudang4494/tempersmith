@@ -1,0 +1,6 @@
+// Gói mọi file của Path of Building thành một file: 4 byte độ dài mục lục, mục lục JSON, rồi nội dung nối nhau. Nén gzip.
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { basename, dirname, join } from 'node:path';
+const [dir, out, skip = ''] = process.argv.slice(2), no = skip ? new RegExp(skip) : null, idx = {}, parts = []; let at = 0;
+const walk = d => { for (const f of readdirSync(join(dir, d)).sort()) { const p = d ? `${d}/${f}` : f; if (statSync(join(dir, p)).isDirectory()) walk(p); else if (!no?.test(p)) { const b = readFileSync(join(dir, p)); idx[p] = [at, b.length]; at += b.length; parts.push(b); } } };
+walk(''); const j = Buffer.from(JSON.stringify(idx)), n = Buffer.alloc(4); n.writeUInt32LE(j.length); const z = gzipSync(Buffer.concat([n, j, ...parts]), { level: 9 }); writeFileSync(out, z); const info = join(dirname(out), 'info.json'), name = basename(out, '.pack'), all = existsSync(info) ? JSON.parse(readFileSync(info)) : {}; all[name] = { size: z.length, version: /number="([\d.]+)"/.exec(readFileSync(join(dir, 'manifest.xml'), 'utf8'))?.[1] || '' }; writeFileSync(info, JSON.stringify(all) + '\n');
+console.log(Object.keys(idx).length, 'file', at, '->', z.length);

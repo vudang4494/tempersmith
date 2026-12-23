@@ -1,29 +1,26 @@
-**New: the forge**
-- The app now opens on an anvil you can use. Pick an item and up to three modifiers, press Space to strike with real odds, or let it forge to the end. Every material shows whether it is the cheapest choice or how much it wastes, and a chart shows how lucky you are.
-- Continue a real item: copy it in game, then "Try the next strikes".
-- Buy or craft: the highest price worth paying, and a button that opens the official trade site with the modifiers filled in.
+**The app now runs the real Path of Building on your character (PoE2)**
 
-**New: finds**
-- What to craft first: every pair and trio of useful modifiers on every slot of your character, ranked by gain per currency spent.
-- PoE1: every Harvest "add a modifier" craft that can only give one kind of modifier, such as +1 to all Lightning Skill Gems on an amulet.
-- PoE2: lord omen and side omen combinations with one or two outcomes, and 3-for-1 upgrades that make a profit at Hardcore prices.
-- New checked trick: Greater and Perfect Exalted Orbs usually cost more per hit than plain ones.
+Earlier versions scored each item with a general table. On a real level 72 character that advice was wrong: a recommended amulet cost 8.5 Divine and lowered damage by 14%, a belt left Lightning Resistance at 60%, and a body armour lost 21% of the Spirit. This release replaces that core.
 
-**Fixed: wrong numbers in 0.6.0**
-- The solver always used the lowest item level that allows the chosen modifiers. That is often wrong in PoE2: +2 Minion Skills with tier 2 Spirit on a sceptre costs about 7 Divine at item level 82, not 16. It now tries every item level.
-- PoE1: attack modifiers have half weight on wands, sceptres, rune daggers and caster staves. The app counted them in full. +1 all / +1 Physical on a wand now averages 7.7 Divine instead of 8.3.
-- "Penetrate Lightning Resistance" was read as your own resistance, and damage against Broken Armour as your own Armour. Both scores and translations are corrected.
+- **Paste your Path of Building or poe.ninja code** and the app tries more than a thousand changes on that exact character: quality, sockets, runes, soul cores, idols, anoints, catalysts, support gems and new items.
+- **Drag a budget** and see the best set of steps for that money, in order, with what each one adds. Plans never break your resistances, attribute requirements, Spirit or movement speed.
+- **Slot by slot: keep or replace.** Which three modifiers would really beat what you wear, and what they cost to craft.
+- **Copy any item in game** and the panel says "Wear it" or "Do not wear": damage, toughness, resistances lost, and whether the asking price beats spending the same currency elsewhere.
+- **Every crafting page uses the measured values too.** On six Hardcore ladder characters, the best four modifiers picked by the old table reached 84% of the possible gain; the measured ones reach 95%.
+- Mark a step as done and the rest is recalculated. Copy the shopping list with one click.
+
+**Checked**
+- 864 numbers on six Hardcore characters (Infernalist, Lich, Titan, Chronomancer, Infiltrator, Knight; level 72 to 99) are identical to the original Path of Building 0.27.0.
+- Combined plans are recalculated as a whole, so ten steps that overlap are not counted ten times.
 
 **Tiếng Việt**
-- Trang Lò rèn: craft thử từng nhát với tỉ lệ thật, mỗi nguyên liệu được chấm rẻ nhất hay phí bao nhiêu, kèm biểu đồ may rủi. Đưa được món thật trong game lên đe.
-- Trang Kèo: nên craft gì trước, Harvest chắc 100% (PoE1), omen chắc ăn và đổi 3 lấy 1 có lãi (PoE2), mẹo đã kiểm.
-- Nút tìm món trên trang trade với sẵn các dòng, kèm giá trần nên trả.
-- Sửa số sai của 0.6.0: chọn sai item level (PoE2 có món rẻ đi hơn một nửa), dòng Attack trên vũ khí caster PoE1 tính nặng gấp đôi, và dòng xuyên kháng bị hiểu thành kháng của mình.
+- App chạy đúng Path of Building ngay bên trong (PoE2). Dán mã nhân vật là app thử hơn một nghìn thay đổi trên chính nhân vật đó, rồi xếp việc nên làm theo ngân sách bạn kéo.
+- Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit hay chạy chậm đi.
+- Copy một món trong game: bảng nói "Nên mặc" hay "Đừng mặc", hơn kém bao nhiêu, và giá rao có đáng không.
+- Các trang craft cũng chấm điểm dòng theo số đo trên nhân vật của bạn.
 
-PoE2 odds are community estimates, because the game does not publish modifier weights. For the "1 or 2 modifiers cannot be changed" bench crafts nobody has measured which modifier is protected when there are more, so the worst case is used. An Orb of Alteration is assumed to give one or two modifiers equally often. Imprints, influence crafts and Recombinators are not part of the solver. The Hardcore market is thin, so a listed profit holds for a few trades only.
+**Limits.** The plan needs a Path of Building code and works for PoE2; PoE1 characters keep the earlier pages for now. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres, or Swift Affliction on a skill it treats as a pure hit; the app says so where it matters. "Toughness" combines the largest hit you survive of each damage type with total effective life. PoE2 modifier odds are community estimates, because the game does not publish weights. The Hardcore market is thin: prices move.
 
-Boss hits are average values estimated by Path of Building; critical hits, map and monster modifiers are not included. The × figures for gems are estimates for comparing supports, not real DPS.
+The scan uses about 300 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
-The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
-
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

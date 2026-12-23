@@ -4,6 +4,8 @@ import { forgeLine } from './forge-ui.js';
 import { gemPanel } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { mixText, numText } from './live-ui.js';
+import { packed, ready } from './engine.js';
+import { askMain, strip, waiting } from './wear.js';
 import { NOTE, S, T, analyse, api, areaName, art, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
@@ -26,13 +28,13 @@ export function draw(d) {
   const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on;
   box.replaceChildren(...[
     h('header', { className: `phead ${it.rarity}` }, h('h1', null, it.name), tools, h('p', null, it.name !== it.base.n ? `${it.base.n}, ` : '', `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
-    !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, rail(d, false, held),
+    !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, rail(d, false, held),
     wants.length && !held ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && h('p', { className: 'pnote mark' }, mark), held ? '' : foot(d)].filter(Boolean));
 }
 let sent = 0;
 /** Chiều cao nội dung làm tròn lên, và kéo bảng cho đúng số đó để viền dưới nằm sát mép cửa sổ. */
 const tall = () => { box.style.minHeight = ''; const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
-function show(text) { const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else draw(d); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
+function show(text) { const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
 // Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
 new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
 
@@ -50,7 +52,7 @@ function onLog(e) {
 
 // Font phải có sẵn trước lần hiện đầu, vì chiều cao được đo ngay khi vẽ
 await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
-await load();
+await Promise.all([load(), ready()]);
 listen({ item: show, state: load, log: onLog });
 window.tempersmith = { show, draw, S, log: onLog };
 document.body.dataset.ready = '1';

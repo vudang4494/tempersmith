@@ -1,5 +1,5 @@
 // Trang "Lò rèn": chọn loại đồ và 1 đến 3 dòng, đánh thử trên đe, xem công thức rẻ nhất và theo dõi món đang làm dở trong game.
-import { G, L, S, T, analyse, art, char, famName, fmt, full, givesText, h, head, market, openLink, priceKey, priceSnap, save, seg, unit, useName } from './common.js';
+import { G, L, S, T, analyse, art, char, famName, fmt, full, givesText, h, head, market, openLink, planStamp, priceKey, priceSnap, save, seg, unit, useName } from './common.js';
 import { Ctx } from './core.js';
 import { Anvil, fromReal } from './craft.js';
 import { clash, fam } from './families.js';
@@ -27,7 +27,7 @@ export const classesOf = game => [...new Set(game.bases.filter(b => !b.h && WEAR
 
 const ctxMemo = new Map();
 /** Điểm từng dòng theo nhân vật, chỉ để xếp dòng hợp lên trước. */
-export function scoring(ch, base) { const k = JSON.stringify([ch.id, ch.level, ch.style, ch.def, ch.want, base.n]); if (!ctxMemo.has(k)) { if (ctxMemo.size > 8) ctxMemo.clear(); ctxMemo.set(k, new Ctx(G[ch.game], full(ch), base, 86, market(ch.game))); } return ctxMemo.get(k); }
+export function scoring(ch, base) { const k = JSON.stringify([ch.id, ch.level, ch.style, ch.def, ch.want, base.n, planStamp(ch)]); if (!ctxMemo.has(k)) { if (ctxMemo.size > 8) ctxMemo.clear(); ctxMemo.set(k, new Ctx(G[ch.game], full(ch), base, 86, market(ch.game))); } return ctxMemo.get(k); }
 const goalOf = ch => (S.force ??= {})[ch.id];
 function state(ch) {
   const g = G[ch.game], cur = goalOf(ch); if (cur && g.byName.get(cur.base)) return cur;

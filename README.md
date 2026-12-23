@@ -1,6 +1,22 @@
 # Tempersmith
 
-Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on Windows. Point at an item, press Ctrl+C, and a panel opens next to your cursor: what to use next, the odds, the cost, and when to stop. [Tiếng Việt](README.vi.md)
+Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows. Paste your character and it tells you what to spend your currency on; point at an item, press Ctrl+C, and a panel next to your cursor says whether to wear it and what to craft next. [Tiếng Việt](README.vi.md)
+
+![Drag the budget: the curve shows damage and toughness, the list shows what to do in order](docs/character.png)
+
+## Your character, really calculated (PoE2)
+
+The app runs the calculation code of [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) itself, on your exact character. No scoring table in between.
+
+- **Paste a code** from Path of Building or poe.ninja. More than a thousand changes are tried on it: quality, sockets, runes, soul cores, idols, anoints, catalysts, support gems, new items.
+- **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, and a plan never breaks resistances, attribute requirements, Spirit or movement speed.
+- **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
+- **Wear it or not.** Copy any item: damage and toughness change, resistances lost, and whether the asking price beats spending the same currency elsewhere.
+- **Crafting advice follows the same numbers.** Modifiers are ranked by what Path of Building measured on your character. On six Hardcore ladder characters the best four modifiers reach 95% of the possible gain this way, against 84% with a general table.
+
+Checked: 864 numbers on six Hardcore ladder characters are identical to the original program, and `test/engine.test.mjs` repeats the comparison on a made-up character. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. PoE1 characters use the older pages for now.
+
+## In game
 
 ![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.png)
 
@@ -10,7 +26,7 @@ Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on W
 - **"I want this one."** Pick Life, a resistance or a skill level and see every sensible way to get it, best first.
 - **Tells you why.** Every step comes with its reason, where to get the material, the cost of the whole route, and what to do if it misses.
 - **Knows when to stop.** Continuing, stopping and starting over are compared within your budget, and checked by simulation.
-- **Fits your character.** Class, level, damage type, what you wear and the damage type most likely to kill you.
+- **Fits your character.** Measured on it when you pasted a code, otherwise from class, level, damage type and what you wear.
 - **Plans from a white base** for any slot.
 - **Hardcore trade prices** of both games, refreshed hourly from poe.ninja and editable.
 - Vietnamese and English.
@@ -112,7 +128,7 @@ Grinding Gear Games does not approve individual tools and can change its policy.
 ## How it decides
 
 1. **Pool.** Every modifier that can roll on the base at its item level, minus groups already present, minus tiers below the orb's minimum modifier level (a modifier family always keeps its best tier).
-2. **Score.** Each modifier is weighted by your character (0 to 100 for six ideal top-tier modifiers). Harmful lines count against the item.
+2. **Score.** Each modifier is worth what Path of Building measured on your character; without a code, a general table for your class and damage type is used (0 to 100 for six ideal top-tier modifiers). Harmful lines count against the item.
 3. **Survival.** With your Life and resistances known, defensive modifiers are weighted by how much they raise the hits you survive in your current area. Formulas follow Path of Building's `CalcDefence.lua`: armour A / (A + 10 × hit) in PoE2 and A / (A + 5 × hit) in PoE1; chaos takes double Energy Shield in PoE2 and bypasses it in PoE1. The score is measured against the best item at the item level your character can find.
 4. **Decision.** For every legal action: expected final score, including what the remaining open slots are worth, minus cost scaled by your budget. When to drop a Magic item is solved as an optimal stopping problem, then the value of starting over is measured by simulation.
 
@@ -137,7 +153,7 @@ A method only shows up in the advice when it has a current Hardcore price, or on
 ## Develop
 
 ```sh
-node --test test/*.test.mjs             # engine: rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks, route solver
+node --test test/*.test.mjs             # Path of Building engine, plans, rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks, route solver
 go test ./...                           # local server; on Windows also the clipboard rule
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
@@ -145,10 +161,10 @@ node ci/make-areas.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>    # reb
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/me-ui.js` is the character page and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
-Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
+Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

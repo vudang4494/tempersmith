@@ -1,0 +1,183 @@
+// Lập kế hoạch nâng nhân vật: gom mọi việc làm được, hỏi Path of Building từng việc, rồi chọn cách tiêu tiền tốt nhất.
+// Không có điểm số tự chế ở đây: mọi con số là chỉ số nhân vật trước và sau do Path of Building tính.
+import { fam } from './families.js';
+import { mid, template } from './keys.js';
+import { cheapest, conflict } from './solve.js';
+
+export const HITS = ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'];
+const SHARE = { Physical: 0.35, Fire: 0.15, Cold: 0.15, Lightning: 0.15, Chaos: 0.2 }, ELE = ['Fire', 'Cold', 'Lightning'];
+/** Độ trâu: đòn to nhất chịu được của từng loại lấy trung bình điều hoà (loại yếu nhất kéo xuống mạnh nhất), ghép với máu hiệu dụng. */
+export function tough(r) { let h = 0; for (const t of HITS) h += SHARE[t] / Math.max(1, r[`${t}MaximumHitTaken`]); return Math.sqrt(Math.max(1, r.TotalEHP) / h); }
+const ln = (a, b) => a > 0 && b > 0 ? Math.log(a / b) : 0, mix = (d, t, taste) => taste * d + (1 - taste) * t;
+/** Lời của một thay đổi, thang logarit nên cộng dồn được. taste: 0 chỉ cần trâu, 1 chỉ cần damage. */
+export function gain(r, b, taste = 0.35, fast = false) { const dmg = ln(r.dps, b.dps), t = fast ? 0 : ln(tough(r), tough(b)); return { dmg, tough: t, sum: mix(dmg, t, taste) }; }
+/** Những thứ không được đánh đổi: kháng tụt dưới trần, thiếu chỉ số để mặc đồ, mất Spirit, chậm đi. */
+export function broken(r, b) {
+  for (const e of ELE) if (r[e] < Math.min(b[`${e}Max`] || 75, b[e])) return e;
+  for (const a of ['Str', 'Dex', 'Int']) if (r[`Req${a}`] - r[a] > Math.max(0, b[`Req${a}`] - b[a])) return a;
+  if (r.Spirit < b.Spirit - Math.max(5, b.Spirit * 0.02)) return 'Spirit'; if (r.EffectiveMovementSpeedMod < b.EffectiveMovementSpeedMod - 1e-6) return 'Speed'; return null;
+}
+/** Dòng xuống hàng giữa câu thì nối lại. */
+export function whole(lines) { const o = []; for (const x of lines.flatMap(y => y.split('\n'))) if (o.length && /^[a-z]/.test(x)) o[o.length - 1] += ` ${x}`; else o.push(x); return o; }
+/** Dòng chỉ có tác dụng khi người chơi làm điều gì đó. */
+export const conditional = x => /\b(if you|if an?|while (?!Dead)|when|whenever|recently|during|on (hit|kill)|until|every \d|after)\b/i.test(x);
+
+export const LIQUID = { Ire: 'Diluted Liquid Ire', Guilt: 'Diluted Liquid Guilt', Greed: 'Diluted Liquid Greed', Paranoia: 'Liquid Paranoia', Envy: 'Liquid Envy', Disgust: 'Liquid Disgust', Despair: 'Liquid Despair', Fear: 'Concentrated Liquid Fear', Suffering: 'Concentrated Liquid Suffering', Isolation: 'Concentrated Liquid Isolation', Melancholy: 'Potent Liquid Melancholy', Ferocity: 'Potent Liquid Ferocity', Contempt: 'Potent Liquid Contempt' };
+const CATALYST = ['Flesh Catalyst', 'Neural Catalyst', 'Carapace Catalyst', "Uul-Netol's Catalyst", "Xoph's Catalyst", "Tul's Catalyst", "Esh's Catalyst", "Chayula's Catalyst", 'Reaver Catalyst', 'Sibilant Catalyst', 'Skittering Catalyst', 'Adaptive Catalyst', 'Necrotic Catalyst'];
+const SOCKETED = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots'], JEWELLERY = /Ring|Amulet|Belt|Quiver/;
+/** Số lỗ khảm thêm được bằng Artificer's Orb: áo và vũ khí hai tay 2, còn lại 1. */
+export const maxSockets = g => JEWELLERY.test(g.type) ? 0 : /^(Two Hand|Bow|Crossbow|Staff|Warstaff|Quarterstaff|Talisman|Body Armour)/.test(g.type) ? 2 : 1;
+/* Mỗi viên tăng Quality 2 đến 4% ở PoE2; tính mức thấp. Gemcutter's Prism 5%. */
+const PER = 2, polish = (slot, g) => /^(Wand|Staff|Sceptre)$/.test(g.type) ? "Arcanist's Etcher" : slot.startsWith('Weapon') && !/Focus|Shield|Buckler|Targe/.test(g.type) ? "Blacksmith's Whetstone" : "Armourer's Scrap";
+/* Cùng một cơ chế thì cộng dồn kém: chỉ lấy một */
+const KIN = [[/taken from Mana before Life/i, 'mana']], kin = L => KIN.find(([re]) => (L || []).some(x => re.test(x)))?.[1] || null;
+const count = L => { const m = new Map(); for (const [n, q] of L) m.set(n, (m.get(n) || 0) + q); return [...m]; };
+
+/** Mọi việc làm được ngay trên đồ và gem đang có. place: hai việc cùng place thì chỉ chọn một. */
+export async function chores(ask, info, P, { max = Infinity } = {}) {
+  const out = [], add = (o, use) => { const u = count(use); let cost = 0; for (const [n, q] of u) { if (!(P[n] > 0)) return; cost += P[n] * q; } if (cost <= max) out.push({ ...o, use: u, cost, kin: kin(o.lines) }); };
+  const G = Object.entries(info.gear).filter(([, g]) => !g.corrupted), S = G.filter(([s, g]) => SOCKETED.includes(s) && !JEWELLERY.test(g.type));
+  for (const [slot, g] of S) if (g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: g.quality, try: { slot, quality: 20 } }, [[polish(slot, g), Math.ceil((20 - g.quality) / PER)]]);
+  const R = S.length ? await ask('runes', { slots: S.map(x => x[0]) }) : {}, FIXED = /additional Crafted|Modifier allowed|Can roll |Transforms|When socketed|Destroys|-Touched/; // rune đổi cấu trúc món đồ: gỡ ra là hỏng món
+  for (const [slot, g] of S) { const have = g.runes.slice(0, g.sockets).map(x => x || 'None'), n = Math.max(g.sockets, maxSockets(g)); while (have.length < g.sockets) have.push('None');
+    for (let i = 0; i < Math.min(n, g.sockets + 1); i++) { if (i && have.slice(0, i).includes(have[i])) continue; const fresh = i >= g.sockets, twins = [], was = whole(R[slot]?.now?.[i]?.lines || []); if (!fresh && was.some(x => FIXED.test(x))) continue; for (let k = i + 1; k < n; k++) if (fresh || have[k] === have[i]) twins.push(k); // lỗ giống hệt nhau thì chỉ đo một lần
+      for (const r of R[slot]?.list || []) { if (have[i] === r.name || r.lines.some(x => FIXED.test(x)) || r.limit && have.filter(x => x === r.name).length >= r.limit) continue; const set = [...have]; set[i] = r.name; add({ kind: 'rune', place: `r:${slot}:${i}`, slot, socket: i, fresh, twins: r.limit === 1 ? [] : twins, name: r.name, limit: r.limit, old: fresh || have[i] === 'None' ? null : have[i], lines: whole(r.lines), was: was.length ? was : null, try: { slot, runes: set } }, [[r.name, 1], ...(fresh ? [["Artificer's Orb", 1]] : [])]); } } }
+  for (const [slot, g] of G) if (/^(Ring|Amulet)/.test(slot) && !g.catalyst) CATALYST.forEach((c, i) => add({ kind: 'catalyst', place: `c:${slot}`, slot, name: c, try: { slot, catalyst: i + 1 } }, [[c, 20 / PER]]));
+  const main = info.skills.find(s => s.i === info.main); if (main) main.gems.forEach((x, k) => { if (!x.support && x.id && !x.corrupted && (x.quality || 0) < 20 && k === 0) add({ kind: 'gemq', place: 'gemq', group: main.i, name: x.name, from: x.quality || 0, fast: true, try: { group: main.i, index: k + 1, gem: x.id, level: x.level, quality: 20 } }, [["Gemcutter's Prism", Math.ceil((20 - (x.quality || 0)) / 5)]]); });
+  const am = info.gear.Amulet; if (am && !am.corrupted) { const L = [], N = await ask('notables'), was = whole(N.now || []), dup = new Set(); for (const n of N.list) { const lines = whole(n.lines), sure = lines.filter(x => !conditional(x)), use = n.recipe.map(x => [LIQUID[x] || x, 1]); if (sure.length && !dup.has(n.name)) dup.add(n.name) && L.push([{ kind: 'anoint', place: 'anoint', slot: 'Amulet', name: n.name, recipe: n.recipe.map(x => LIQUID[x] || x), lines, old: am.anoint[0] || null, was: am.anoint[0] ? was : null, part: sure.length < lines.length, try: sure.length < lines.length ? { slot: 'Amulet', anoint: [], lines: sure } : { slot: 'Amulet', anoint: [n.name] }, real: { slot: 'Amulet', anoint: [n.name] } }, use]); } const k = out.length; for (const x of L) add(...x); out.push(...out.splice(k).sort((a, b) => a.cost - b.cost)); }
+  return out;
+}
+/* Rune cũ có tác dụng riêng ngoài chỉ số thường thì phải lời rõ mới đổi */
+const PLAIN = /^(?:[+\d.%\s-]|to|of|and|increased|maximum|Life|Mana|Resistances?|Fire|Cold|Lightning|Chaos|all|Elemental|Armour|Evasion|Energy|Shield|Rating|Strength|Dexterity|Intelligence|,)*$/;
+/** Hỏi Path of Building từng việc, theo lô để giao diện kịp vẽ. Trả về các việc có lời và không làm hỏng gì. */
+export async function measure(ask, list, base, { taste, tick = () => {}, size = 10, floor = 0.002 } = {}) {
+  const good = []; let done = 0;
+  for (let i = 0; i < list.length;) { const fast = !!list[i].fast, part = []; while (i < list.length && part.length < size && !!list[i].fast === fast) part.push(list[i++]); const R = await ask('try', { list: part.map(c => c.try), fast });
+    part.forEach((c, k) => { const r = R[k]; done++; if (r.error) { c.error = r.error; return; } c.bad = fast ? null : broken(r, base); Object.assign(c, gain(r, base, taste, fast), fast ? null : split(r, base)); c.d = Object.fromEntries(ELE.concat('Chaos', 'Spirit', 'Str', 'Dex', 'Int').map(k => [k, r[k] - base[k]]).filter(x => x[1])); if (c.bad || Math.max(c.dmg, c.tough) < (c.was && !PLAIN.test(c.was.join(' ')) ? 0.02 : floor) || c.dmg < -0.01 && c.tough < 0.03 || c.tough < -0.01 && c.dmg < 0.03) return; good.push(c); for (const s of c.twins || []) good.push({ ...c, socket: s, twin: c.socket, place: `r:${c.slot}:${s}` }); });
+    if (tick(done, list.length, good) === false) return good; }
+  return good;
+}
+/** Support cho skill chính: đo từng cái trong mỗi ô, giữ cách đổi tốt nhất của từng ô. */
+export async function supports(ask, info, base, taste, tick = () => true) {
+  const m = info.skills.find(s => s.i === info.main); if (!m || !(base.dps > 0)) return []; const idx = m.gems.map((g, k) => [g, k + 1]).filter(([g]) => g.support), S = (await ask('supports', { group: m.i })), have = new Set(m.gems.map(g => g.name)), famOf = new Map(S.map(s => [s.name, s.family])), F = new Set(m.gems.map(g => famOf.get(g.name)).filter(Boolean)), last = m.gems.length + 1, L = S.filter(s => !have.has(s.name)), run = async (list, lab) => { const R = []; for (let i = 0; i < list.length; i += 16) { R.push(...await ask('try', { list: list.slice(i, i + 16), fast: true })); if (tick(lab, Math.min(list.length, i + 16), list.length) === false) return null; } return R; };
+  const A = await run(L.map(s => ({ group: m.i, index: last, gem: s.id })), 'add'); if (!A) return []; const top = L.map((s, i) => ({ s, v: A[i].error ? -9 : ln(A[i].dps, base.dps) })).filter(x => x.v > 0.01).sort((a, b) => b.v - a.v).slice(0, 10); if (!top.length) return [];
+  const T = idx.flatMap(([g, k]) => top.filter(x => !F.has(x.s.family) || x.s.family === famOf.get(g.name)).map(x => ({ g, k, x }))), R = await run(T.map(t => ({ group: m.i, index: t.k, gem: t.x.s.id })), 'swap'); if (!R) return [];
+  const O = await ask('try', { list: idx.map(([, k]) => ({ off: true, group: m.i, index: k })) }), blind = new Set(idx.filter((_, i) => !O[i].error && O[i].dps >= base.dps * 0.995).map(x => x[1]));
+  const best = new Map(); T.forEach((t, i) => { const r = R[i]; if (r.error || r.SpiritUnreserved < base.SpiritUnreserved - 1) return; const v = ln(r.dps, base.dps); if (v > 0.015 && v > (best.get(t.x.s.name)?.dmg ?? 0)) best.set(t.x.s.name, { kind: 'support', place: `s:${t.k}`, group: m.i, name: t.x.s.name, tier: t.x.s.tier, old: t.g.name, blind: blind.has(t.k), use: [], cost: 0, fast: true, dmg: v, tough: 0, sum: mix(v, 0, taste), try: { group: m.i, index: t.k, gem: t.x.s.id }, d: {} }); });
+  return [...best.values()].sort((a, b) => b.dmg - a.dmg).slice(0, 4);
+}
+
+/* ---------- Chọn cách tiêu tiền ---------- */
+// Đo từng việc riêng lẻ rồi cộng lại là sai với kháng: ba viên cùng +18% kháng Băng thì viên thứ ba có khi không thêm gì vì đã chạm trần.
+// Nên mỗi việc được tách làm hai phần: phần kháng cộng dồn tới trần, và phần còn lại (Life, Energy Shield, giáp) nhân với nhau.
+const RES4 = ['Fire', 'Cold', 'Lightning', 'Chaos'], ATT = ['Str', 'Dex', 'Int'], capOf = (b, e) => b[e] > b[`${e}Max`] + 0.5 ? b[`${e}Max`] : Math.max(75, b[`${e}Max`] || 0), left = (b, e, add) => 1 - Math.min(capOf(b, e), b[e] + add) / 100;
+const harm = f => HITS.reduce((a, t, i) => a + SHARE[t] * f(t, i), 0);
+/** Tách tác dụng của một việc: s là phần không do kháng của từng loại đòn, x là phần máu hiệu dụng tăng thêm ngoài kháng. */
+export function split(r, b) {
+  const lr = HITS.map(t => t === 'Physical' ? 0 : Math.log(left(b, t, 0) / left(b, t, r[t] - b[t]))), s = HITS.map((t, i) => ln(r[`${t}MaximumHitTaken`], b[`${t}MaximumHitTaken`]) - lr[i]), h0 = harm(t => 1 / Math.max(1, b[`${t}MaximumHitTaken`])), hr = harm((t, i) => Math.exp(-lr[i]) / Math.max(1, b[`${t}MaximumHitTaken`]));
+  const cut = v => Math.round(v * 1e5) / 1e5; return { s: s.map(cut), x: cut(ln(r.TotalEHP, b.TotalEHP) - Math.log(h0 / hr)) };
+}
+/** Bộ việc đang chọn, cộng trừ từng việc rất nhanh. */
+class Pack {
+  constructor(b, L = []) { this.b = b; this.list = []; this.cost = 0; this.dmg = 0; this.x = 0; this.s = [0, 0, 0, 0, 0]; this.r = [0, 0, 0, 0]; this.at = [0, 0, 0]; this.h0 = HITS.map(t => SHARE[t] / Math.max(1, b[`${t}MaximumHitTaken`])); this.H = this.h0.reduce((a, v) => a + v, 0); this.cap = RES4.map(e => capOf(b, e)); this.o0 = RES4.map(e => left(b, e, 0)); this.low = ELE.map(e => Math.min(b[`${e}Max`] || 75, b[e])); for (const c of L) this.add(c); }
+  add(c, k = 1) { this.cost += k * c.cost; this.dmg += k * c.dmg; if (c.s) { this.x += k * c.x; for (let i = 0; i < 5; i++) this.s[i] += k * c.s[i]; } const d = c.d; if (d) { for (let i = 0; i < 4; i++) this.r[i] += k * (d[RES4[i]] || 0); for (let i = 0; i < 3; i++) this.at[i] += k * (d[ATT[i]] || 0); } if (k > 0) this.list.push(c); else this.list.splice(this.list.indexOf(c), 1); }
+  /** Độ trâu tăng thêm (logarit) nếu thêm c và bỏ o. */
+  tough(c, o) {
+    let h = 0, hr = 0; for (let i = 0; i < 5; i++) { let lr = 1; if (i) { const e = RES4[i - 1]; lr = (1 - Math.min(this.cap[i - 1], this.b[e] + this.r[i - 1] + (c?.d?.[e] || 0) - (o?.d?.[e] || 0)) / 100) / this.o0[i - 1]; } hr += this.h0[i] * lr; h += this.h0[i] * lr * Math.exp(-(this.s[i] + (c?.s?.[i] || 0) - (o?.s?.[i] || 0))); }
+    return 0.5 * (this.x + (c?.x || 0) - (o?.x || 0) - Math.log(hr / this.H) - Math.log(h / this.H));
+  }
+  hurt(c) { return c && (c.d?.Fire < 0 || c.d?.Cold < 0 || c.d?.Lightning < 0 || c.d?.Str < 0 || c.d?.Dex < 0 || c.d?.Int < 0); }
+  /** Có làm thủng kháng hay thiếu chỉ số không. */
+  holes(c, o) { const b = this.b; for (let i = 0; i < 3; i++) { if (b[ELE[i]] + this.r[i] + (c?.d?.[ELE[i]] || 0) - (o?.d?.[ELE[i]] || 0) < this.low[i] - 1e-6) return true; const a = ATT[i]; if (b[a] >= b[`Req${a}`] && b[a] + this.at[i] + (c?.d?.[a] || 0) - (o?.d?.[a] || 0) < b[`Req${a}`]) return true; } return false; }
+}
+/* Càng thêm một bên càng ít giá trị, nên bộ cân cả hai bên hơn bộ dồn hết một bên */
+const bend = x => Math.sign(x) * Math.abs(x) ** 0.6, worth = (d, t, taste) => mix(bend(d), bend(t), taste);
+/** Bỏ các việc thua hẳn việc khác ở cùng chỗ: đắt hơn mà không hơn điểm nào. */
+function trim(good) {
+  const by = new Map(), out = []; for (const c of good) { if (!by.has(c.place)) by.set(c.place, []); by.get(c.place).push(c); }
+  const v = c => c.v ??= [c.dmg, c.x || 0, ...(c.s || [0, 0, 0, 0, 0]), ...RES4.map(e => (c.d?.[e] || 0) / 300), ...ATT.map(a => (c.d?.[a] || 0) / 900)];
+  for (const L of by.values()) { L.sort((a, b) => a.cost - b.cost); const keep = []; for (const c of L) if (!keep.some(k => !k.kin && !k.limit && v(k).every((x, i) => x >= v(c)[i] - 1e-4))) keep.push(c); out.push(...keep); } for (const c of good) delete c.v; return out;
+}
+/** Lấp dần: mỗi lượt lấy việc (hoặc cách đổi việc) được nhiều nhất trên mỗi đồng, tới khi hết tiền hoặc hết việc có lời. */
+function fill(P, C, budget, taste, ban = null) {
+  for (let turn = 0; turn < 60; turn++) {
+    const now = worth(P.dmg, P.tough(), taste), have = new Map(P.list.map(c => [c.place, c])), kins = new Map(), names = new Map(); for (const c of P.list) { if (c.kin) kins.set(c.kin, c); if (c.limit) names.set(c.name, (names.get(c.name) || 0) + 1); }
+    let best = null, top = 0; for (const c of C) {
+      const o = have.get(c.place); if (o === c || c === ban) continue; const pay = c.cost - (o?.cost || 0); if (P.cost + pay > budget + 1e-9) continue; if (c.kin && kins.has(c.kin) && kins.get(c.kin) !== o) continue; if (c.limit && (names.get(c.name) || 0) - (o?.name === c.name ? 1 : 0) >= c.limit) continue;
+      const w = worth(P.dmg + c.dmg - (o?.dmg || 0), P.tough(c, o), taste) - now; if (w < 0.0015) continue; const v = w / Math.max(0.5, pay); if (v > top && !((P.hurt(c) || o) && P.holes(c, o))) { top = v; best = [c, o]; }
+    }
+    if (!best) return P; if (best[1]) P.add(best[1], -1); P.add(best[0]);
+  } return P;
+}
+/** Bỏ thử từng việc rồi lấp lại chỗ tiền đó: thoát khỏi lựa chọn đầu tiên trông rẻ mà chặn mất cách tốt hơn. */
+function polish2(P, C, budget, taste) {
+  for (const c of [...P.list]) { const Q = new Pack(P.b, P.list.filter(x => x !== c)); if (Q.holes()) continue; fill(Q, C, budget, taste, c); if (worth(Q.dmg, Q.tough(), taste) > worth(P.dmg, P.tough(), taste) + 5e-4) P = Q; } return P;
+}
+/** Xếp ba lô chính xác, với giá trị mỗi việc là phần nó thêm vào quanh bộ P đang có. Bù cho cách lấp dần, vốn hay kẹt khi hết tiền lẻ. */
+function knap(P, C, budget, taste, S = 160) {
+  const unit = Math.max(1e-9, budget / S), t0 = P.tough(), wd = taste * Math.max(0.01, P.dmg) ** -0.4, wt = (1 - taste) * Math.max(0.01, t0) ** -0.4, have = new Map(P.list.map(c => [c.place, c])), places = new Map();
+  for (const c of C) { if (c.cost > budget) continue; const o = have.get(c.place), v = wd * c.dmg + wt * (o ? P.tough(c, o) - P.tough(null, o) : P.tough(c) - t0); if (v <= 1e-3) continue; if (!places.has(c.place)) places.set(c.place, []); places.get(c.place).push([c, v]); }
+  let best = new Float64Array(S + 1); const took = []; for (const L of places.values()) { const front = []; for (const x of L.sort((a, b) => a[0].cost - b[0].cost || b[1] - a[1])) if (!front.length || x[1] > front[front.length - 1][1] + 1e-4) front.push(x); const nb = best.slice(), pick = new Int16Array(S + 1).fill(-1); front.forEach(([c, v], k) => { const w = Math.ceil(c.cost / unit - 1e-9); for (let j = S; j >= w; j--) if (best[j - w] + v > nb[j]) { nb[j] = best[j - w] + v; pick[j] = k; } }); best = nb; took.push([front, pick, unit]); }
+  let j = S; const out = []; for (let i = took.length - 1; i >= 0; i--) { const [front, pick] = took[i], k = pick[j]; if (k < 0) continue; const c = front[k][0]; out.push(c); j -= Math.ceil(c.cost / unit - 1e-9); }
+  const kins = new Set(), names = new Map(), ok = out.sort((a, b) => b.sum / Math.max(0.5, b.cost) - a.sum / Math.max(0.5, a.cost)).filter(c => { if (c.kin) { if (kins.has(c.kin)) return false; kins.add(c.kin); } if (c.limit) { const n = (names.get(c.name) || 0) + 1; if (n > c.limit) return false; names.set(c.name, n); } return true; });
+  const Q = new Pack(P.b, ok); while (Q.holes()) { const w = Q.list.filter(c => Q.hurt(c)).sort((a, b) => a.sum - b.sum)[0]; if (!w) break; Q.add(w, -1); } return Q;
+}
+/** Xếp thứ tự làm: việc được nhiều nhất trên mỗi đồng làm trước. Phần lời ghi trên mỗi việc là phần nó thêm vào sau các việc đứng trước. */
+function order(P, taste) {
+  const Q = new Pack(P.b), rest = [...P.list], out = []; while (rest.length) { const t0 = Q.tough(); let best = null, top = -Infinity; for (const c of rest) { const t = Q.tough(c) - t0, v = mix(c.dmg, t, taste) / Math.max(0.5, c.cost); if (v > top) { top = v; best = [c, t]; } } const [c, t] = best; Q.add(c); rest.splice(rest.indexOf(c), 1); out.push({ ...c, tough: t, sum: mix(c.dmg, t, taste) }); } return out;
+}
+/** Các nấc tiền, mỗi nấc là bộ việc tốt nhất trong tầm. Thêm tiền thì không bên nào được yếu đi. */
+export function ladder(good, taste, base, top, n = 46) {
+  const C = trim(good.filter(c => c.cost > 0 || c.kind !== 'support')), out = []; let last = new Pack(base), keep = { list: [], dmg: 0, tough: 0, cost: 0 };
+  for (let i = 0; i < n; i++) {
+    const b = top ** (i / (n - 1)); let P = polish2(fill(new Pack(base, last.list), C, b, taste), C, b, taste); for (let k = 0; k < 3; k++) { const Q = fill(knap(P, C, b, taste), C, b, taste); if (worth(Q.dmg, Q.tough(), taste) <= worth(P.dmg, P.tough(), taste) + 2e-4) break; P = Q; }
+    const t = P.tough(), t0 = last.tough(); if (worth(P.dmg, t, taste) > worth(last.dmg, t0, taste) + 0.002 && P.dmg >= last.dmg - 0.012 && t >= t0 - 0.012) { last = P; keep = { list: order(P, taste), dmg: P.dmg, tough: t, cost: P.cost }; }
+    out.push({ ...keep, b });
+  }
+  return out;
+}
+/** Nấc ứng với một số tiền. */
+export const rung = (L, budget) => L.reduce((a, q) => q.b <= budget * 1.0001 ? q : a, L[0]);
+export const pick = (good, budget, taste, base) => rung(ladder(good, taste, base, Math.max(2, budget)), budget).list;
+/** Gộp nhiều việc thành các lệnh cho Path of Building: mỗi món một lần sửa. */
+export function bundle(L, gear) {
+  const by = new Map(), out = []; for (const c of L) { if (!c.slot) { out.push(c.try); continue; } if (!by.has(c.slot)) by.set(c.slot, { slot: c.slot }); const e = by.get(c.slot), g = gear[c.slot]; if (c.kind === 'quality') e.quality = 20; else if (c.kind === 'catalyst') e.catalyst = c.try.catalyst; else if (c.kind === 'anoint') Object.assign(e, c.try); else if (c.kind === 'rune') { e.runes ??= Array.from({ length: g.sockets }, (_, i) => g.runes[i] || 'None'); while (e.runes.length <= c.socket) e.runes.push('None'); e.runes[c.socket] = c.name; } }
+  return [...out, ...by.values()];
+}
+
+/** Các việc làm cùng nhau có khi không cộng dồn. Bỏ thử từng việc để biết việc nào thật ra không thêm gì; trả về việc tệ nhất kèm đóng góp thật. */
+export async function weakest(ask, L, gear, full, base, taste) {
+  let worst = null; for (const c of L) { const r = await ask('all', { list: bundle(L.filter(x => x !== c), gear) }), g = gain(full, r, taste), said = mix(c.dmg, c.tough, taste); if (said > 0.004 && g.sum < said * 0.6 && (!worst || said - g.sum > worst.lost)) worst = { place: c.place, name: c.name, dmg: g.dmg, tough: g.tough, lost: said - g.sum }; } return worst;
+}
+
+/* ---------- Thay món ---------- */
+/** Tên ô của app và của Path of Building. */
+export const SLOT = { weapon: 'Weapon 1', offhand: 'Weapon 2', helmet: 'Helmet', body: 'Body Armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring 1', ring2: 'Ring 2' };
+const combos = (L, n) => n === 0 ? [[]] : L.flatMap((x, i) => combos(L.slice(i + 1), n - 1).map(c => [x, ...c]));
+/** Base đáng thử: mỗi kiểu phòng thủ lấy base mạnh nhất nhân vật mặc được; trang sức thử hết vì implicit khác nhau. */
+export function basesFor(game, cls, level) {
+  const L = game.basesOf(cls).filter(b => (b.r?.level || 0) <= level && !/^Rune(forged|mastered) /.test(b.n)), def = b => b.d ? b.d.ar + b.d.ev + b.d.es * 2 : 0; if (/Ring|Amulet|Belt/.test(cls)) return L;
+  const by = new Map(); for (const b of L) { const k = b.d ? ['ar', 'ev', 'es'].filter(x => b.d[x] > 0).join('_') : b.n, o = by.get(k); if (!o || def(b) > def(o) || def(b) === def(o) && (b.r?.level || 0) > (o.r?.level || 0)) by.set(k, b); } return [...by.values()].slice(0, 24);
+}
+/** Kiểu phòng thủ của base, để biết hai base có cùng loại không. */
+export const guardOf = b => b.d ? ['ar', 'ev', 'es'].filter(x => b.d[x] > 0).join('_') : '';
+/** Bảng giá trị thật của từng loại dòng: { mẫu câu: [giá trị, con số lúc đo] }. Dòng ghép thì trừ phần đã biết ra. */
+export function realOf(b, list, base) {
+  const v = {}, put = (x, y) => { v[template(x)] = [Math.round(y * 1e5) / 1e5, Math.abs(mid(x)) || 1]; }, left = []; for (const [x, y] of list) x.length === 1 ? put(x[0], y) : left.push([x, y]);
+  for (const [x, y] of left) { const known = q => v[template(q)], un = x.filter(q => !known(q)); if (!un.length) continue; const rest = y - x.filter(known).reduce((a, q) => a + known(q)[0] * Math.abs(mid(q)) / known(q)[1], 0); for (const q of un) put(q, rest / un.length); }
+  return { d: guardOf(b), dps: base.dps > 0, max: Math.max(0.01, ...Object.values(v).map(q => q[0])), v };
+}
+/** Một ô: base nào, bộ 3 dòng nào thật sự hơn món đang mặc, tự craft hết bao nhiêu, và dòng nào đáng tiền nhất ở ô này. */
+export async function renew(ask, info, game, P, slot, cls, base0, { taste = 0.35, keepBase = null } = {}) {
+  const level = info.level, top = Math.min(game.id === 'poe2' ? 82 : 86, level + 3), old = info.gear[slot], sockets = old && !JEWELLERY.test(old.type) ? old.sockets : 0, mk = (b, mods) => ({ slot, base: b.n, mods, ilvl: top, sockets }), test = async L => { const R = []; for (let i = 0; i < L.length; i += 10) R.push(...await ask('try', { list: L.slice(i, i + 10) })); return R; };
+  const bases = (keepBase ? [game.byName.get(keepBase)] : basesFor(game, cls, level)).filter(Boolean); if (!bases.length) return { slot, none: true }; const B = (await test(bases.map(b => mk(b, [])))).map((r, i) => ({ b: bases[i], r })).filter(x => !x.r.error).map(x => ({ ...x, v: gain(x.r, base0, taste).sum - (x.r.Spirit < base0.Spirit * 0.98 ? 0.5 : 0) })).sort((a, b) => b.v - a.v); if (!B.length) return { slot, none: true };
+  const { b, r: r0 } = B[0], F = new Map(); for (const e of game.pool(b)) if (!e.d && e.w > 0 && e.l <= top && Math.floor(e.l * 0.8) <= level) { if (!F.has(e.f)) F.set(e.f, []); F.get(e.f).push(e); }
+  const lines = [...F.values()].map(L => { L.sort((a, c) => a.T - c.T); return { f: L[0].f, e: L[Math.min(1, L.length - 1)] }; }), R = await test(lines.map(x => mk(b, x.e.m.x))); lines.forEach((x, i) => { const r = R[i]; x.v = r.error ? -1 : gain(r, r0, taste).sum; x.need = !r.error && (ELE.some(k => r0[k] < Math.min(75, base0[k]) && r[k] > r0[k]) || r0.Spirit < base0.Spirit && r.Spirit > r0.Spirit || r0.EffectiveMovementSpeedMod < base0.EffectiveMovementSpeedMod && r.EffectiveMovementSpeedMod > r0.EffectiveMovementSpeedMod); });
+  const seen = new Set(lines.flatMap(x => x.e.m.x.map(template))), more = [...new Map([...game.pool(b).filter(e => e.d && e.l <= top).map(e => e.m), ...game.data.essences.map(x => game.mods.get(x.m[b.c]))].filter(m => m && m.x.some(x => !seen.has(template(x)))).map(m => [m.x.map(template).join('/'), m])).values()], Q0 = await test(more.map(m => mk(b, m.x)));
+  const real = realOf(b, [...lines.map((x, i) => [x.e.m.x, R[i].error ? 0 : x.v]), ...more.map((m, i) => [m.x, Q0[i].error ? 0 : gain(Q0[i], r0, taste).sum])], base0);
+  const best = lines.filter(x => x.v > 0.003 || x.need).sort((a, c) => c.need - a.need || c.v - a.v).slice(0, 9).sort((a, c) => c.v - a.v), value = best.map(x => ({ id: x.e.m.i, v: x.v, need: x.need })); if (best.length < 2) return { slot, base: b.n, keep: true, list: [], value, real };
+  const sets = combos(best, 3).filter(c => !conflict(c.map(x => x.e)) && ['P', 'S'].every(s => c.filter(x => x.e.s === s).length <= 3)).sort((a, c) => c.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0) - a.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0)).slice(0, 16), Q = await test(sets.map(c => mk(b, c.flatMap(x => x.e.m.x))));
+  const all = sets.map((c, i) => ({ c, r: Q[i] })).filter(x => !x.r.error).map(x => ({ ...x, ...gain(x.r, base0, taste), bad: broken(x.r, base0) })).sort((a, c) => c.sum - a.sum), list = [];
+  for (const x of all.filter(x => !x.bad && x.sum > 0.01).slice(0, 3)) { const want = x.c.map(y => ({ f: y.e.f, T: y.e.T })); let s = null; try { s = cheapest(game, b, want, P, { ms: 300, max: top }); } catch { /* base này không ra được bộ dòng đó */ } list.push({ slot, base: b.n, want, ids: x.c.map(y => y.e.m.i), dmg: x.dmg, tough: x.tough, sum: x.sum, cost: s?.sol?.cost ?? null, ilvl: s?.F?.ilvl ?? top, res: Object.fromEntries(ELE.concat('Chaos', 'Spirit').map(k => [k, x.r[k]])) }); }
+  const near = all[0]; return { slot, base: b.n, keep: !list.length, list, value, real, ...(near?.bad && { near: { ids: near.c.map(y => y.e.m.i), dmg: near.dmg, tough: near.tough, bad: near.bad } }) };
+}

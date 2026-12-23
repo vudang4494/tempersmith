@@ -1,4 +1,4 @@
-// Cửa sổ chính: Soi đồ, Sống sót, Làm món mới, Ép dòng, Kho craft, Mẹo, Gem, Nhân vật.
+// Cửa sổ chính: Nhân vật, Soi đồ, Lò rèn, Sống sót, Tra cứu (nguyên liệu, gem, kèo), làm món mới, chỉnh nhân vật, cài đặt.
 import { bestRunes, resOf } from './advice.js';
 import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
 import { CATALOG, OTHER, entryOf, fits, rowsOf, stageOf } from './catalog.js';
@@ -9,6 +9,9 @@ import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { huntPage, onFound } from './hunt-ui.js';
+import { mePage } from './me-ui.js';
+import { E, onEngine, ready } from './engine.js';
+import { serve, summary, wear, wearCard } from './wear.js';
 import { keyName } from './keys.js';
 import { STATS, livePage, pasteCode, statInput } from './live-ui.js';
 import { looksLikeCode } from './pob.js';
@@ -25,11 +28,12 @@ const go = (p, slot) => { page = p; if (slot !== undefined) S.slot = slot; messa
 const persist = () => { save(); render(); };
 
 // ---------- Khung ----------
-const START = () => page === 'item' && !copied;
+const START = () => page === 'item' && !copied, MORE = ['kho', 'gem', 'tips']; let lastMore = 'kho';
+const moreTabs = () => MORE.includes(page) ? [h('nav', { className: 'sub', 'aria-label': T('Tra cứu', 'Reference') }, [['kho', T('Nguyên liệu craft', 'Materials')], ['gem', 'Gem'], ['tips', T('Kèo và mẹo', 'Finds and tips')]].map(([p, n]) => h('button', { 'aria-current': p === (lastMore = page) ? 'page' : null, onclick: () => go(p) }, n)))] : [];
 function top() {
   const ch = char(), old = Date.now() - new Date(priceSnap(ch.game).date.replace(' UTC', 'Z').replace(' ', 'T')) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
-  return [h('button', { className: 'brand', onclick: () => { copied = null; go('item'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('force', T('Lò rèn', 'Forge')), nav('tips', T('Kèo', 'Finds')), nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('kho', T('Kho craft', 'Materials')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
+  return [h('button', { className: 'brand', onclick: () => { copied = null; go('me'); } }, 'Tempersmith'),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('me', T('Nhân vật', 'Character')), nav('item', T('Soi đồ', 'Item')), nav('force', T('Lò rèn', 'Forge')), nav('live', T('Sống sót', 'Survival')), h('button', { 'aria-current': MORE.includes(page) ? 'page' : null, onclick: () => go(lastMore) }, T('Tra cứu', 'Reference'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value.startsWith('+')) { add(e.target.value.slice(1)); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+poe2' }, T('Thêm nhân vật PoE2', 'Add a PoE2 character')), h('option', { value: '+poe1' }, T('Thêm nhân vật PoE1', 'Add a PoE1 character'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -46,13 +50,15 @@ function side() {
       h('p', { className: 'dim tip' }, T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips' || page === 'force'; document.body.className = START() ? 'at-start' : page === 'force' ? 'wide at-forge' : wide ? 'wide' : '';
+  const wide = START() || MORE.includes(page) || page === 'force' || page === 'me'; document.body.className = START() ? 'at-start' : page === 'force' ? 'wide at-forge' : page === 'me' ? 'wide at-me' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
-  $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
+  const kids = [{ me: () => mePage(meTools), item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  $('view').replaceChildren(...moreTabs(), ...(S.ask ? [askBar()] : []), ...(HOST && page === 'me' && S.watch !== true ? [allowBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
 
+const meTools = { redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go: p => go(p), start: (base, want) => { aim(char(), base, want); save(); go('force'); } };
+const allowBar = () => h('div', { className: 'toast ask-bar' }, h('span', null, T('Cho app đọc món đồ mỗi khi bạn bấm copy trong game? App không gửi phím nào vào game.', 'Let the app read an item each time you press copy in game? It never sends input to the game.')), h('button', { className: 'main', onclick: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }); persist(); } }, T('Cho phép', 'Allow')));
 /** Vẽ lại mà không nhảy lên đầu trang. */
 const keep = () => { const y = $('view').scrollTop; render(); $('view').scrollTop = y; };
 /** Trang Ép dòng vẽ lại nhiều lần khi các phép so tính xong: giữ chỗ đang cuộn, ô đang gõ và phần đang mở. */
@@ -66,7 +72,7 @@ function askBar() {
   return h('div', { className: 'toast ask-bar', role: 'status' }, h('span', null, T(`Log của game báo ${q.name} (${q.cls}) level ${q.level}. Đây là nhân vật ${ch.name} của bạn?`, `The game log shows ${q.name} (${q.cls}) at level ${q.level}. Is this your ${ch.name}?`)),
     h('button', { className: 'main', onclick: () => { ch.ign = q.name; if (ch.name === ch.cls) ch.name = q.name; setLevel(ch, q.level); refresh(); end(); } }, T('Đúng, theo dõi level', 'Yes, follow it')), h('button', { onclick: () => { S.notMe = [...(S.notMe || []), q.name].slice(-60); end(); } }, T('Không phải', 'No')));
 }
-async function code(text) { message = ''; try { message = await importBuild(text); copied = null; page = 'live'; } catch (e) { message = T(`Không nhập được: ${e.message}.`, `Could not import: ${e.message}.`); } persist(); }
+async function code(text) { message = ''; try { message = await importBuild(text); copied = null; page = 'me'; const m = message; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 7000); } catch (e) { message = T(`Không nhập được: ${e.message}.`, `Could not import: ${e.message}.`); } persist(); }
 
 // ---------- Món vừa copy ----------
 function open(text, slot) { if (looksLikeCode(text) || /<PathOfBuilding/.test(text)) { code(text); return; } const gem = gemText(text); if (gem?.uncut) { page = 'gem'; message = T('Mở một bộ gem để xem ô trống nên gắn support nào.', 'Open a setup to see what an open slot needs.'); render(); return; } if (gem) { const g = Object.keys(GEMS).find(k => k === char().game && GEMS[k].get(gem.name)) || Object.keys(GEMS).find(k => GEMS[k].get(gem.name)); if (!g) { message = T(`Chưa có dữ liệu cho gem ${gem.name}.`, `No data for the gem ${gem.name}.`); render(); return; } if (char().game !== g) S.cur = (S.chars.find(c => c.game === g) || char()).id; openGem(gem.name); go('gem'); return; } let d; try { d = analyse(text, slot); } catch (e) { message = T(`Không đọc được món này: ${e.message}`, `Could not read this item: ${e.message}`); render(); return; } if (!d) return; if (d.ch && d.ch !== char()) S.cur = d.ch.id; copied = d; page = 'item'; message = ''; wantFam = null; render(); }
@@ -124,8 +130,8 @@ function itemPage() {
   return h('div', { className: 'work' }, h('div', { className: 'main-col' },
     h('header', { className: `ihead ${it.rarity}` }, h('div', null, h('h1', null, it.name), h('p', { className: 'dim' }, `${T(`${what} ${RARITY[it.rarity]?.[0]}`, `${RARITY[it.rarity]?.[1]} ${what}`)}${it.name !== it.base.n && it.rarity === 'Rare' ? `, ${it.base.n}` : ''}, item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, đang có ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
       h('div', { className: 'acts' }, h('button', { className: 'quiet', onclick: () => { copied = null; go('item'); } }, T('Xem món khác', 'Another item')), !wear ? '' : d.mine ? h('button', { onclick: () => { delete ch.worn[slot]; refresh(); persist(); } }, T('Tháo khỏi nhân vật', 'Remove from character')) : h('button', { onclick: () => { ch.worn[slot] = d.text; refresh(); message = T(`Đã ghi là món đang mặc ở ô ${slotName(slot)}.`, `Saved as equipped in ${slotName(slot)}.`); persist(); } }, T('Tôi đang mặc món này', 'I am wearing this')))),
-    !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
-    goal, rail(d, true, held), anvilCard(d),
+    wearCard(d, () => { if (page === 'item' && copied === d) keep(); }) || versus(d), !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
+    goal, rail(d, true, held), x.ctx.real && h('p', { className: 'dim' }, T(`Dòng nào đáng, dòng nào không: Path of Building đo trên đúng ${ch.name}.`, `Which modifiers matter was measured by Path of Building on ${ch.name}.`)), anvilCard(d),
     !held && r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
     !held && facts(d), !held && forgeCard(d, again), allWays(d)), sidePane(d));
 }
@@ -195,7 +201,7 @@ function charPage() {
   const damage = Object.keys(STYLES[ch.style].k).filter(k => !CORE.includes(k) && w[k] > 0), skip = g === 'poe1' ? ['spirit', 'spiritPct', 'esRecharge'] : ['suppress', 'block'];
   const row = k => { const l = ch.want[k] ?? levelOf(w[k] || 0); return h('div', { className: `lv${ch.want[k] != null ? ' own' : ''}`, role: 'radiogroup', 'aria-label': keyName(k, S.lang) }, h('span', null, keyName(k, S.lang)), h('div', { className: 'blocks' }, LEVELS.map((q, i) => h('button', { role: 'radio', 'aria-checked': String(i === l), 'aria-label': L(q), title: L(q), className: i === 0 ? 'zero' : i <= l ? 'on' : '', onclick: () => { ch.want[k] = i; refresh(); persist(); } }, i ? '' : '✕'))), h('small', { className: 'dim' }, L(LEVELS[l]))); };
   const byNeed = (a, b) => (ch.want[b] ?? levelOf(w[b] || 0)) - (ch.want[a] ?? levelOf(w[a] || 0)) || (w[b] || 0) - (w[a] || 0);
-  return h('div', { className: 'single' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T('Nhân vật', 'Character')), h('p', { className: 'dim' }, T('App chấm mọi món đồ theo phần này.', 'Every item is judged by these settings.'))), h('div', { className: 'acts' }, S.chars.length > 1 && h('button', { onclick: () => { S.chars = S.chars.filter(c => c !== ch); S.cur = S.chars[0].id; copied = null; page = 'item'; persist(); } }, T(`Xoá ${ch.name}`, `Remove ${ch.name}`)), h('button', { className: 'main', onclick: () => go('item') }, T('Xong', 'Done')))),
+  return h('div', { className: 'single' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T('Nhân vật', 'Character')), h('p', { className: 'dim' }, T('App chấm mọi món đồ theo phần này.', 'Every item is judged by these settings.'))), h('div', { className: 'acts' }, S.chars.length > 1 && h('button', { onclick: () => { S.chars = S.chars.filter(c => c !== ch); S.cur = S.chars[0].id; copied = null; page = 'item'; persist(); } }, T(`Xoá ${ch.name}`, `Remove ${ch.name}`)), h('button', { className: 'main', onclick: () => go('me') }, T('Xong', 'Done')))),
     h('div', { className: 'form' }, field(T('Tên', 'Name'), h('input', { value: ch.name, onchange: set('name', x => x.trim().slice(0, 40) || ch.cls) })), field('Class', h('select', { onchange: e => { const n = newCharacter(g, e.target.value); Object.assign(ch, { cls: n.cls, name: ch.name === ch.cls ? n.cls : ch.name, style: n.style, def: n.def, weapon: n.weapon, offhand: n.offhand }); refresh(); persist(); } }, Object.keys(CLASSES[g]).map(c => h('option', { value: c, selected: c === ch.cls }, c)))),
       field(T('Gây damage bằng', 'Deals damage with'), sel('style', Object.entries(STYLES).filter(([, s]) => !s.only || s.only === g).map(([k, s]) => [k, L(s.n)]))), field(T('Loại giáp', 'Armour type'), sel('def', Object.entries(DEFENCES).map(([k, d]) => [k, d[0]]))),
       field(T('Vũ khí', 'Weapon'), sel('weapon', weaponsFor(g, ch.style).map(x => [x, WEAPONS[g][x]]))), needsOffhand(ch.weapon) && field(T('Tay trái', 'Off-hand'), sel('offhand', Object.entries(OFFHANDS[g]).filter(([k]) => needsOffhand(ch.weapon) === 'Quiver' ? k === 'Quiver' : k !== 'Quiver'))),
@@ -241,7 +247,11 @@ async function freshPrices() {
 async function checkVersion() { if (!HOST) return; try { newer = (await (await api('version')).json()).newer || null; if (newer) render(); } catch { /* không có mạng thì thôi */ } }
 
 onRedraw(keep);
-await load(); page = HOST && S.watch !== true ? 'item' : 'force'; render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
+await load(); await ready(); page = 'me';
+/* Bộ máy báo tiến độ dồn dập: vẽ lại tối đa 3 lần mỗi giây, và không vẽ khi người chơi đang kéo vạch hay gõ */
+let due = 0; onEngine(why => { if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
+serve(async text => { const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; const r = await wear(d.ch, d.slot, text); return r && summary(r, text, d.ch); });
+render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */
 function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }

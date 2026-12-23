@@ -43,6 +43,8 @@ export class Game {
 
 /** Bối cảnh: một nhân vật + một base + item level. Mọi điểm số quy về thang 100 (3 prefix + 3 suffix bậc cao nhất hợp nhất). */
 const STEADY = new Set(['life', 'lifePct', 'mana', 'es', 'armour', 'evasion', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'allRes', 'str', 'dex', 'int', 'allAttr', 'spirit', 'spiritPct', 'ms', 'lifeRegen', 'manaRegen']);
+/* Có ích nhưng Path of Building không chấm được thành damage hay độ trâu: chỉ là phần thêm, không được lấn dòng đã đo */
+const FILL = new Set(['mana', 'manaRegen', 'lifeRegen']), UNSEEN = new Set(['ms', 'mana', 'manaRegen', 'lifeRegen', 'spirit', 'spiritPct']), LOCAL = /^(#% increased (Armour|Evasion|Energy Shield)|\+?# to (Armour|Evasion Rating|maximum Energy Shield))/;
 const ONCE = ['life', 'fireRes', 'coldRes', 'lightRes', 'chaosRes', 'ms'];
 export class Ctx {
   /** wornRes: kháng do món đang mặc ở ô này cho. gear: mọi thứ món đó cộng vào nhân vật (survive.js), để tính đúng phần còn thiếu khi thay nó. */
@@ -54,6 +56,7 @@ export class Ctx {
     this.w = weights(ch, wornRes);
     this.lambda = 50 / Math.max(1, ch.budget); // tiêu hết ngân sách thì phải được ít nhất 50 điểm
     this.all = game.pool(base, inf).map(e => ({ ...e })); // bản riêng: điểm ghi lên từng dòng không được lẫn giữa hai nhân vật
+    const real = ch.real?.[base.c]; this.real = real ? { ...real, same: real.d === (base.d ? ['ar', 'ev', 'es'].filter(x => base.d[x] > 0).join('_') : '') } : null; // Path of Building đã đo từng dòng ở ô này trên đúng nhân vật
     this.top = new Map(); // giá trị lớn nhất của từng loại dòng trên base này
     for (const e of this.all) for (const x of e.m.x) { const t = template(x); this.top.set(t, Math.max(this.top.get(t) || 0, Math.abs(mid(x)))); }
     this.here = new Set(this.all.flatMap(e => e.m.x.flatMap(keysOf))); // loại dòng mà base này ra được bình thường
@@ -80,14 +83,20 @@ export class Ctx {
   }
   keyWeight(k) { return this.w[this.isWeapon && k === 'dmg_physical' ? 'locPhysPct' : k] || 0; }
 
+  /** Giá trị do Path of Building đo, dòng tốt nhất của ô này là 100. null: chưa đo, hoặc là thứ mà Path of Building không cho điểm (tốc độ chạy, Mana, Spirit). */
+  measured(line) {
+    const R = this.real, t = R && template(line), q = R?.v[t]; if (!q || !R.same && LOCAL.test(t)) return null; const ks = keysOf(line); if (ks.some(k => UNSEEN.has(k) || this.ch.want?.[k] != null) || !R.dps && q[0] < 0.002 && !ks.some(k => DEFEND.includes(k))) return null;
+    return { [ks[0] || t]: [Math.abs(q[0]) < 0.0015 ? 0 : 100 * q[0] / R.max * Math.min(1.4, (Math.abs(mid(line)) || 1) / q[1]), 0] };
+  }
   /** Điểm từng loại (khoá) của một dòng: { khoá: [điểm, phần "có mặt"] }. */
   lineParts(line) {
+    const real = this.measured(line); if (real) return real;
     const out = {}, lines = expand(line), bad = isPenalty(line), some = condition(line)?.[0] ?? 1, R = lines.map(l => { const t = template(l), top = this.top.get(t) || this.game.globalTop.get(t) || Math.abs(mid(l)) || 1; return Math.min(1.15, Math.abs(mid(l)) / top); });
     // "+12% kháng Lửa và Băng" bằng một dòng 24%, không được lợi hai lần từ đường cong bên dưới
     const joint = lines.length > 1 ? R.reduce((a, r) => a + r, 0) ** 0.6 / R.reduce((a, r) => a + r ** 0.6, 0) : 1;
     lines.forEach((l, i) => { const ks = keysOf(l), r = R[i]; for (const k of ks) {
       // Dòng phòng thủ: có dòng đó đã đáng giá phần lớn. Dòng damage: gần tỉ lệ thuận với con số. Dòng bắt buộc: thiếu nó thì món đồ hỏng, nên có mặt được cộng thêm.
-      const w = this.keyWeight(k) / ks.length * some, x = r ** (STEADY.has(k) ? 0.6 : 0.85) * joint, there = this.keyWeight(k) >= 88 && this.here.has(k) ? w * 0.45 * Math.min(1, r / 0.35) : 0, o = out[k] ??= [0, 0]; o[0] += (bad ? -1 : 1) * w * x; if (!bad) o[1] = Math.max(o[1], there); else o[0] -= there;
+      const w = this.keyWeight(k) / ks.length * some * (this.real && FILL.has(k) ? 0.4 : 1), x = r ** (STEADY.has(k) ? 0.6 : 0.85) * joint, there = this.keyWeight(k) >= 88 && this.here.has(k) ? w * 0.45 * Math.min(1, r / 0.35) : 0, o = out[k] ??= [0, 0]; o[0] += (bad ? -1 : 1) * w * x; if (!bad) o[1] = Math.max(o[1], there); else o[0] -= there;
     } });
     return out;
   }
