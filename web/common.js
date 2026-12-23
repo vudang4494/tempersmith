@@ -29,6 +29,8 @@ const DEFAULT = { lang: 'vi', chars: [], cur: null, slot: null, prices: {}, cust
 export let S = structuredClone(DEFAULT);
 let bundled = null, saveTimer;
 export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
+/** Mở trang tìm đồ của GGG bằng trình duyệt của người chơi. */
+export const openLink = url => { if (HOST) api('open', { method: 'POST', body: url }).catch(() => {}); else window.open(url, '_blank', 'noopener'); };
 export async function load() {
   let raw = null; try { raw = HOST ? await (await api('state')).json() : JSON.parse(localStorage.getItem('tempersmith') || 'null'); } catch { /* lần đầu chạy */ }
   S = { ...structuredClone(DEFAULT), ...raw }; S.log ??= { on: false, paths: {} };

@@ -7,6 +7,7 @@ export function table(snap, data, custom = {}) {
 }
 export const isGuess = (snap, name) => !!snap.guess?.includes(name) || (snap.p[name] == null && Object.keys(snap.tier || {}).some(k => name.startsWith(k)));
 
+const CHAINED = /^(?!Ancient|Potent).*Liquid (Ire|Guilt|Greed|Paranoia|Envy|Disgust|Despair|Fear|Suffering|Isolation)$|^((Lesser|Greater) )?(\w+ Rune|Essence of .+)$/;
 /** Loại giá cần lấy ở poe.ninja (tài liệu: https://poe.ninja/docs/api). */
 export const TYPES = { poe2: ['Currency', 'Essences', 'Ritual', 'Abyss', 'Forgemarks', 'Verisium', 'Breach', 'Delirium', 'Runes', 'SoulCores', 'Idols'], poe1: ['Currency', 'Essence', 'Fossil', 'Resonator', 'Omen'] };
 /** Bảng giá do .github/workflows/prices.yml cập nhật mỗi giờ. App không gọi thẳng poe.ninja, đúng yêu cầu trong tài liệu của họ. */
@@ -16,7 +17,7 @@ export const hardcoreLeague = list => list.map(x => x.id).find(n => /^(HC|Hardco
 
 /** Gộp các phản hồi của poe.ninja thành một ảnh chụp giá. Món không có giá mới giữ giá cũ và bị đánh dấu là ước tính. */
 export function fromNinja(league, replies, old) {
-  const unit = old.unit === 'Exalted Orb' ? 'exalted' : 'chaos', p = {}; let divine = 0;
+  const unit = old.unit === 'Exalted Orb' ? 'exalted' : 'chaos', p = {}, vol = {}; let divine = 0;
   for (const j of replies) {
     if (!j?.lines?.length) continue;
     const c = j.core || {}, names = new Map([...(c.items || []), ...(j.items || [])].map(x => [x.id, x.name]));
@@ -24,8 +25,9 @@ export function fromNinja(league, replies, old) {
     const u = inPrimary(unit); if (!u) continue; // không quy đổi được thì bỏ qua, không đoán
     divine ||= (inPrimary('divine') || 0) / u;
     for (const [id, x] of v) if (names.get(id) && x > 0) p[names.get(id)] = +(x / u).toFixed(4);
+    if (unit === 'exalted') for (const l of j.lines) if (CHAINED.test(names.get(l.id)) && l.primaryValue > 0) vol[names.get(l.id)] = +((l.volumePrimaryValue || 0) / l.primaryValue).toFixed(1); // số món đã giao dịch: chỉ cần cho phần đổi 3 lấy 1
   }
   if (Object.keys(p).length < 10) throw new Error('poe.ninja không có đủ giá cho league này');
   p[old.unit] = 1;
-  return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p } };
+  return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p }, ...(Object.keys(vol).length && { vol }) };
 }

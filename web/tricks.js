@@ -3,7 +3,7 @@
 import { Ctx, pickBases, rngFrom } from './core.js';
 import { slotClass } from './profiles.js';
 import { forge, autoMarks, markKit, upNeeds } from './rules-poe2.js';
-import { Force, conflict, linesOf } from './solve.js';
+import { cheapest, conflict, linesOf } from './solve.js';
 
 const share = (d, side, f) => d.W[side] ? d.by[side].reduce((a, e) => a + (f(e) ? e.w : 0), 0) / d.W[side] : 0;
 const p1 = x => `${(100 * x).toFixed(x < 0.01 ? 2 : x < 0.1 ? 1 : 0)}%`, ex = (x, g) => x == null || !Number.isFinite(x) ? '?' : `${+x.toFixed(x < 10 ? 1 : 0)} ${g === 'poe1' ? 'Chaos' : 'Exalted'}`;
@@ -12,7 +12,7 @@ const EMPTY = { r: 'M', mods: [] }, RARE = { r: 'R', mods: [] };
 const chanceAt = (o, base, ilvl, re, min) => { const d = at(o, base, ilvl).dist(EMPTY, { min }), w = d.list.reduce((a, e) => a + (re.test(e.m.x[0]) ? e.w : 0), 0); return d.total ? w / d.total : 0; };
 /** Chi phí trung bình của cách rẻ nhất để có đủ các dòng trên một base. only: chỉ cho dùng craft Harvest với đúng bộ metamod này. */
 function force(o, base, list, only) {
-  const b = o.game.byName.get(base), L = linesOf(o.game, b), want = list.map(([re, T = 1]) => ({ f: L.find(l => re.test(l.top.m.x[0]) && l.top.m.x.length === 1).f, T })), F = new Force(o.game, b, want, o.P, only ? { skip: id => id.startsWith('add:') && !id.endsWith(`:${only}`) } : {}), sol = F.solve(); return { F, sol, cost: sol?.cost };
+  const b = o.game.byName.get(base), L = linesOf(o.game, b), want = list.map(([re, T = 1]) => ({ f: L.find(l => re.test(l.top.m.x[0]) && l.top.m.x.length === 1).f, T })), { F, sol } = cheapest(o.game, b, want, o.P, { ms: 1500, ...(only && { skip: id => id.startsWith('add:') && !id.endsWith(`:${only}`) }) }); return { F, sol, cost: sol?.cost };
 }
 const inDiv = (x, o) => x == null ? '?' : x >= o.div ? `${+(x / o.div).toFixed(1)} Divine` : ex(x, o.game.id);
 /** Item level cho tỉ lệ cao nhất để ra một dòng, và tỉ lệ nếu dùng base item level cao. */
@@ -33,8 +33,20 @@ export function lockCost(o, base, ilvl, A, na, B, nb) {
   return { plain, lock: locked, even, bases: at1(way).n, locks: at1(lock).n };
 }
 
+/** Tiền trung bình cho một lần trúng một dòng bậc 1-2 bằng Exalted: orb loại nào, có omen chọn bên hay không. */
+export function perHit(o, base, ilvl, re) {
+  const c = at(o, base, ilvl), side = c.all.find(e => re.test(e.m.x[0]))?.s, hit = e => re.test(e.m.x[0]) && e.T <= 2, out = {};
+  for (const [g, min] of [['', 0], ['Greater ', 35], ['Perfect ', 50]]) { const d = c.dist(RARE, { min }), one = c.dist(RARE, { min, sides: side }), p = d.total ? d.list.reduce((a, e) => a + (hit(e) ? e.w : 0), 0) / d.total : 0, q = share(one, side, hit), orb = o.P[`${g}Exalted Orb`], omen = o.P[`Omen of ${side === 'P' ? 'Sinistral' : 'Dextral'} Exaltation`]; out[g.trim() || 'plain'] = { p, cost: orb / p, q, with: (orb + omen) / q }; }
+  return out;
+}
+
 export const TRICKS = {
   poe2: [
+    { id: 'grade', v: 'when', t: ['Cứ Greater hay Perfect Exalted là lời hơn', 'Greater or Perfect Exalted Orbs are always worth it'], by: 'lời khuyên phổ biến, app tự tính lại',
+      seen: ['Bậc orb chặn dòng dưới item level 35 hoặc 50, nên tỉ lệ ra bậc cao tăng thật. Câu hỏi là tăng có bằng số tiền trả thêm không.', 'The grade removes modifiers below level 35 or 50, so high tiers do come up more. The question is whether that beats the extra price.'],
+      run(o) { const b = 'Sekhema Sandals', r = perHit(o, b, 82, /to maximum Life$/), all = [['Exalted thường', 'Plain Exalted', r.plain.cost, r.plain.p], ['Exalted thường, có omen chọn bên', 'Plain Exalted with a side omen', r.plain.with, r.plain.q], ['Greater Exalted', 'Greater Exalted', r.Greater.cost, r.Greater.p], ['Greater Exalted, có omen', 'Greater Exalted with the omen', r.Greater.with, r.Greater.q], ['Perfect Exalted', 'Perfect Exalted', r.Perfect.cost, r.Perfect.p], ['Perfect Exalted, có omen', 'Perfect Exalted with the omen', r.Perfect.with, r.Perfect.q]], top = all.reduce((a, x) => x[2] < a[2] ? x : a), last = all[4], k = (last[2] / top[2]).toFixed(1);
+        return { say: [`Tính tiền cho một lần trúng Life bậc 1 hoặc 2 trên giày: rẻ nhất lúc này là ${top[0]}, ${ex(top[2], 'poe2')}. Perfect Exalted đắt gấp ${k} lần. Orb xịn chỉ đáng khi món chỉ còn đúng một chỗ trống và các dòng kia đã quá quý để đánh cược.`, `Cost per hit of tier 1 or 2 Life on boots: the cheapest right now is ${top[1]} at ${ex(top[2], 'poe2')}. Perfect Exalted costs ${k} times as much. The better orbs only pay when one slot is left on an item too good to gamble with.`],
+          rows: all.map(([vi, en, c, p]) => [[`${vi}, ${p1(p)}`, `${en}, ${p1(p)}`], ex(c, 'poe2')]) }; } },
     { id: 'plus', v: 'no', t: ['Hai dòng cộng level gem trên cùng một vũ khí', 'Two gem level modifiers on one weapon'], by: 'suy ra từ công thức +1/+1 của PoE1',
       seen: ['poe2db.tw: mọi dòng "+# to Level of all ... Skills", cả prefix lẫn suffix, đều cùng một nhóm mod. Ở PoE1 thì "all Spell" và "all Fire Spell" là hai nhóm khác nhau.', 'poe2db.tw: every "+# to Level of all ... Skills" modifier, prefix or suffix, belongs to one family. In PoE1 "all Spell" and "all Fire Spell" are separate families.'],
       run(o) { const b = o.game.byName.get('Withered Wand'), L = linesOf(o.game, b), f = re => L.find(l => re.test(l.top.m.x[0])).top, x = f(/all Spell Skills/), y = f(/all Chaos Spell/), z = [/more Spell Damage$/, 2], best = force(o, 'Withered Wand', [[/all Chaos Spell/, 1], z]), next = force(o, 'Withered Wand', [[/all Chaos Spell/, 2], z]);

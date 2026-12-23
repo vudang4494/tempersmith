@@ -187,3 +187,17 @@ func TestNewerVersionIsAnnounced(t *testing.T) {
 		}
 	}
 }
+
+func TestTradeLink(t *testing.T) {
+	ok := []string{"https://www.pathofexile.com/trade2/search/poe2/HC%20Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%7D%7D", "https://www.pathofexile.com/trade/search/Hardcore%20Covens?q=%7B%7D"}
+	for _, u := range ok {
+		if got := tradeLink(u); got != u {
+			t.Errorf("phải mở được %s, nhận %q", u, got)
+		}
+	}
+	for _, u := range []string{"", "release2", "http://www.pathofexile.com/trade/search/x", "https://www.pathofexile.com.evil.com/trade/search/x", "https://www.pathofexile.com/trade/search/../../login", "https://www.pathofexile.com/trade/search/%2e%2e/%2e%2e/login", "https://a@www.pathofexile.com/trade/search/x", "https://www.pathofexile.com/login", "file:///C:/Windows/System32/calc.exe", "calc.exe"} {
+		if got := tradeLink(u); got != "" {
+			t.Errorf("không được mở %q, nhận %q", u, got)
+		}
+	}
+}

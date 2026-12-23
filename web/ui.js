@@ -3,19 +3,21 @@ import { bestRunes, resOf } from './advice.js';
 import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
 import { CATALOG, OTHER, entryOf, fits, rowsOf, stageOf } from './catalog.js';
 import { Ctx, Game, pickBases } from './core.js';
-import { forcePage, trackCard } from './force-ui.js';
+import { fam } from './families.js';
+import { aim, forcePage, reps, scoring, classesOf, trackCard } from './force-ui.js';
 import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
+import { huntPage, onFound } from './hunt-ui.js';
 import { keyName } from './keys.js';
 import { STATS, livePage, pasteCode, statInput } from './live-ui.js';
 import { looksLikeCode } from './pob.js';
 import { keepList, simulate } from './planner.js';
 import { PRICE_FILE, isGuess } from './prices.js';
-import { tricksPage } from './tricks-ui.js';
+import { tradeUrl } from './trade.js';
 import { CLASSES, DEFENCES, LEVELS, OFFHANDS, STYLES, WEAPONS, levelOf, needsOffhand, newCharacter, setLevel, weaponsFor, weights } from './profiles.js';
 import { DEFEND, defend } from './survive.js';
-import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, char, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, importBuild, head, line, listen, load, outlook, outlookFacts, pct, priceKey, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade, wornItem } from './common.js';
+import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, char, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, importBuild, head, line, listen, load, openLink, outlook, outlookFacts, pct, priceKey, priceSnap, prices, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useName, verdict, versus, why, wornGrade, wornItem } from './common.js';
 
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', newer = null, pick = null, find = '', kind = null;
@@ -27,7 +29,7 @@ const START = () => page === 'item' && !copied;
 function top() {
   const ch = char(), old = Date.now() - new Date(priceSnap(ch.game).date.replace(' UTC', 'Z').replace(' ', 'T')) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
   return [h('button', { className: 'brand', onclick: () => { copied = null; go('item'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('slot', T('Làm món mới', 'Craft new'), () => { go('slot', S.slot && slotClass(ch, S.slot) ? S.slot : 'body'); }), nav('force', T('Ép dòng', 'Force')), nav('kho', T('Kho craft', 'Materials')), nav('tips', T('Mẹo', 'Tricks')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('force', T('Lò rèn', 'Forge')), nav('tips', T('Kèo', 'Finds')), nav('item', T('Soi đồ', 'Item')), nav('live', T('Sống sót', 'Survival')), nav('kho', T('Kho craft', 'Materials')), nav('gem', 'Gem'), nav('char', T('Nhân vật', 'Character'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value.startsWith('+')) { add(e.target.value.slice(1)); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+poe2' }, T('Thêm nhân vật PoE2', 'Add a PoE2 character')), h('option', { value: '+poe1' }, T('Thêm nhân vật PoE1', 'Add a PoE1 character'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -44,9 +46,9 @@ function side() {
       h('p', { className: 'dim tip' }, T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips' || page === 'force'; document.body.className = START() ? 'at-start' : wide ? 'wide' : '';
+  const wide = START() || page === 'kho' || page === 'gem' || page === 'tips' || page === 'force'; document.body.className = START() ? 'at-start' : page === 'force' ? 'wide at-forge' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => tricksPage(() => { if (page === 'tips') keep(); }), force: () => forcePage(redrawForce), gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  const kids = [{ item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, settings: settingsPage }[page]()].flat(9).filter(Boolean);
   $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }
@@ -55,8 +57,8 @@ function render() {
 const keep = () => { const y = $('view').scrollTop; render(); $('view').scrollTop = y; };
 /** Trang Ép dòng vẽ lại nhiều lần khi các phép so tính xong: giữ chỗ đang cuộn, ô đang gõ và phần đang mở. */
 function redrawForce() {
-  if (page !== 'force') return; const view = $('view'), Y = [...view.querySelectorAll('.flines')].map(e => e.scrollTop), open = view.querySelector('details')?.open, i = document.activeElement?.id === 'ffind' ? document.activeElement.selectionStart : null;
-  keep(); view.querySelectorAll('.flines').forEach((e, k) => { e.scrollTop = Y[k] || 0; }); if (open) { const d = view.querySelector('details'); if (d) d.open = true; } if (i != null) { const e = document.getElementById('ffind'); e?.focus(); e?.setSelectionRange(i, i); }
+  if (page !== 'force') return; const view = $('view'), Y = [...view.querySelectorAll('.flines, .tray')].map(e => e.scrollTop), at = document.activeElement?.classList?.contains('stage-forge'), open = view.querySelector('details')?.open, i = document.activeElement?.id === 'ffind' ? document.activeElement.selectionStart : null;
+  keep(); view.querySelectorAll('.flines, .tray').forEach((e, k) => { e.scrollTop = Y[k] || 0; }); if (at) view.querySelector('.stage-forge')?.focus({ preventScroll: true }); if (open) { const d = view.querySelector('details'); if (d) d.open = true; } if (i != null) { const e = document.getElementById('ffind'); e?.focus(); e?.setSelectionRange(i, i); }
 }
 /** Log báo một nhân vật vừa lên level: hỏi một lần xem có phải của người chơi không, vì người cùng tổ đội cũng hiện trong log. */
 function askBar() {
@@ -105,6 +107,14 @@ function facts(d) {
   const o = outlook(d, () => { if (page === 'item' && copied === d) render(); }), F = outlookFacts(d, o); if (!o || o !== 'wait' && !F.length) return null;
   return h('dl', { className: 'facts' }, o === 'wait' ? h('div', null, h('dt', null, T('Đang thử cả lộ trình 60 lần', 'Trying the whole route 60 times')), h('dd', null, '…')) : F.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))));
 }
+/** Từ món vừa copy sang cái đe: craft tiếp món thật, hoặc tính giá làm lại một món y như vậy từ base trắng, hoặc tìm món giống trên chợ. */
+function anvilCard(d) {
+  const { it, ch, x } = d, g = it.game, game = G[g]; if (!['Normal', 'Magic', 'Rare'].includes(it.rarity) || !reps(game, it.base.c, 100).length || d.r.blocked && d.r.blocked !== 'corrupted') return null;
+  const lines = new Map(game.pool(it.base).filter(e => !e.d).map(e => [e.m, e])), mine = x.st.mods.filter(m => lines.has(m.m) && !m.cr).sort((a, b) => b.sc - a.sc), good = mine.filter(m => m.sc >= x.ctx.goodSc * 0.6).slice(0, 3), want = L => L.map(m => { const e = lines.get(m.m); return { f: e.f, T: e.T }; });
+  const pin = S.force?.[ch.id], keepGoal = pin?.pin && game.byName.get(pin.base)?.c === it.base.c && pin.want.every(w => [...lines.values()].some(e => e.f === w.f)) ? pin.want : null, next = () => { if (keepGoal) return keepGoal; const used = new Set(good.flatMap(m => fam(lines.get(m.m)))), W = want(good); for (const e of x.ctx.ideal(it.ilvl || 80)) { if (W.length >= Math.min(3, Math.max(2, good.length + 1))) break; const L = lines.get(e.m); if (L && !fam(L).some(f => used.has(f))) W.push({ f: L.f, T: Math.min(L.nT, L.T + 1) }); } return W; };
+  const url = good.length && tradeUrl(g, priceSnap(g).league, it.base.c, good.map(m => m.m)), send = (w, text) => { aim(ch, it.base.n, w, text); save(); go('force'); };
+  return h('section', { className: 'to-anvil' }, h('h2', null, T('Đưa món này lên đe', 'Take this item to the anvil')), h('div', { className: 'acts' }, d.r.blocked ? '' : h('button', { onclick: () => send(next(), d.text) }, T('Đánh thử nhát kế tiếp', 'Try the next strikes')), good.length > 0 && h('button', { onclick: () => send(want(good), null) }, T(`Tính giá làm lại từ đầu (${good.length} dòng tốt)`, `Cost to make it from scratch (${good.length} good lines)`)), url && h('button', { className: 'quiet', onclick: () => openLink(url) }, T('Tìm món tương tự trên trade', 'Find similar on trade'))));
+}
 const RARITY = { Normal: ['trắng', 'white'], Magic: ['Magic', 'Magic'], Rare: ['Rare', 'Rare'], Unique: ['Unique', 'Unique'] };
 function itemPage() {
   if (!copied) return startPage(); const d = copied, { it } = d;
@@ -115,7 +125,7 @@ function itemPage() {
     h('header', { className: `ihead ${it.rarity}` }, h('div', null, h('h1', null, it.name), h('p', { className: 'dim' }, `${T(`${what} ${RARITY[it.rarity]?.[0]}`, `${RARITY[it.rarity]?.[1]} ${what}`)}${it.name !== it.base.n && it.rarity === 'Rare' ? `, ${it.base.n}` : ''}, item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, đang có ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
       h('div', { className: 'acts' }, h('button', { className: 'quiet', onclick: () => { copied = null; go('item'); } }, T('Xem món khác', 'Another item')), !wear ? '' : d.mine ? h('button', { onclick: () => { delete ch.worn[slot]; refresh(); persist(); } }, T('Tháo khỏi nhân vật', 'Remove from character')) : h('button', { onclick: () => { ch.worn[slot] = d.text; refresh(); message = T(`Đã ghi là món đang mặc ở ô ${slotName(slot)}.`, `Saved as equipped in ${slotName(slot)}.`); persist(); } }, T('Tôi đang mặc món này', 'I am wearing this')))),
     !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), versus(d), tooHigh(d) && h('p', { className: 'warn' }, tooHigh(d), ' ', h('button', { className: 'small', onclick: () => { setLevel(ch, r.needs); refresh(); persist(); } }, T(`Tôi đã level ${r.needs}`, `I am level ${r.needs}`))), r.note && h('p', { className: 'dim' }, NOTE[r.note](x.style)), r.unsure > 0 && h('p', { className: 'dim' }, T(`${r.unsure} dòng chưa nhận ra chắc chắn. Copy bằng Ctrl+Alt+C để đọc chính xác.`, `${r.unsure} modifier(s) not matched exactly. Copy with Ctrl+Alt+C.`)),
-    goal, rail(d, true, held),
+    goal, rail(d, true, held), anvilCard(d),
     !held && r.repairs.length > 0 && r.status === 'stop' && h('section', { className: 'fix' }, h('h2', null, T('Nếu vẫn muốn thay dòng kém', 'To replace the weak modifier anyway')), h('ol', { className: 'ways' }, r.repairs.map(s => h('li', null, h('div', null, h('b', null, useName(s.use)), h('p', { className: 'dim' }, explain(s), s.aim < 0.99 ? T(` ${pct(s.aim)} trúng dòng kém.`, ` ${pct(s.aim)} to hit the weak one.`) : ''), risk(s.risk)), h('div', { className: 'chance' }, h('b', { className: 'num' }, s.sure ? '100%' : pct(s.chance)), h('span', { className: 'num dim' }, fmt(s.cost, it.game))))))),
     !held && facts(d), !held && forgeCard(d, again), allWays(d)), sidePane(d));
 }
@@ -231,7 +241,7 @@ async function freshPrices() {
 async function checkVersion() { if (!HOST) return; try { newer = (await (await api('version')).json()).newer || null; if (newer) render(); } catch { /* không có mạng thì thôi */ } }
 
 onRedraw(keep);
-await load(); render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
+await load(); page = HOST && S.watch !== true ? 'item' : 'force'; render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */
 function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }

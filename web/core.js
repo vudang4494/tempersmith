@@ -27,7 +27,7 @@ export class Game {
       for (const m of this.data.mods) {
         if (m.v || m.e && !m.w.some(([, n]) => n) || !!m.j !== isJewel) continue;
         const hit = m.w.find(([t]) => tags.has(t));
-        if (hit && hit[1]) out.push({ m, w: hit[1], s: m.t, g: m.g, l: m.l, f: `${m.g}|${m.x.map(template).join('/')}`, d: !!m.d });
+        const by = m.y?.find(([t]) => tags.has(t)); if (hit && hit[1] && by?.[1] !== 0) out.push({ m, w: hit[1] * (by ? by[1] : 1), s: m.t, g: m.g, l: m.l, f: `${m.g}|${m.x.map(template).join('/')}`, d: !!m.d });
       }
       const fam = new Map(); for (const e of out) memo(fam, e.f, () => []).push(e);
       for (const list of fam.values()) {

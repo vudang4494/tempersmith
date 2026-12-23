@@ -16,6 +16,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -160,6 +161,15 @@ func (a *app) prices(w http.ResponseWriter, r *http.Request) {
 }
 
 const repo = "vudang4494/tempersmith"
+
+// tradeLink chỉ nhận trang tìm đồ của GGG. Mọi địa chỉ khác trả về chuỗi rỗng.
+func tradeLink(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Host != "www.pathofexile.com" || u.User != nil || strings.Contains(u.Path, "..") || !(strings.HasPrefix(u.Path, "/trade/search/") || strings.HasPrefix(u.Path, "/trade2/search/poe2/")) {
+		return ""
+	}
+	return u.String()
+}
 
 var releaseAPI = "https://api.github.com/repos/" + repo + "/releases/latest"
 
@@ -324,11 +334,19 @@ func (a *app) routes() http.Handler {
 		a.panel(cmd, min(max(height, 80), 1400))
 	})
 	m.HandleFunc("GET /api/version", a.latest)
-	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, _ *http.Request) { // chỉ mở được đúng một trang
+	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) { // chỉ mở trang tải bản mới hoặc trang tìm đồ của GGG
+		b, err := io.ReadAll(io.LimitReader(r.Body, 8192))
+		link := "https://github.com/" + repo + "/releases/latest"
+		if err == nil && string(b) != "release" {
+			if link = tradeLink(string(b)); link == "" {
+				http.Error(w, "link không được phép", http.StatusBadRequest)
+				return
+			}
+		}
 		if a.open == nil {
 			return
 		}
-		if err := a.open("https://github.com/" + repo + "/releases/latest"); err != nil {
+		if err := a.open(link); err != nil {
 			fail(w, err)
 		}
 	})

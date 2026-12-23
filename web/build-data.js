@@ -13,10 +13,14 @@ export const rawUrl = (game, ref, f) => `https://raw.githubusercontent.com/${GAM
 
 const DROP_TAGS = new Set(['genesis_tree_caster', 'genesis_tree_minion', 'ezomyte_basetype', 'maraketh_basetype', 'vaal_basetype', 'karui_basetype', 'default']);
 
+/** Mã dòng trên trang trade của GGG, xếp theo từng dòng chữ của mod. */
+const trade = v => { const H = Object.entries(v.tradeHashes || {}).map(([k, t]) => [+k, list(t)]), h = list(v).map(x => H.find(([, t]) => t.includes(x))?.[0] || 0); return h.some(Boolean) ? { h } : {}; };
+/** Hệ số nhân trọng số theo base, ví dụ dòng Attack trên wand, sceptre, rune dagger và staff caster chỉ còn một nửa. poedb không hiện hệ số này. */
+const half = v => { const n = list(v.weightMultiplierVal), y = list(v.weightMultiplierKey).map((k, i) => [k, n[i] / 100]); return y.some(([, x]) => x !== 1) ? { y } : {}; };
 function mod(id, v, extra) {
   const w = list(v.weightKey), n = list(v.weightVal);
   return { i: id, t: v.type === 'Prefix' ? 'P' : 'S', a: v.affix || '', x: list(v), l: v.level || 1, g: v.group,
-    w: w.map((k, j) => [k, n[j] || 0]), ...(list(v.modTags).length && { k: list(v.modTags) }), ...extra };
+    w: w.map((k, j) => [k, n[j] || 0]), ...(list(v.modTags).length && { k: list(v.modTags) }), ...trade(v), ...half(v), ...extra };
 }
 
 /** Lớp món đồ dùng trong bảng essence và trong giao diện. */

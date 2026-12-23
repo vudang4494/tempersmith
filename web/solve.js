@@ -220,12 +220,24 @@ export class Force {
     for (let k = m - 1; k >= 0; k--) { let v = b[k]; for (let c = k + 1; c < m; c++) v -= M[k * m + c] * b[c]; b[k] = v / M[k * m + k]; }
     const out = new Float64Array(this.S.length); live.forEach((i, r) => { out[i] = b[r]; }); return out;
   }
-  /** Làm thử theo chính sách: chi phí thường gặp và chi phí của 9 trên 10 người. */
-  trial(sol, runs = 800, seed = 3) {
+  /** Làm thử theo chính sách: chi phí thường gặp và chi phí của 9 trên 10 người. from: bắt đầu từ tình trạng nào, mặc định là base trắng. */
+  trial(sol, runs = 800, seed = 3, from = this.start) {
     const rng = rngFrom(seed), out = []; let left = 2e6;
-    for (let r = 0; r < runs && left > 0; r++) { let i = this.start, c = 0; while (i !== this.end && left-- > 0) { const a = this.A[i][sol.pol[i]]; c += a.cost; let x = rng(), k = 0; while (k < a.to.length - 1 && (x -= a.p[k]) > 0) k++; i = a.to[k]; } if (i === this.end) out.push(c); }
-    out.sort((a, b) => a - b); return { n: out.length, mean: out.reduce((a, x) => a + x, 0) / out.length, p50: out[out.length >> 1], p90: out[Math.floor(out.length * 0.9)] };
+    for (let r = 0; r < runs && left > 0; r++) { let i = from, c = 0; while (i !== this.end && left-- > 0) { const a = this.A[i][sol.pol[i]]; c += a.cost; let x = rng(), k = 0; while (k < a.to.length - 1 && (x -= a.p[k]) > 0) k++; i = a.to[k]; } if (i === this.end) out.push(c); }
+    out.sort((a, b) => a - b); return { all: out, n: out.length, mean: out.reduce((a, x) => a + x, 0) / out.length, p50: out[out.length >> 1], p90: out[Math.floor(out.length * 0.9)] };
   }
+}
+
+/** Item level đáng thử: mỗi mức là lúc pool có thêm bậc mới. Cao hơn thì thêm bậc tốt cho dòng cần, nhưng cũng thêm dòng khác tranh chỗ, nên phải tính từng mức. */
+export function levels(game, base, need, max = game.id === 'poe2' ? 82 : 86) {
+  const top = Math.max(need, max), L = new Set([need, top]); for (const e of game.pool(base)) if (e.l > need && e.l < top) L.add(e.l);
+  const all = [...L].sort((a, b) => a - b), out = [need, top].filter((v, i, a) => a.indexOf(v) === i), rest = all.filter(v => !out.includes(v)); while (rest.length) out.push(...rest.splice(rest.length >> 1, 1), ...rest.splice(rest.length >> 2, 1)); return out;
+}
+/** Cách rẻ nhất trên mọi item level. ms: hết giờ này thì dừng và lấy mức tốt nhất đã tính. tried: chi phí ở từng mức. */
+export function cheapest(game, base, want, prices, { skip, ms = 3000, max } = {}) {
+  const t0 = Date.now(), o = skip ? { skip } : {}; let best = null; const tried = [], first = new Force(game, base, want, prices, o); if (first.clash) return { F: first, sol: null, tried };
+  for (const l of levels(game, base, first.need, max)) { if (tried.length > 1 && Date.now() - t0 > ms) break; const F = l === first.need ? first : new Force(game, base, want, prices, { ...o, ilvl: l }), sol = F.solve(); if (!sol) continue; tried.push([l, sol.cost]); if (!best || sol.cost < best.sol.cost * 0.999 || sol.cost < best.sol.cost * 1.001 && l < best.F.ilvl) best = { F, sol }; }
+  return { ...(best || { F: first, sol: null }), tried: tried.sort((a, b) => a[0] - b[0]) };
 }
 
 /** Chính sách tốt nhất viết thành các bước: mỗi bước dùng gì, dùng khi món đồ đang thế nào, trung bình bao nhiêu lần, tốn bao nhiêu. */
