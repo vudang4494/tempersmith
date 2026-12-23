@@ -13,7 +13,7 @@ const get = async path => {
 for (const g of Object.keys(TYPES)) {
   const league = hardcoreLeague(await get(`${g}/api/economy/leagues`)), replies = [];
   if (!league) throw new Error(`${g}: không thấy league Hardcore`);
-  for (const t of TYPES[g]) replies.push(await get(`${g}/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${t}`));
+  for (const t of TYPES[g]) try { const j = await get(`${g}/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${t}`); replies.push(j); console.log(g, t, j.lines?.length || 0, 'món'); } catch (e) { if (t === 'Currency') throw e; console.log('bỏ qua', e.message); } // thiếu một loại thì vẫn có giá các loại khác
   out[g] = fromNinja(league, replies, bundled[g]);
   console.log(g, league, `1 Divine = ${out[g].divine}`, `${Object.keys(out[g].p).length} giá,`, 'chưa có giá mới:', out[g].guess.join(', '));
 }
