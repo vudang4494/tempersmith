@@ -3,7 +3,7 @@
 - PoE1 now covers the Harvest "add a new X modifier and remove another" crafts and the bench metamods, with the real limit of three crafted modifiers. PoE2 combines all orb grades, side omens, Essences, Abyss bones and Forgemarks.
 - Compare the route with doing without one of its tools, or with another weapon type.
 - Track while crafting: copy the item you are working on and the panel gives the exact next step, the expected cost left and what the item is worth so far.
-- Checked against a separate simulation that rolls real modifiers: within 5% on every item tried.
+- Checked against a separate simulation that rolls real modifiers: within 4% on 13 fixed cases, and no difference beyond sampling noise on 105 random ones.
 
 **Fixed: modifier families**
 - The app treated each kind of modifier as its own group. The game merges many of them, so some advice could name two modifiers that never share an item, such as two gem level modifiers on one PoE2 weapon. Families now come from poedb and poe2db for both games, which corrects many odds.

@@ -30,7 +30,7 @@ Trợ lý craft, gem và sống sót cho **Path of Exile 1 và 2** Hardcore trê
 - **Theo dõi khi craft.** Bật lên rồi copy món đang làm: bảng cạnh chuột nói đúng bước kế tiếp, còn tốn khoảng bao nhiêu, và món dở dang đó đang đáng giá bao nhiêu.
 - **Cặp không thể có thì báo ngay.** Hai dòng cùng nhóm mod không bao giờ nằm chung một món, ví dụ hai dòng cộng level gem trên cùng một vũ khí PoE2.
 
-Con số được đối chứng bằng cách craft thử từng dòng mod thật, viết độc lập với bộ giải (`test/craft-sim.mjs`): lệch dưới 5% ở mọi món đã thử.
+Con số được đối chứng bằng cách craft thử từng dòng mod thật, viết độc lập với bộ giải (`test/craft-sim.mjs`): 13 phép thử đặt trước lệch tối đa 4%, 105 bộ dòng ngẫu nhiên không bộ nào lệch quá sai số thống kê.
 
 ## Forgemark
 

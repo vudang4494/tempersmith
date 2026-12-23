@@ -30,7 +30,7 @@ Crafting, gem and survival assistant for **Path of Exile 1 and 2** Hardcore on W
 - **Track while crafting.** Turn it on and copy the item you are working on: the panel gives the exact next step, the expected cost left, and what the half-finished item is worth.
 - **Impossible pairs are called out.** Two modifiers of one family never share an item, such as two gem level modifiers on one PoE2 weapon.
 
-The numbers are checked by rolling real modifiers one at a time in code written separately from the solver (`test/craft-sim.mjs`): within 5% on every item tried.
+The numbers are checked by rolling real modifiers one at a time in code written separately from the solver (`test/craft-sim.mjs`): within 4% on 13 fixed cases, and no difference beyond sampling noise on 105 random ones.
 
 ## Forgemarks
 
