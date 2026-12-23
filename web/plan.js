@@ -137,13 +137,15 @@ function knap(P, C, budget, taste, S = 160) {
 function order(P, taste) {
   const Q = new Pack(P.b), rest = [...P.list], out = []; while (rest.length) { const t0 = Q.tough(); let best = null, top = -Infinity; for (const c of rest) { const t = Q.tough(c) - t0, v = mix(c.dmg, t, taste) / Math.max(0.5, c.cost); if (v > top) { top = v; best = [c, t]; } } const [c, t] = best; Q.add(c); rest.splice(rest.indexOf(c), 1); out.push({ ...c, tough: t, sum: mix(c.dmg, t, taste) }); } return out;
 }
-/** Các nấc tiền, mỗi nấc là bộ việc tốt nhất trong tầm. Thêm tiền thì không bên nào yếu đi, trừ khi giữ như vậy làm mất hơn 10% giá trị so với bộ tốt nhất. */
+/** Các nấc tiền, mỗi nấc là bộ việc tốt nhất trong tầm. Thêm tiền thì không bên nào yếu đi, trừ khi bên kia được lợi gấp ba. */
 export function ladder(good, taste, base, top, n = 110) {
   const C = trim(good.filter(c => c.cost > 0 || c.kind !== 'support')), out = []; let last = new Pack(base), keep = { list: [], dmg: 0, tough: 0, cost: 0 };
   for (let i = 0; i < n; i++) {
     const b = top ** (i / (n - 1)), t0 = last.tough(), w0 = worth(last.dmg, t0, taste), val = Q => worth(Q.dmg, Q.tough(), taste), ok = Q => Q.dmg >= last.dmg - 0.012 && Q.tough() >= t0 - 0.012;
     const tried = [fill(new Pack(base, last.list), C, b, taste, null, [Math.max(LOW[0], last.dmg - 0.012), Math.max(LOW[1], t0 - 0.012)])]; let P = polish2(fill(new Pack(base, last.list), C, b, taste), C, b, taste); tried.push(P); for (let k = 0; k < 3; k++) { const Q = fill(knap(P, C, b, taste), C, b, taste); tried.push(Q); if (val(Q) <= val(P) + 2e-4) break; P = Q; }
-    const top1 = L => L.reduce((x, y) => !x || val(y) > val(x) ? y : x, null), sane = tried.filter(Q => Q.dmg >= LOW[0] && Q.tough() >= LOW[1]), all = top1(sane), calm = top1(sane.filter(ok)), best = calm && val(calm) >= 0.9 * val(all) ? calm : all; if (best && val(best) > w0 + 0.002) { last = best; keep = { list: order(best, taste), dmg: best.dmg, tough: best.tough(), cost: best.cost }; }
+    const top1 = L => L.reduce((x, y) => !x || val(y) > val(x) ? y : x, null), sane = tried.filter(Q => Q.dmg >= LOW[0] && Q.tough() >= LOW[1]), all = top1(sane), calm = top1(sane.filter(ok));
+    // Chịu giảm một bên chỉ khi bên kia được lợi gấp ba (đã nhân mức ưu tiên)
+    const trade = Q => { const d = Q.dmg - calm.dmg, t = Q.tough() - calm.tough(); return taste * Math.max(0, d) + (1 - taste) * Math.max(0, t) >= 3 * (taste * Math.max(0, -d) + (1 - taste) * Math.max(0, -t)); }, best = calm ? top1(sane.filter(Q => Q === calm || trade(Q))) : all; if (best && val(best) > w0 + 0.002) { last = best; keep = { list: order(best, taste), dmg: best.dmg, tough: best.tough(), cost: best.cost }; }
     out.push({ ...keep, b });
   }
   return out;

@@ -3,13 +3,13 @@
 **Fixed**
 - **Quality costs.** Since PoE1 3.25 (and in PoE2), what one Whetstone, Scrap, Etcher or Catalyst adds depends on item level, not on rarity; Uniques always get 1%. The app charged a fixed amount: too much for low items, too little for high ones. An item level 58 weapon needs about 5 Whetstones, not 20. An item level 82 armour in PoE2 needs about 13 Scraps, not 10.
 - **New items were judged at 0% quality.** Replacement weapons and armour now count at 20%, and that cost is included in their price.
-- **Plans could get stuck.** On some characters more budget changed nothing, because a better set was refused when it lowered one side slightly. Measured on ten Hardcore characters, some plans reached only 20 to 80% of the best set for the money. At the default budget it is now 97% or more. No plan may lower damage by more than 2% or toughness by more than 1%.
+- **Plans could get stuck.** On some characters more budget changed nothing, because a better set was refused when it lowered one side slightly. On ten Hardcore characters with three priorities each, plans at the default budget reached on average 90% of the best set found for that exact money, in one case nothing at all; now 99% on average and never below 85%. One side may only go down when the other gains three times as much, and no plan lowers damage by more than 2% or toughness by more than 1% against today.
 - **A second character of the same class overwrote the first.** Pasting a code now recognises whose it is by worn items and level, and otherwise adds a new character.
 - **Pasting the wrong thing gave no message.** A link, an item or a broken code now gets a clear answer. Codes with line breaks or quotes are accepted.
 - Price time is shown in your local time. Prices are refreshed every one to several hours; GitHub does not run the schedule evenly, so the job now tries more often.
 
 **Checked**
-- 11,200 plan steps (quality, runes, sockets, anoints, catalysts, bench crafts, supports, whole plans) recalculated by the original programs: 326,000 numbers. PoE1: identical. PoE2: identical except when swapping a sceptre next to a shield or focus, where the original's comparison drops the off-hand. With the item really equipped, the original agrees with the app.
+- 17,400 changes (quality, runes, sockets, anoints, catalysts, bench crafts, supports, new items, whole plans) recalculated by the original programs: 557,000 numbers. PoE1: identical. PoE2: identical except when swapping a sceptre next to a shield or focus, where the original's comparison drops the off-hand. With the item really equipped, the original agrees with the app.
 - The browser version also runs in WebKit, the engine of Safari.
 
 **Tiếng Việt**
