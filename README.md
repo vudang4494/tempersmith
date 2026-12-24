@@ -33,8 +33,10 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 - **Nobody wrote these builds.** `web/engine/forge.lua` drives Path of Building itself: it compares weapons, tries every support, fits rares from modifiers that can really appear on that base, equips every Unique on sale, compares ascendancies by growing their trees, and then goes over everything again. A typical build takes 20,000 to 45,000 calculations.
 - **Three goals.** Early maps: level 85, cheap Uniques, rares with four good low-tier lines. Hardcore: level 94, tough enough first, five good lines below the top tiers, nothing that hurts you. All damage: level 98 with perfect rolls and no budget, the most the app has found for that skill.
 - **Always there.** GitHub machines rebuild the library in turns every four hours with new prices and new Path of Building releases (`ci/forge.py`, `.github/workflows/builds.yml`). The app only downloads the result.
-- **Your way.** Prefer another ascendancy? The same code runs on your computer and shows the best version so far while it works. About 5 to 10 minutes.
+- **Your way.** Prefer another ascendancy? The same code runs on your computer, starting from the strongest builds in the library. A first complete version shows after about half a minute, the finished one after 5 to 10 minutes.
 - **What it refuses to count.** Rage from sources that are not steady, Charges without a source, "maximum stacks" modes, Uniques that only work part of the time, skills that cost more Life or Mana than the character can keep up. Where Path of Building itself was too generous, the packaged engine is patched (`ci/engine/fixes.py`) and `test/fixes.test.mjs` checks the result.
+
+![A complete character built from nothing: skill, ascendancy, damage, resistances, gems and gear](docs/new-build.png)
 
 **It keeps up by itself.** A job looks for new releases of both Path of Building projects every six hours, rebuilds engine, tree, modifiers, gems and monsters from their source, recalculates the reference numbers with the original program and publishes only when every test passes (`.github/workflows/pob.yml`). The app then fetches the package, checks its SHA-256 and uses it without reinstalling.
 
