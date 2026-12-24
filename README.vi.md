@@ -34,6 +34,10 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 ![Waystone vừa copy: kết luận, từng mod ảnh hưởng ra sao, và chuỗi tìm kiếm cho stash](docs/map.png)
 
+![Tỉ lệ map Rare vào được ở từng bậc, trên đúng nhân vật này](docs/tiers.png)
+
+- **Nên chạy bậc nào?** App rút vài trăm map Rare ngẫu nhiên đúng luật của game (trọng số mod, nhóm mod, mỗi loại orb ra mấy mod), cho nhân vật của bạn đi thử, rồi hiện cho cả 16 bậc: bao nhiêu phần vào được, phải cẩn thận, đừng vào, trước và sau khi lọc bằng chuỗi tìm kiếm.
+- **Ngân sách tính bằng map.** Cạnh kế hoạch đồ có dòng kiểu "Đừng vào: đang 13%, tiêu 79 Chaos thì còn 8%".
 - **Chấm theo nhân vật của bạn.** Mọi mod map ở bậc bạn chạy được thử từng cái rồi xếp hạng. "Không hút được máu" có thể vô hại với bạn mà chết người với người khác.
 - **Chuỗi tìm kiếm cho stash.** Bấm một nút là có chuỗi tối đa 250 ký tự: dán vào ô tìm kiếm thì chỉ map chạy được sáng lên, hoặc chỉ map nguy hiểm. Chuỗi không bắt nhầm mod khác.
 - **Nâng gì thì chạy được.** App thử từng món trong kế hoạch đồ ngay trong map đó, chọn bộ rẻ nhất đủ dùng, hoặc nói thẳng là đồ không cứu được.

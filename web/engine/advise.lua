@@ -8,6 +8,8 @@ local function num(v) if type(v) ~= 'number' or v ~= v then return 0 end; if v >
 local function heal(o) return num(o.LifeRegenRecovery) + num(o.LifeLeechGainRate) + num(o.LifeRecoupRecoveryAvg) + num(o.EnergyShieldRegenRecovery) + num(o.EnergyShieldLeechGainRate) + num(o.EnergyShieldRecoupRecoveryAvg) end
 local MUTE = false -- nhân vật không có skill nào ra damage: bỏ qua con số của cú đánh thường, chỉ xét độ trâu
 -- Mấy con cùng đánh: minion theo giới hạn hoặc số lần đã giữ Spirit, totem theo số totem đang đứng. Path of Building chỉ hiện damage của một con
+-- Damage của n con cùng đánh một mục tiêu, từ damage d của một con: đòn trúng cộng dồn, Ignite, Bleed, Decay thì không (fixes.py ghi DotShare, DotStack, DotRoom). Để ở đây vì máy chủ dựng kho chỉ nạp advise.lua và forge.lua, không nạp boot.lua
+function crowd(o, n, d) if n <= 1 then return d end; local t, s = tonumber(o.DotShare) or 0, tonumber(o.DotStack) or 0; return d * ((1 - t) * n + t * math.max(1, math.min(tonumber(o.DotRoom) or 1, 1 - s + s * n))) end
 local function many(o)
   local g = build.skillsTab.socketGroupList[build.mainSocketGroup]; for _, s in ipairs(g and g.gemList or {}) do local e = s.gemData and s.gemData.grantedEffect; if e and not e.support then if SkillType.MultipleReservation and e.skillTypes and e.skillTypes[SkillType.MultipleReservation] then return math.max(1, num(s.count)) end; break end end
   return math.min(40, math.max(1, num(o.ActiveMinionLimit))) end
@@ -174,7 +176,7 @@ function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
     elseif c.gem then local L = build.skillsTab.socketGroupList[c.group].gemList; local i, old = c.index, L[c.index]; undo[#undo + 1] = function() L[i] = old end; gemSet(c)
     else MADE = {}; local it = item(c); MADE = {}; if grants(c.slot, it) ~= grants(c.slot, worn(c.slot)) then moved = true end; undo[#undo + 1] = put(c.slot, it) end
   end
-  build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; return calc(over and branch(over)) end)
+  build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; if a.run then return a.run() end; return calc(over and branch(over)) end)
   if a.keep and ok then reset(); r = calc(); r.gear = gear(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
   else for i = #undo, 1, -1 do undo[i]() end; if moved then unsnap(S); sync(); reset() end; build.buildFlag = false end
   if not ok then error(r) end; return r
@@ -290,7 +292,7 @@ local function inside(c, f) local tab, was = build.configTab, {}; local M0, E0 =
   if (c.pen or 0) > 0 then for _, k in ipairs(PENS) do was[k] = { tab.input[k] }; tab.input[k] = num(tab.input[k] or tab.placeholder[k]) + c.pen end end; tab.modList, tab.enemyModList = me, more(E0, c.foe)
   local ok, r = pcall(f); tab.modList, tab.enemyModList = M0, E0; for k, v in pairs(was) do tab.input[k] = v[1] end; return ok, r
 end
-function API.maps(a) local out = {}
+function API.maps(a) local out = {}; if a.with then local L = a.with; return API.all({ list = L, run = function() return API.maps({ list = a.list }) end }) end -- with: đi thử map khi đã mặc cả bộ đồ của kế hoạch
   for i, c in ipairs(a.list) do
     local ok, r = inside(c, function() local _, o = fresh(); local q, m = pack(o), o.Minion; local minion = m and num(m.CombinedDPS) * many(o) >= num(o.CombinedDPS)
       local t = { dps = q.dps, heal = q.heal, ehp = q.TotalEHP, life = q.Life, es = q.EnergyShield, pool = (q.Life > 1 and q.Life or 0) + q.EnergyShield, armour = q.Armour, M = {}, critCut = num(o.CritExtraDamageReduction), mana = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate) + num(o.ManaRecoupRecoveryAvg), cost = num(o.ManaPerSecondCost), move = q.EffectiveMovementSpeedMod, act = num(o.ActionSpeedMod), rate = num(o.HitSpeed or o.Speed), proxy = (minion or num(o.Bodies) > 0) and true or false, avoid = {} }

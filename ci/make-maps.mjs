@@ -8,13 +8,16 @@ const get = async p => { const r = await fetch(SITE + p); if (!r.ok) throw new E
 const TIERS = { poe1: ['low_tier_map', 'mid_tier_map', 'top_tier_map', 'uber_tier_map'], poe2: ['map_key_low', 'map_key_medium', 'map_key_high', 'map_key_highest'] };
 /* Dòng thưởng, không ảnh hưởng tới việc sống hay chết */
 const LOOT = /found in (?:this )?Area|increased Pack size|more Pack size|Atlas Drops|Magic and Rare Monsters$|more chance of Monster Modifiers|more Effectiveness|increased number of Rare Monsters|Experience/i;
+/* Hiệu lực quái (PoE2) nằm ở dòng thưởng nhưng làm quái trâu hơn */
+const TOUGH = /^Monsters have ([\d.]+)% more Effectiveness$/;
 const plain = s => s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1');
 export function pick(game, M) {
-  const out = new Map(); for (const m of Object.values(M)) {
+  const out = new Map(), groups = []; for (const m of Object.values(M)) {
     const W = Object.fromEntries(m.spawn_weights.map(w => [w.tag, w.weight])), side = { prefix: 'P', suffix: 'S', unique: 'U' }[m.generation_type]; if (!side || !m.text) continue;
     let t = m.domain === 'area' ? TIERS[game].map((k, i) => W[k] > 0 ? i : -1).filter(i => i >= 0) : []; if (game === 'poe2' && m.domain === 'desecrated' && W.map > 0) t = [4]; if (!t.length) continue;
-    const x = plain(m.text).split('\n').map(l => l.trim()).filter(l => l && !LOOT.test(l)); if (!x.length) continue; if (/^for \d+ seconds|^after /.test(x[1] || '')) x.splice(0, 2, `${x[0]} ${x[1]}`);
-    const k = `${side}|${m.name}|${x.join('|').replace(/[\d.()-]+/g, '#')}`; if (!out.has(k)) out.set(k, { n: m.name, k: side, t: {} }); for (const i of t) out.get(k).t[i] = x;
+    // Mod chỉ có thưởng vẫn được ghi (không dòng nào), vì nó chiếm chỗ khi rút mod ngẫu nhiên
+    const all = plain(m.text).split('\n').map(l => l.trim()).filter(Boolean), x = all.filter(l => !LOOT.test(l)), e = all.reduce((n, l) => n + +(TOUGH.exec(l)?.[1] || 0), 0), gr = (m.groups || []).join(); let g = groups.indexOf(gr); if (g < 0) g = groups.push(gr) - 1; if (/^for \d+ seconds|^after /.test(x[1] || '')) x.splice(0, 2, `${x[0]} ${x[1]}`);
+    const k = `${side}|${m.name}|${x.join('|').replace(/[\d.()-]+/g, '#')}`; if (!out.has(k)) out.set(k, { n: m.name, k: side, g, t: {}, w: {} }); const o = out.get(k); for (const i of t) { o.t[i] = x; o.w[i] = (o.w[i] || 0) + (i === 4 ? 0 : W[TIERS[game][i]]); if (e) (o.e ??= {})[i] = e; }
   }
   return [...out.values()].sort((a, b) => a.n < b.n ? -1 : 1);
 }

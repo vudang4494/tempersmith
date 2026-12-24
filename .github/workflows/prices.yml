@@ -10,6 +10,7 @@ on:
     paths: [web/prices.js, ci/prices.mjs]
 permissions:
   contents: write
+  actions: write
 concurrency: prices
 jobs:
   prices:
@@ -36,3 +37,14 @@ jobs:
           cd out && git init -q -b prices && git add prices.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Prices $(date -u +%FT%RZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" prices
+      # Lịch riêng của hai việc kia hay bị GitHub bỏ (kho build đặt 4 giờ một lần, 9 giờ đầu không chạy lượt nào), còn việc này đặt dày nên vẫn chạy: quá hạn thì gọi hộ.
+      - name: Start overdue jobs
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          due() { # file, số giờ, tham số thêm
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"'); age=$(( ($(date +%s) - $(date -d "$last" +%s)) / 60 )); echo "$1: last run $age minutes ago"
+            if [ $age -ge $(( $2 * 60 - 10 )) ]; then gh workflow run "$1" --repo "$GITHUB_REPOSITORY" --ref main "${@:3}"; fi
+          }
+          due pob.yml 6
+          due builds.yml 4 -f turn=1

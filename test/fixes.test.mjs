@@ -41,6 +41,6 @@ test('đếm đủ minion và totem; Raging Spirits có 40% more tốc độ đ�
   const x = JSON.parse(L.call('advise', JSON.stringify({ op: 'load', xml: raw('./elementalist.xml').toString() }))); assert.equal(x.stats.n, 1);
 });
 test('nhiều con cùng đánh: đòn trúng cộng dồn, Ignite và Decay thì không, Poison PoE1 có', async () => {
-  for (const g of ['poe1', 'poe2']) { const L = await lua(raw('../web/engine/lua.wasm'), unpack(new Uint8Array(gunzipSync(raw(`../web/engine/${g}.pack`))))); L.run(raw('../web/engine/boot.lua'), '=boot');
+  for (const g of ['poe1', 'poe2']) { const L = await lua(raw('../web/engine/lua.wasm'), unpack(new Uint8Array(gunzipSync(raw(`../web/engine/${g}.pack`))))); L.run(raw('../web/engine/boot.lua'), '=boot'); L.run(raw('../web/engine/advise.lua'), '=advise');
     const n = s => +L.run(`return tostring(${s})`); assert.equal(n('crowd({}, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 0, DotRoom = 10 }, 4, 100)'), 250); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 10 }, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 2 }, 4, 100)'), 300); assert.equal(n('crowd({ DotShare = 1, DotStack = 0, DotRoom = 1 }, 1, 100)'), 100); }
 });

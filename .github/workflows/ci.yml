@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test --test-reporter=spec test/*.test.mjs
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: The library builder still runs
+        run: |
+          pip install --quiet lupa==2.9
+          for g in poe1 poe2; do python3 ci/engine/unpack.py web/engine/$g.pack /tmp/$g && python3 ci/forge.py smoke $g /tmp/$g; done
   windows:
     runs-on: windows-latest
     timeout-minutes: 15

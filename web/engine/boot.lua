@@ -31,7 +31,5 @@ do -- món Unique: tìm trong dữ liệu khi cần
   for _, L in pairs(data.uniques) do for _, raw in pairs(L) do local a, b = raw:match('^%s*([^\n]+)\n([^\n]+)'); if a then by[a .. ', ' .. b] = raw end end end
   if M and M.uniqueDB then setmetatable(M.uniqueDB.list, { __index = function(t, k) local raw = by[k]; if not raw then return end; by[k] = nil; local it = new('Item'):Item(raw, 'UNIQUE', true); if it.base then rawset(t, k, it); return it end end }) end
 end
--- Damage của n con cùng đánh một mục tiêu, từ damage d của một con: đòn trúng cộng dồn, Ignite, Bleed, Decay thì không (fixes.py ghi DotShare, DotStack, DotRoom)
-function crowd(o, n, d) if n <= 1 then return d end; local t, s = tonumber(o.DotShare) or 0, tonumber(o.DotStack) or 0; return d * ((1 - t) * n + t * math.max(1, math.min(tonumber(o.DotRoom) or 1, 1 - s + s * n))) end
 if not build then error(__mainObject__ and __mainObject__.promptMsg or 'Path of Building không khởi động được') end
 return 'ok'

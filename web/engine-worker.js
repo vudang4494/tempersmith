@@ -14,7 +14,7 @@ import { uniques } from './unique.js';
 const at = p => new URL(p, import.meta.url), say = m => postMessage(m), R = { poe1, poe2 }; let trees = null, L = null, which = null, info = null, base = null, turn = 0;
 /* Nhường chỗ sau mỗi lô, để câu hỏi lẻ chen vào được giữa lúc quét */
 const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
-const ask = async (op, a = {}) => { await breathe(); return JSON.parse(L.call('advise', JSON.stringify({ op, ...a }))); };
+const ask = async (op, a = {}) => { await breathe(); if (!L) throw new Error('nhân vật đã đổi'); return JSON.parse(L.call('advise', JSON.stringify({ op, ...a }))); };
 /* Bộ máy phụ: chép nguyên bộ nhớ của bộ máy chính sang vài worker để chia nhau thử. Nhân vật đổi thì bỏ hết, lần quét sau chép lại. */
 let lanes = [], wasm = null, resting = 0;
 const drop = () => { clearTimeout(resting); lanes.splice(0).forEach(l => l.end()); }, rest = () => { clearTimeout(resting); resting = setTimeout(drop, 4000); };
@@ -66,14 +66,16 @@ async function grow({ taste, manaF, groups }) {
   const all = swap.steps.length && groups.length ? await ask('others', { groups, add: swap.steps.flatMap(s => s.add.map(a => ({ id: a.i, attr: a.attr, effect: a.effect, skip: a.skip }))), drop: swap.steps.flatMap(s => s.drop) }) : []; const I = idle(V), by = new Map(V.T.nodes.map(q => [q.i, q]));
   return { free, swap: brief(V, swap), next: brief(V, next), others: all.filter(x => x.was > 0).map(x => ({ i: x.i, v: Math.log(Math.max(1e-9, x.now) / x.was) })), keep: I.keep.map(([i, why]) => ({ name: by.get(i).name, sd: by.get(i).sd, why })), sockets: I.sockets.length, tried: V.on.size + V.off.size };
 }
+/** Việc dài chia nhiều nhịp: giữa chừng mà nhân vật đã đổi (mở người khác, đổi hẳn một món) thì bỏ, không trộn số của hai nhân vật. */
+const steady = () => { const b = base, t = L; return () => { if (base !== b || L !== t) throw new Error('nhân vật đã đổi'); }; };
 const OPS = {
   async open({ game, code, done, main, host }) { const my = ++turn; await boot(game, () => my === turn, host); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); drop(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main }); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } return info; },
   async main({ i }) { turn++; drop(); base = info.stats = await ask('main', { i }); info.main = i; return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
   /** Chạy từng nhóm nhỏ để việc quét kế hoạch đang dở không bị chặn lâu. */
-  async maps({ list }) { const out = []; for (let i = 0; i < list.length; i += 6) out.push(...await ask('maps', { list: list.slice(i, i + 6) })); return out; },
+  async maps({ list, wear }) { const out = [], n = wear ? 18 : 6, same = steady(); for (let i = 0; i < list.length; i += n) { out.push(...await ask('maps', { list: list.slice(i, i + n), ...(wear && { with: wear }) })); same(); } return out; },
   /** Thử các món trong kế hoạch ngay trong tình huống của một map. */
-  async fix({ scene, list, all }) { if (all) return (await ask('mapfix', { scene, all }))[0]; const out = []; for (let i = 0; i < list.length; i += 6) out.push(...await ask('mapfix', { scene, list: list.slice(i, i + 6) })); return out; },
+  async fix({ scene, list, all }) { if (all) return (await ask('mapfix', { scene, all }))[0]; const out = [], same = steady(); for (let i = 0; i < list.length; i += 6) { out.push(...await ask('mapfix', { scene, list: list.slice(i, i + 6) })); same(); } return out; },
   async all({ list, keep }) { if (keep) trees = null; const r = await ask('all', { list, keep }), out = { ...r, ...gain(r, base), bad: broken(r, base) }; if (keep) { takeOn(r); out.skills = info.skills; out.main = info.main; } return out; },
   /** Kế hoạch đang xem: số thật khi làm hết. Lệch với lời hứa thì kèm đóng góp thật của từng việc để xếp lại. */
   async check({ steps, list, taste, said }) { const r = await ask('all', { list }), g = gain(r, base, taste), off = Math.max(Math.abs(said.tough - g.tough), Math.abs(said.dmg - g.dmg)) > 0.015; return { ...r, ...g, bad: broken(r, base), real: off && steps.length > 1 ? await inside(ask, steps, info.gear, r, base, taste) : null }; },

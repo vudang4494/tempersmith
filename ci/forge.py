@@ -1,6 +1,7 @@
 # Máy chủ dựng build từ số 0 cho mọi skill bằng web/engine/forge.lua, đúng mã và đúng bộ máy của app.
 #   python3 ci/forge.py run <poe1|poe2> <gói do pack.py tạo> <prices.json> <thư mục ra> <mảnh i> <tổng n> [hạng,hạng] [tên skill;tên skill]
 #   Biến PREV trỏ tới kho đang có: mỗi skill lấy vài build tốt nhất cùng kiểu làm khuôn (hàm refine trong forge.lua), nên kho tự học dần
+#   python3 ci/forge.py smoke <poe1|poe2> <gói>   mở bộ dựng, chạy vài bước, có lỗi thì thoát khác 0 (CI chạy trước khi phát hành)
 #   python3 ci/forge.py merge <thư mục các mảnh> <thư mục ra> <thư mục web, để ghi phiên bản>
 import base64, glob, json, os, random, re, shutil, subprocess, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); GRADES = ('hard', 'start', 'max')
@@ -42,11 +43,24 @@ def run(game, pack, prices, out, i, n, grades=','.join(GRADES), only=''):
     os.makedirs(out, exist_ok=True); sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
     pack, prices, out = map(os.path.abspath, (pack, prices, out)); L, G = lab(pack); S = [(x['id'], x['name']) for x in G.FORGE.skills().values()]; want = set(filter(None, only.split(';')))
     J = [(g, q) for q in grades.split(',') for g, nm in S if not want or nm in want][int(i)::int(n)]; w = os.cpu_count() or 2; print(len(S), 'skill,', len(J), 'việc,', w, 'tiến trình', flush=True); L = G = None
-    ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '_one', game, pack, prices, out, json.dumps(J[k::w])]) for k in range(w) if J[k::w]]; sys.exit(max(p.wait() for p in ps) if ps else 0)
+    ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '_one', game, pack, prices, out, json.dumps(J[k::w])]) for k in range(w) if J[k::w]]; code = max(p.wait() for p in ps) if ps else 0
+    # Hỏng cả loạt (như thiếu hàm sau khi đổi mã) thì phải báo đỏ, không lặng lẽ giữ kho cũ
+    R = [json.load(open(f)) for f in glob.glob(f'{out}/*.json')]; bad = [r for r in R if r.get('error') and not r.get('code')]; print(len(R), 'kết quả,', len(bad), 'lỗi'); sys.exit(code or (1 if J and len(bad) > len(R) * 0.6 else 0))
+def smoke(game, pack, prices=os.path.join(HERE, '..', 'web', 'prices.json')):
+    sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
+    prices = os.path.abspath(prices); L, G = lab(pack); P = json.load(open(prices))[game]; G.PJ = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}); L.execute('PRICE = require("dkjson").decode(PJ)')
+    want = 'Arc' if game == 'poe1' else 'Spark'; gem = next(x['id'] for x in G.FORGE.skills().values() if x['name'] == want); G.A = L.table_from({'skill': gem, 'grade': 'hard', 'every': 400}); L.execute('A.price = PRICE; A.seeds = {}'); t = time.time(); r = G.FORGE.start(G.A)
+    while not r['error'] and not (r['best'] and r['best']['dps'] > 1) and time.time() - t < 240: r = G.FORGE.step()
+    if r['error'] or not r['best']: sys.exit(f"bộ dựng {game} hỏng: {r['error'] or 'không ra kết quả'}")
+    print(game, want, 'ra bản đầu sau', round(time.time() - t), 'giây,', round(r['best']['dps']), 'damage')
 stem = lambda i: re.sub(r'[^A-Za-z0-9]+', '', i.split('/')[-1])
 def head_of(b, day, ver):
     known = sum(g.get('price') or 0 for g in b['gear'])
     return {'id': b['id'], 'n': b['name'], 'q': b['grade'], 'dps': round(b['dps']), 'tough': round(b['tough']), 'score': round(b['score'], 3), 'cls': b['cls'], 'asc': b['asc'], 'lv': b['level'], 'life': round(b['stats'].get('Life', 0)), 'es': round(b['stats'].get('EnergyShield', 0)), 'tags': b['tags'], 'notes': b['notes'], 'main': b['gems'][0] if b['gems'] else [], 'uni': [g['name'] for g in b['gear'] if g.get('unique')], 'cost': round(known, 1), 'day': day, 'v': ver, 'r': b.get('rules', 1), 'tr': b.get('tree', ''), 'f': stem(b['id']), **{k: b[k] for k in ('minions', 'totems', 'part', 'from') if b.get(k)}}
+def hits_of(st, dmg, game, grade):
+    """Chỗ yếu nhất chịu được mấy đòn trung bình của boss map: bậc 16 (PoE1) hay 15 (PoE2), nhân vật mới vào endgame thì bậc 10. Cùng thước với bossHits trong web/maps.js."""
+    lv = {'poe1': 77, 'poe2': 74}[game] if grade == 'start' else {'poe1': 83, 'poe2': 79}[game]; L = [st[f'{k}MaximumHitTaken'] / (6 * dmg[lv - 1] * (0.4 if k == 'Chaos' else 1)) for k in ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos') if st.get(f'{k}MaximumHitTaken', 0) > 0]
+    return round(min(L), 2) if L else 0
 def merge(parts, out, web, prev=''):
     """Gộp build mới vào kho đang có. Giữ bản cũ khi bản mới không hơn, trừ khi bản cũ đã quá 5 ngày hoặc của phiên bản Path of Building trước."""
     os.makedirs(out, exist_ok=True); info = json.load(open(f'{web}/engine/info.json')); prices = json.load(open(f'{web}/prices.json')); now = int(time.time() // 86400); old = json.load(open(f'{prev}/index.json')) if prev and os.path.exists(f'{prev}/index.json') else {'games': {}}
@@ -58,7 +72,7 @@ def merge(parts, out, web, prev=''):
                 b = json.load(open(os.path.join(d, f)))
                 if b.get('code') and b.get('dps', 0) > 1000 and b.get('asc') not in (None, '', 'None'): fresh.setdefault((m[1], b['grade']), {})[b['id']] = b
     for game in ('poe1', 'poe2'):
-        ver = info[game]['version']; L = []; had = {(x['id'], x['q']): x for x in (old['games'].get(game) or {}).get('list', [])}
+        ver = info[game]['version']; dmg = json.load(open(f'{web}/areas/{game}.json'))['dmg']; L = []; had = {(x['id'], x['q']): x for x in (old['games'].get(game) or {}).get('list', [])}
         for q in GRADES:
             keep = {i: x for (i, g), x in had.items() if g == q and x.get('f') and os.path.exists(f"{prev}/{game}/{q}/{x['f']}.json")}; mine = {}
             for i, b in fresh.get((game, q), {}).items():
@@ -71,11 +85,13 @@ def merge(parts, out, web, prev=''):
                 f = f"{game}/{q}/{h['f']}.json"
                 if i in mine: json.dump(mine[i], open(f'{out}/{f}', 'w'), ensure_ascii=False, separators=(',', ':'))
                 else: shutil.copyfile(f'{prev}/{f}', f'{out}/{f}')
+                h['hits'] = hits_of(json.load(open(f'{out}/{f}'))['stats'], dmg, game, q)
             L += [keep[i] for i in sorted(keep)]
         if L: index['games'][game] = {'version': ver, 'league': prices[game]['league'], 'prices': prices[game]['date'], 'list': L}; print(game, len(L), 'build')
     json.dump(index, open(f'{out}/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'run': run(*a[1:])
+    elif a[0] == 'smoke': smoke(*a[1:])
     elif a[0] == '_one': one(a[1], a[2], a[3], json.loads(a[5]), a[4])
     elif a[0] == 'merge': merge(*a[1:])

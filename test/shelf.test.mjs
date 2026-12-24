@@ -11,6 +11,8 @@ test('tìm theo skill, ascendancy hay Unique; bản tự dựng luôn đứng đ
 test('gợi ý: vài build, mỗi build một lý do, không trùng skill hay ascendancy', () => {
   const N = ['Arc', 'Spark', 'Bane', 'Cyclone', 'Cleave', 'Raise Zombie', 'Holy Flame Totem', 'Ice Nova', 'Ice Nova of Frostbolts'], A = ['Hierophant', 'Inquisitor', 'Occultist', 'Slayer', 'Champion', 'Necromancer', 'Chieftain', 'Elementalist', 'Assassin'], M = N.map((n, i) => b(n, A[i], (9 - i) * 1e6, { score: 30 - i, tough: 1e4 + i * 2000, tags: i === 5 ? ['minion', 'spell'] : i === 6 ? ['totem', 'spell'] : i === 3 || i === 4 ? ['attack'] : ['spell'], uni: i % 2 ? ['Headhunter'] : [], ...(i === 5 && { minions: 8 }) }));
   const P = picks(M); assert.ok(P.length >= 5 && P.length <= 7); assert.equal(P[0].b.n, 'Arc'); assert.equal(P.find(p => p.why === 'minion').b.n, 'Raise Zombie'); assert.equal(new Set(P.map(p => p.b.asc)).size, P.length); assert.equal(new Set(P.map(p => p.b.n.split(' of ')[0])).size, P.length); assert.deepEqual(picks([]), []);
+  // build chịu dưới mức đòn boss map cần có, hay damage quá thấp, thì không được gợi ý dù điểm cao
+  const Q = picks(M.concat(M.map((x, i) => ({ ...x, n: `${x.n} B`, asc: `${x.asc} B`, hits: 2.6 }))).map((x, i) => i < M.length ? { ...x, hits: 1.8, score: 99 } : x)); assert.ok(Q.length > 0 && Q.every(p => p.b.hits === 2.6 && p.b.dps >= 2.5e6), JSON.stringify(Q.map(p => [p.b.n, p.b.hits])));
 });
 test('jewel giống hệt nhau gom lại, vũ khí đứng đầu', () => {
   const J = s => ({ slot: s, name: 'Rare Jewel', base: 'Crimson Jewel', lines: ['a'] }), G = pack([{ slot: 'Belt', name: 'x', base: 'y', lines: [] }, J('Jewel 1'), J('Jewel 2'), { slot: 'Weapon 1', name: 'w', base: 'w', lines: [] }, { slot: 'Flask 1', name: 'f', base: 'f', lines: [] }]);

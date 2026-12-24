@@ -32,7 +32,7 @@ export function open(ch) {
 /** Mở xong mà người chơi đã chuyển sang nhân vật khác thì thôi: lệnh gửi muộn sẽ đụng vào nhân vật mới. */
 const here = async ch => { await open(ch); if (!holds(ch)) throw new Error('đã chuyển sang nhân vật khác'); };
 /** Đi thử map: mỗi phần tử là một tình huống (mod lên mình, mod lên quái). */
-export const tryMaps = async (ch, list) => { await here(ch); return send('maps', { list }); };
+export const tryMaps = async (ch, list, wear = null) => { await here(ch); return send('maps', { list, wear }); };
 export const fixMap = async (ch, scene, list, all) => { await here(ch); return send('fix', { scene, list, all }); };
 export const tryItems = async (ch, list) => { await here(ch); return send('try', { list }); };
 export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (gear) E.info.gear = gear; if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };

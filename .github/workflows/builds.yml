@@ -11,6 +11,7 @@ on:
       jobs: { description: "Số máy cho mỗi game", default: "9" }
       games: { description: "poe1 poe2", default: "poe1 poe2" }
       then: { description: "Xong thì chạy tiếp các hạng này, cách nhau bằng dấu cách", default: "" }
+      turn: { description: "1: một lượt làm mới theo lịch (một phần mười hai kho)", default: "" }
       only: { description: "Chỉ các skill này, cách nhau bằng dấu chấm phẩy", default: "" }
 permissions:
   contents: write
@@ -22,12 +23,13 @@ jobs:
     outputs: { m: "${{ steps.m.outputs.m }}" }
     steps:
       - id: m
-        env: { JOBS: "${{ inputs.jobs }}", GAMES: "${{ inputs.games }}", EVENT: "${{ github.event_name }}" }
+        env: { JOBS: "${{ inputs.jobs }}", GAMES: "${{ inputs.games }}", EVENT: "${{ github.event_name }}", TURN: "${{ inputs.turn }}" }
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
-          import json, os, time
-          if os.environ['EVENT'] == 'schedule':
-              k = int(time.time() // 14400) % 12; m = [{'game': 'poe1', 'i': k + 12 * j, 'n': 48} for j in range(4)] + [{'game': 'poe2', 'i': k + 12 * j, 'n': 24} for j in range(2)]
+          import json, os
+          if os.environ['EVENT'] == 'schedule' or os.environ.get('TURN') == '1':
+              k = int(os.environ['GITHUB_RUN_NUMBER']) % 12 # theo số thứ tự lượt chạy: GitHub bỏ lượt nào thì phần đó tới lượt sau, không bị nhảy cóc
+              m = [{'game': 'poe1', 'i': k + 12 * j, 'n': 48} for j in range(4)] + [{'game': 'poe2', 'i': k + 12 * j, 'n': 24} for j in range(2)]
           else:
               G = [g for g in ('poe1', 'poe2') if g in os.environ['GAMES']]; n = max(1, min(16 // len(G), int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in G for i in range(n)]
           print('m=' + json.dumps(m))

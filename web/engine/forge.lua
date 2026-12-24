@@ -47,6 +47,10 @@ local function tough(o) local t = 0; for _, k in ipairs(HIT) do t = t + math.log
 local GOAL = { Physical = 11000, Fire = 25000, Cold = 25000, Lightning = 25000, Chaos = 16000, EHP = 150000 }
 local function soft(x, g) g = g * C.g.need; if x <= g then return math.log(math.max(1, x)) end; return math.log(g) + 0.3 * math.log(x / g) end
 local function safe(o) local t = 0; for _, k in ipairs(HIT) do t = t + soft(num(o[k .. 'MaximumHitTaken']), GOAL[k]) end; return 0.75 * t / 5 + 0.25 * soft(num(o.TotalEHP), GOAL.EHP) end
+-- Chỗ yếu nhất mới là chỗ giết người: chịu được mấy đòn trung bình của boss map (cùng thước với trang Map và trang Sống sót). Trung bình nhân ở trên không thấy được build trâu mọi mặt trừ vật lý.
+local BOSS_LV, BOSS_WANT = { hard = TWO and 79 or 83, start = TWO and 74 or 77 }, { hard = 2.6, start = 2 }
+local function thin(o) local lv = BOSS_LV[C.grade]; if not lv then return 0 end; local hit, low = 6 * data.monsterDamageTable[lv], 1e9; for _, k in ipairs(HIT) do low = math.min(low, num(o[k .. 'MaximumHitTaken']) / (hit * (k == 'Chaos' and 0.4 or 1))) end
+  local w = BOSS_WANT[C.grade]; return low < w and math.log(w / math.max(0.05, low)) or 0 end
 -- Damage thật lên một boss. Totem và minion nhân số con; không tính Culling Strike vì đó không phải damage.
 local function damage(o)
   local d = crowd(o, C.totem and math.max(1, num(o.ActiveTotemLimit)) or 1, num(o.CombinedDPS) - num(o.CullingDPS))
@@ -54,7 +58,7 @@ local function damage(o)
   return d
 end
 local function score(o)
-  local d = damage(o); if d <= 0 then d = 1e-3 end; local s = math.log(d) + C.g.wT * safe(o)
+  local d = damage(o); if d <= 0 then d = 1e-3 end; local s = math.log(d) + C.g.wT * safe(o) - 0.9 * thin(o)
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning' }) do local m = num(o[e .. 'Resist']); if m < 75 then s = s - (C.clean and 0.02 or 0.012) * (75 - m) end end
   if num(o.Life) > 1 and num(o.ChaosResist) < C.chaos then s = s - 0.003 * (C.chaos - num(o.ChaosResist)) end
   for _, a in ipairs({ 'Str', 'Dex', 'Int' }) do local need = num(o['Req' .. a]) - num(o[a]); if need > 0 then s = s - 0.05 - 0.004 * need end end
@@ -361,7 +365,7 @@ local function spirit() -- minion giữ Spirit (PoE2): dùng nhiều con nhất 
 local function text(it) local L = {}; for _, g in ipairs({ it.enchantModLines or {}, it.runeModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do for _, m in ipairs(g) do if it:CheckModLineVariant(m) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line end end end; return L end
 F.hurts = function() local r = {}; for _, u in ipairs(stock()) do if hurts(u) then r[#r + 1] = u.name .. ': ' .. hurts(u) end end; return r end
 -- Tăng số này mỗi khi sửa luật: kho build bỏ bản cũ dù bản cũ có điểm cao hơn
-F.rules = TWO and 8 or 7; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
+F.rules = 8; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
 function F.view() local o = now(); local s, d = score(o); local r = { rules = F.rules, from = C and C.from, tree = latestTreeVersion, dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
   for _, k in ipairs({ 'Life', 'EnergyShield', 'Mana', 'Armour', 'Evasion', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'TotalEHP', 'EffectiveBlockChance', 'SpellSuppressionChance', 'ManaUnreserved', 'ManaCost', 'LifeCost', 'LifePerSecondCost', 'ManaPerSecondCost', 'SpiritUnreserved', 'Speed', 'CritChance', 'CritMultiplier' }) do if o[k] then r.stats[k] = num(o[k]) end end; r.tough = math.exp(tough(o))
   for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and (not nm:find('^Jewel') or build.spec.allocNodes[tonumber(nm:match('%d+')) or 0]) then local id = it.rarity == 'UNIQUE' and (it.title or '') .. ', ' .. it.baseName or nil; r.gear[#r.gear + 1] = { slot = nm, name = it.title or it.name or it.baseName, base = it.baseName, unique = id, price = id and C.price and C.price.u and C.price.u[id] and (type(C.price.u[id]) == 'table' and C.price.u[id][1] or C.price.u[id]) or nil, lines = text(it) } end end; table.sort(r.gear, function(a, b) return a.slot < b.slot end)

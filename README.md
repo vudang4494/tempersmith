@@ -32,6 +32,10 @@ Press Ctrl+C on a map (PoE1) or a waystone (PoE2). Every modifier goes into Path
 
 ![A copied waystone, the verdict, what each modifier does to this character, and a stash search string](docs/map.png)
 
+![Share of random rare maps this character can run, per tier](docs/tiers.png)
+
+- **Which tier should I run?** The app rolls a few hundred random rare maps by the rules of the game (modifier weights, groups, how many modifiers an orb gives), sends your character through them and shows for all 16 tiers how many are safe, how many need care and how many you should not run, with and without the search string.
+- **Your budget in maps.** Next to the gear plan: "Do not run: 13% now, 8% after spending 79 Chaos".
 - **For your character, not in general.** All map modifiers of your tier are tried one by one and ranked. "Monsters cannot be Leeched from" may be harmless to you and deadly to someone else.
 - **A stash search made for you.** One button copies a string of 250 characters at most that lights up only the maps you can run, or only the dangerous ones. The phrases never match another modifier (`test/maps.test.mjs`).
 - **What to upgrade.** Too dangerous? The app tries the items of your gear plan inside that map and lists the cheapest set that fixes it, or says that gear will not.
@@ -44,8 +48,9 @@ Boss hits are average estimates from Path of Building. Combos, rare monster modi
 No character yet, or just died? Pick a game and a goal and choose a skill. The app shows a complete character: ascendancy, passive tree, gems, Uniques with prices, every modifier on every rare, jewels, flasks, resistances and the biggest hit it survives. One button opens it as your character, so the planner, the forge and the tree page work on it.
 
 - **Nobody wrote these builds.** `web/engine/forge.lua` drives Path of Building itself: it compares weapons, tries every support, fits rares from modifiers that can really appear on that base, equips every Unique on sale, compares ascendancies by growing their trees, and then goes over everything again. A typical build takes 20,000 to 45,000 calculations.
+- **Sturdy ones first.** Every build shows how many average map-boss hits its weakest damage type survives. Suggestions skip thin builds.
 - **Three goals.** Early maps: level 85, cheap Uniques, rares with four good low-tier lines. Hardcore: level 94, tough enough first, five good lines below the top tiers, nothing that hurts you. All damage: level 98 with perfect rolls and no budget, the most the app has found for that skill.
-- **Always there.** GitHub machines rebuild the library in turns every four hours with new prices and new Path of Building releases (`ci/forge.py`, `.github/workflows/builds.yml`). The app only downloads the result.
+- **Always there.** GitHub machines rebuild the library in turns about every four hours with new prices and new Path of Building releases (`ci/forge.py`, `.github/workflows/builds.yml`). The app only downloads the result.
 - **Your way.** Prefer another ascendancy? The same code runs on your computer, starting from the strongest builds in the library. A first complete version shows after about half a minute, the finished one after 5 to 10 minutes.
 - **What it refuses to count.** Rage from sources that are not steady, Charges without a source, "maximum stacks" modes, Uniques that only work part of the time, skills that cost more Life or Mana than the character can keep up. Where Path of Building itself was too generous, the packaged engine is patched (`ci/engine/fixes.py`) and `test/fixes.test.mjs` checks the result.
 
