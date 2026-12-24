@@ -138,9 +138,11 @@ local function runes(slot, r)
 end
 -- Base đáng xét cho một ô: loại phòng thủ nào cũng có đại diện, trang sức và vũ khí thì đo base trống
 local BASE = {}
+-- Từ bản 0.28.0, Path of Building tách khiên PoE2 thành bốn loại; bộ dựng vẫn coi là một nhóm
+local KIN = { Buckler = 'Shield', Targe = 'Shield', ['Crest Shield'] = 'Shield', ['Tower Shield'] = 'Shield' }; local function kin(t) return KIN[t] or t end
 local function bases(slot, type, k)
   local id = type .. '|' .. C.g.lvl; local L = BASE[id]; if not L then L = {}; BASE[id] = L; local best = {}
-    for nm, b in pairs(BASES) do if b.type == type and (b.req and b.req.level or 0) <= C.g.lvl and not b.hidden and not nm:find('^Rune') and not nm:find('^Runic') and not nm:find('^Golden ') and not (type == 'Amulet' and nm:find('Talisman')) and not (b.tags or {}).runeforged and not (b.tags or {}).not_for_sale and not (b.tags or {}).demigods then
+    for nm, b in pairs(BASES) do if kin(b.type) == type and (b.req and b.req.level or 0) <= C.g.lvl and not b.hidden and not nm:find('^Rune') and not nm:find('^Runic') and not nm:find('^Golden ') and not (type == 'Amulet' and nm:find('Talisman')) and not (b.tags or {}).runeforged and not (b.tags or {}).not_for_sale and not (b.tags or {}).demigods then
       if b.armour and type ~= 'Quiver' then local a = b.armour; local kind = ((a.ArmourBaseMin or a.Armour) and 'A' or '') .. ((a.EvasionBaseMin or a.Evasion) and 'E' or '') .. ((a.EnergyShieldBaseMin or a.EnergyShield) and 'S' or '') .. (type == 'Shield' and (b.subType or '') or ''); local lv = b.req and b.req.level or 0; if not best[kind] or lv > best[kind][2] or lv == best[kind][2] and nm < best[kind][1] then best[kind] = { nm, lv } end
       elseif b.weapon then if (b.req and b.req.level or 0) >= math.min(60, C.g.lvl - 25) then L[#L + 1] = nm end else L[#L + 1] = nm end end end
     for _, x in pairs(best) do L[#L + 1] = x[1] end; table.sort(L) end
@@ -179,7 +181,7 @@ local ELDS = { Helmet = true, ['Body Armour'] = true, Gloves = true, Boots = tru
 -- Một ô: Rare tự ghép hay Unique, cái nào điểm cao hơn thì đeo
 local function dress(slot, type, o)
   o = o or {}; if not build.itemsTab.slots[slot] then return end; local top
-  if not o.rare then local u = uniques(slot, 3, function(u) return not o.type or u.type == o.type end); if u then top = { s = u.s, it = u.it, n = u.u.name, u = u.u } end end
+  if not o.rare then local u = uniques(slot, 3, function(u) return not o.type or kin(u.type) == kin(o.type) end); if u then top = { s = u.s, it = u.it, n = u.u.name, u = u.u } end end
   local rb; for _, b in ipairs(bases(slot, type, C.round > 1 and 3 or 2)) do local try = { {} }
     if C.g.infl and C.round > 1 and BASES[b].influenceTags and not TWO then local one = {}; for _, k in ipairs(IK) do one[#one + 1] = { k, rare(slot, b, { k }, { pass = 0 }).s } end; table.sort(one, function(x, y) return x[2] > y[2] end); try[2] = { one[1][1], one[2][1] } end
     for _, I in ipairs(try) do local r = rare(slot, b, I, { pass = C.round > 1 and 2 or 1 }); if #I == 0 and ELDS[type] and C.grade ~= 'start' then r = eldritch(slot, r) end; if not rb or r.s > rb.s then rb = r end end end
@@ -327,11 +329,12 @@ end
 
 -- ---------- Vũ khí ----------
 local ONE = TWO and { 'One Hand Mace', 'One Hand Sword', 'One Hand Axe', 'Spear', 'Claw', 'Dagger', 'Flail' } or { 'One Handed Sword', 'One Handed Axe', 'One Handed Mace', 'Claw', 'Dagger', 'Sceptre', 'Wand' }
-local DUO = TWO and { Bow = 'Quiver', ['Two Hand Mace'] = false, ['Two Hand Sword'] = false, ['Two Hand Axe'] = false, Staff = false, Crossbow = false, Talisman = false } or { Bow = 'Quiver', ['Two Handed Sword'] = false, ['Two Handed Axe'] = false, ['Two Handed Mace'] = false, Staff = false }
+local DUO = TWO and { Bow = 'Quiver', ['Two Hand Mace'] = false, ['Two Hand Sword'] = false, ['Two Hand Axe'] = false, Staff = false, Quarterstaff = false, Crossbow = false, Talisman = false } or { Bow = 'Quiver', ['Two Handed Sword'] = false, ['Two Handed Axe'] = false, ['Two Handed Mace'] = false, Staff = false }
 local function kits(e) local W, R = e.weaponTypes, {}; local min = C.isMinion
   if not W then if TWO then return min and { { 'Sceptre', 'Shield' }, { 'Sceptre', 'Focus' }, { 'Wand', 'Focus' }, { 'Staff' } } or { { 'Wand', 'Focus' }, { 'Wand', 'Shield' }, { 'Staff' } } end; return min and { { 'Wand', 'Shield' }, { 'Sceptre', 'Shield' } } or { { 'Wand', 'Shield' }, { 'Sceptre', 'Shield' }, { 'Dagger', 'Shield' }, { 'Staff' } } end
+  if TWO and (W.Targe or W.Buckler or W.Shield) and not W.Dagger then for _, t in ipairs({ 'One Hand Mace', 'One Hand Sword', 'One Hand Axe', 'Flail', 'Spear', 'Sceptre' }) do R[#R + 1] = { t, 'Shield' } end; return R end -- skill đánh bằng khiên
   for _, t in ipairs(ONE) do if W[t] then R[#R + 1] = { t, 'Shield' }; R[#R + 1] = { t, t } end end; for t, off in pairs(DUO) do if W[t] then R[#R + 1] = { t, off or nil } end end; if #R == 0 and W.None then R[1] = {} end; table.sort(R, function(a, b) return tostring(a[1]) .. tostring(a[2]) < tostring(b[1]) .. tostring(b[2]) end); return R end
-local function arm(kit, quick) wear('Weapon 2', nil); wear('Weapon 1', nil); for i, t in ipairs(kit) do local slot = 'Weapon ' .. i; local B = {}; local L = {}; for nm, b in pairs(BASES) do if b.type == t and (b.req and b.req.level or 0) <= C.g.lvl then L[#L + 1] = { nm, b.req and b.req.level or 0 } end end; table.sort(L, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end; return x[1] < y[1] end)
+local function arm(kit, quick) wear('Weapon 2', nil); wear('Weapon 1', nil); for i, t in ipairs(kit) do local slot = 'Weapon ' .. i; local B = {}; local L = {}; for nm, b in pairs(BASES) do if kin(b.type) == t and (b.req and b.req.level or 0) <= C.g.lvl then L[#L + 1] = { nm, b.req and b.req.level or 0 } end end; table.sort(L, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end; return x[1] < y[1] end)
     for k = 1, math.min(1, #L) do wear(slot, make(raw(L[k][1], {}, {}, {}))); local r = rare(slot, L[k][1], {}, { pass = 0 }); wear(slot, make(r.raw)) end end end
 
 -- ---------- Mọi skill dựng được ----------
@@ -391,7 +394,7 @@ end
 -- Bước nào làm nhân vật yếu đi thì quay lại bản trước đó, nên kết quả không bao giờ kém khuôn.
 local function rebind() -- đọc lại từ nhân vật vừa mở: nhóm gem nào là aura, là Wither; đang mặc Unique nào; cầm vũ khí gì
   reset(); traits(); C.held, C.aura, C.wit, C.kit = {}, {}, nil, {}; for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and it.rarity == 'UNIQUE' then C.held[(it.title or '') .. ', ' .. (it.baseName or '')] = nm end end
-  for i = 1, 2 do local it = worn('Weapon ' .. i); if it then C.kit[i] = it.base.type end end
+  for i = 1, 2 do local it = worn('Weapon ' .. i); if it then C.kit[i] = kin(it.base.type) end end
   for i, g in ipairs(build.skillsTab.socketGroupList) do if i > 1 and not g.source then local nm = {}; for _, x in ipairs(g.gemList) do nm[x.nameSpec or ''] = true end; if nm['Wither'] and nm['Spell Totem'] then C.wit = g else C.aura[#C.aura + 1] = g end end end
 end
 local function reopen(x) loadBuildFromXML(x, 'x'); sync(); rageRule(); sync(); rebind() end

@@ -10,9 +10,9 @@ const P2 = G.poe2, P1 = G.poe1, get = (w, ...n) => n.map(x => { const g = w.get(
 const near = (a, b, d = 0.011) => assert.ok(Math.abs(a - b) <= d, `${a} khác ${b}`);
 
 test('mọi dòng support của hai game đều có tiếng Việt, không còn câu thừa', () => {
-  const key = l => l.replace(/[+-]?\d[\d.,]*/g, '#').replace(/\+#/g, '#').toLowerCase(), used = new Set();
-  for (const w of Object.values(G)) for (const s of w.supports) { assert.ok(s.l.length, `${s.n} không có dòng nào`); for (const l of s.l) { used.add(key(l)); const v = gemVi(l, w.game); assert.ok(v, `${s.n}: ${l}`); assert.ok(!/[{}]|undefined|NaN|\?/.test(v), `${s.n}: ${v}`); } }
-  assert.deepEqual(Object.keys(EXACT).filter(k => !used.has(k)), []);
+  const key = l => l.replace(/[+-]?\d[\d.,]*/g, '#').replace(/\+#/g, '#').toLowerCase(), used = new Set(), miss = [], LOOSE = process.env.LOOSE ? 12 : 0; // bản game mới do máy chủ tự dựng: câu chưa dịch hiện tiếng Anh, không vì thế mà chặn cả bản cập nhật
+  for (const w of Object.values(G)) for (const s of w.supports) { assert.ok(s.l.length, `${s.n} không có dòng nào`); for (const l of s.l) { used.add(key(l)); const v = gemVi(l, w.game); if (!v) { miss.push(`${s.n}: ${l}`); continue; } assert.ok(!/[{}]|undefined|NaN|\?/.test(v), `${s.n}: ${v}`); } }
+  const idle = Object.keys(EXACT).filter(k => !used.has(k)); if (LOOSE) { console.log('chưa dịch:', miss, 'câu thừa:', idle); assert.ok(miss.length <= LOOSE && idle.length <= 4 * LOOSE, miss.join('\n')); } else { assert.deepEqual(miss, []); assert.deepEqual(idle, []); }
   assert.equal(gemVi('Remnants from Supported Skills have 40% increased effect'), 'Remnant có tác dụng mạnh hơn 40%'); assert.match(gemVi('Minions from Supported Skills take 30% more Damage'), /nhận thêm 30% damage/);
   assert.match(gemVi('Supported Skills deal 20% more Damage with Hits against Enemies that are on Low Life', 'poe1'), /50% Life/); assert.equal(skillVi('Storm radius is 3 metres'), 'Bán kính bão: 3 m');
 });

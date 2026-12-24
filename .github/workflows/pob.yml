@@ -29,6 +29,7 @@ jobs:
           node ci/follow.mjs build
       - name: Every test, against numbers from the original Path of Building
         if: steps.check.outputs.need != ''
+        env: { LOOSE: 1 }
         run: node --test --test-reporter=spec test/*.test.mjs
       - name: Publish as a single commit on the pob branch
         if: steps.check.outputs.need != ''

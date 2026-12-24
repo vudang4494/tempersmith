@@ -1,11 +1,11 @@
 // Gộp các file dữ liệu của Path of Building thành một gói nhỏ cho app.
 import { returned, assignments, list } from './luadata.js';
 
-const ARMOUR = ['amulet', 'belt', 'body', 'boots', 'gloves', 'helmet', 'jewel', 'quiver', 'ring', 'shield'];
+const ARMOUR = ['amulet', 'belt', 'body', 'boots', 'gloves', 'helmet', 'jewel', 'quiver', 'ring'];
 export const GAMES = {
-  poe1: { repo: 'PathOfBuildingCommunity/PathOfBuilding', bases: [...ARMOUR, 'axe', 'bow', 'claw', 'dagger', 'mace', 'staff', 'sword', 'wand'],
+  poe1: { repo: 'PathOfBuildingCommunity/PathOfBuilding', bases: [...ARMOUR, 'shield', 'axe', 'bow', 'claw', 'dagger', 'mace', 'staff', 'sword', 'wand'],
     files: ['ModExplicit', 'ModJewel', 'ModMaster', 'Essence', 'ModEldritch', 'ModVeiled'] },
-  poe2: { repo: 'PathOfBuildingCommunity/PathOfBuilding-PoE2', bases: [...ARMOUR, 'bow', 'crossbow', 'dagger', 'focus', 'mace', 'sceptre', 'spear', 'staff', 'sword', 'talisman', 'traptool', 'wand', 'axe', 'claw', 'flail'],
+  poe2: { repo: 'PathOfBuildingCommunity/PathOfBuilding-PoE2', bases: [...ARMOUR, 'buckler', 'targe', 'crestshield', 'towershield', 'bow', 'crossbow', 'dagger', 'focus', 'mace', 'sceptre', 'spear', 'staff', 'quarterstaff', 'sword', 'talisman', 'traptool', 'wand', 'axe', 'claw', 'flail'],
     files: ['ModItem', 'ModItemExclusive', 'ModVeiled', 'ModJewel', 'Essence', 'ModRunes', 'LiquidEmotions', 'ModBloodmarked'] },
 };
 export const dataFiles = game => [...GAMES[game].files, ...GAMES[game].bases.map(b => `Bases/${b}`)];
@@ -26,6 +26,7 @@ function mod(id, v, extra) {
 /** Lớp món đồ dùng trong bảng essence và trong giao diện. */
 export function itemClass(b) {
   const t = b.tags || {};
+  const now = { 'Crest Shield': 'CrestShield', 'Tower Shield': 'TowerShield', Quarterstaff: 'Warstaff' }[b.type]; if (now) return now; // tên loại từ bản 0.28.0
   if (b.type === 'Shield') return t.buckler ? 'Buckler' : t.targe ? 'Targe' : t.crest ? 'CrestShield' : 'TowerShield';
   if (b.type === 'Staff') return t.warstaff ? 'Warstaff' : 'Staff';
   if (b.type === 'Trap') return 'TrapTool';

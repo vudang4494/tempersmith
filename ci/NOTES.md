@@ -1,4 +1,8 @@
-**Right numbers for about 200 skills, scans roughly twice as fast, opens in about a second**
+**Path of Exile 2 1.0.1, right numbers for about 200 skills, scans roughly twice as fast**
+
+**Path of Exile 2 1.0.1**
+- Skills, supports, the passive tree, Uniques, bases and the higher ring and amulet modifiers come from Path of Building 0.28.0, released today. The new supports Toxic Residue and Scattered Fragments are not in its data yet.
+- New wording in a game patch no longer stops the automatic update: a line without a Vietnamese translation shows in English until it is added.
 
 **Fixed: wrong advice**
 - **Damage was measured per hit, not per second, for 105 PoE1 and 108 PoE2 skill gems** (Sunder and other slams, traps, mines, storms, Comet, Flameblast). Path of Building shows only an average hit for them and the app took that number, so attack speed, a second weapon, extra casts and ignite were worth nothing. On a real level 98 Titan the app advised a shield for "+28% damage" that really loses 36%. These skills are now measured like Path of Building's own Full DPS.
@@ -18,6 +22,7 @@
 - The passive tree opens on your own part of the tree.
 
 **Tiếng Việt**
+- **Đã có dữ liệu PoE2 1.0.1**: skill, support, cây passive, Unique, dòng ring và amulet mới.
 - **Sửa lỗi tính sai cho khoảng 200 skill** (Sunder và nhiều slam, bẫy, mìn, Comet, Flameblast): trước đây app lấy damage một đòn thay cho damage mỗi giây, nên khuyên sai về tốc độ đánh và vũ khí thứ hai.
 - App đo đúng skill bạn đang chơi, không lấy nhầm đòn đánh thường. Không còn khuyên các support có điều kiện khó giữ. Trang Sống sót vẽ lại đúng.
 - **Quét nhanh khoảng gấp đôi, mở nhân vật khoảng 1 giây.**
