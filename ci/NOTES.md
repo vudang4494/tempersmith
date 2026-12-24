@@ -1,34 +1,31 @@
-**Path of Exile 2 1.0.1, right numbers for about 200 skills, scans roughly twice as fast**
-
-**Path of Exile 2 1.0.1**
-- Skills, supports, the passive tree, Uniques, bases and the higher ring and amulet modifiers come from Path of Building 0.28.0, released today. The new supports Toxic Residue and Scattered Fragments are not in its data yet.
-- New wording in a game patch no longer stops the automatic update: a line without a Vietnamese translation shows in English until it is added.
+**Minions and totems are counted, bad advice removed, most Unique lines in Vietnamese**
 
 **Fixed: wrong advice**
-- **Damage was measured per hit, not per second, for 105 PoE1 and 108 PoE2 skill gems** (Sunder and other slams, traps, mines, storms, Comet, Flameblast). Path of Building shows only an average hit for them and the app took that number, so attack speed, a second weapon, extra casts and ignite were worth nothing. On a real level 98 Titan the app advised a shield for "+28% damage" that really loses 36%. These skills are now measured like Path of Building's own Full DPS.
-- **The right skill is measured.** The app could pick a basic attack over the skill you really use. It now trusts the skill chosen in your code, and only looks for another if that one does almost nothing. A skill you pick yourself stays picked.
-- **Supports.** Rageforged and Hit and Run are no longer recommended, since you cannot keep their condition up against a boss. When Path of Building does not count what your current support gives, the app says so instead of showing a big percentage.
-- The damage bars on the **Survival** page were drawn wrongly since the item frames arrived.
-- Pasting the same code again really starts over.
+- **Your Headhunter is safe.** Path of Building gives "you gain its Modifiers for 60 seconds" no value at all, so the app told people to trade a 150 Divine belt for a 16 Exalted one. When a Unique you wear has a line that cannot be calculated, its market price now stands in for it: nothing worth less than half replaces it, and the Unique page lists what was kept and why.
+- **Damage that does not stack is not multiplied.** Ignite, Bleeding and Decay from 17 minions count once, as in the game; hits still add up, and so does PoE1 Poison. The Decay support is no longer offered as +23% for a minion army.
+- **Every minion and totem counts.** Damage used to be that of one minion or one totem. It is now the whole group, shown as "Raging Spirits ×12", so items and passives that add minions or totems are finally worth something. On a level 95 Necromancer this turned up The Dark Monarch: +106% damage from about 21 Chaos.
+- **An item that breaks your skill is a loss.** A bow character could be told to hold a mace for more toughness: damage fell to zero and the app showed "+0%". A total loss now counts as one.
+- **Raging Spirits (PoE2) got their attack speed back.** Path of Building 0.28.0 lost the "40% more attack speed" of their data, which cost them 29% damage. The app restores it, and the same slip for three spectres.
+- **Ravenous Swarm** counts its 3 to 7 swarms.
+- **Raise Shield** is measured per block, not three times a second, and is no longer picked as your main skill.
+- The skill chosen in your code is kept unless it does less than 8% of your best one.
 
-**Faster**
-- The scan uses several processor cores, up to what your memory allows. On two cores: a PoE2 Titan went from 150 to 77 seconds, a PoE1 Elementalist from 64 to 36.
-- Opening a character takes about one to one and a half seconds after the first time (was three to six). The app keeps one ready engine per game on disk, about 50 MB each.
-- The engine is released after 4 minutes without use instead of 12.
-
-**Easier to read**
-- The to-do list starts on the first screen, with your numbers beside it.
-- **Build from scratch** opens with a few recommended builds and the reason for each, plus one search box. The full list is one click away.
-- The passive tree opens on your own part of the tree.
+**Clearer**
+- A Unique with several versions names the one to buy, says that the price is for the cheapest version, and shows its restrictions in red ("cannot have Minions other than Animated Weapons").
+- **Unique lines in Vietnamese: 79% in PoE1, 73% in PoE2** (was about half), including every line that forbids something. **Passive notables: 74% and 72%** (was 65% and 60%). Lines the app is not sure about stay in English.
+- The short description of an item starts with the lines that count toward the number.
+- Thorns and corpse explosions have a name in the skill list instead of a blank.
+- Characters and library builds show the same damage number for totems and minions.
 
 **Tiếng Việt**
-- **Đã có dữ liệu PoE2 1.0.1**: skill, support, cây passive, Unique, dòng ring và amulet mới.
-- **Sửa lỗi tính sai cho khoảng 200 skill** (Sunder và nhiều slam, bẫy, mìn, Comet, Flameblast): trước đây app lấy damage một đòn thay cho damage mỗi giây, nên khuyên sai về tốc độ đánh và vũ khí thứ hai.
-- App đo đúng skill bạn đang chơi, không lấy nhầm đòn đánh thường. Không còn khuyên các support có điều kiện khó giữ. Trang Sống sót vẽ lại đúng.
-- **Quét nhanh khoảng gấp đôi, mở nhân vật khoảng 1 giây.**
-- Danh sách việc cần làm hiện ngay màn hình đầu. Trang Dựng mới chỉ đưa vài build đáng chơi kèm lý do.
+- **Tính đủ số minion và totem**: "Raging Spirits ×12" thay vì damage của một con. Nhờ vậy món tăng số minion, số totem mới có giá trị đúng.
+- **Sửa lời khuyên sai**: món làm mất hẳn damage không còn hiện "+0%". Raging Spirits của PoE2 lấy lại 40% tốc độ đánh mà Path of Building 0.28.0 làm mất.
+- Unique nhiều bản thì ghi rõ mua bản nào, dòng cấm hiện màu đỏ.
+- **Headhunter không còn bị xúi đổi lấy đai rẻ**: món Unique đang mặc có dòng Path of Building không tính được thì app lấy giá thị trường để cân, và nói rõ đã giữ món nào, vì sao.
+- **Damage không cộng dồn thì không nhân lên**: Ignite, Bleed, Decay của 17 con minion chỉ tính một lần, đúng như trong game.
+- **Khoảng ba phần tư dòng Unique và dòng cây passive đã có tiếng Việt** (trước chỉ hơn một nửa).
 
-**Limits.** These are calculations, not played characters. Charge-up skills such as Flameblast are measured at the shortest charge. Library builds for the 200 skills above are recalculated over the next two days; until then the list may show the old number. Prices are Hardcore only, and that market is thin, so check a listing before trading for it.
+**Limits.** These are calculations, not played characters. Different minion types are still measured one at a time: pick the one you want in the "Damage measured on" list. Demon Magus, and spectres missing from the exported code, have no damage number. Unearth and similar skills assume the maximum number of minions is out. Library builds are recalculated over the next two days. Prices are Hardcore only, and that market is thin, so check a listing before trading for it.
 
 While scanning, each extra core uses about 350 to 550 MB of memory; the helpers close a few seconds after the scan. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 

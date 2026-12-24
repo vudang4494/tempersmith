@@ -49,8 +49,8 @@ local function soft(x, g) g = g * C.g.need; if x <= g then return math.log(math.
 local function safe(o) local t = 0; for _, k in ipairs(HIT) do t = t + soft(num(o[k .. 'MaximumHitTaken']), GOAL[k]) end; return 0.75 * t / 5 + 0.25 * soft(num(o.TotalEHP), GOAL.EHP) end
 -- Damage thật lên một boss. Totem và minion nhân số con; không tính Culling Strike vì đó không phải damage.
 local function damage(o)
-  local d = (num(o.CombinedDPS) - num(o.CullingDPS)) * (C.totem and math.max(1, num(o.ActiveTotemLimit)) or 1)
-  if o.Minion then local n = C.minions or 1; if C.limit and not C.count then n = math.min(30, math.max(1, num(o[C.limit]))) end; d = math.max(d, (num(o.Minion.CombinedDPS) - num(o.Minion.CullingDPS)) * n) end
+  local d = crowd(o, C.totem and math.max(1, num(o.ActiveTotemLimit)) or 1, num(o.CombinedDPS) - num(o.CullingDPS))
+  if o.Minion then local n = C.minions or 1; if C.limit and not C.count then n = math.min(30, math.max(1, num(o[C.limit]))) end; d = math.max(d, crowd(o.Minion, n, num(o.Minion.CombinedDPS) - num(o.Minion.CullingDPS))) end
   return d
 end
 local function score(o)
@@ -361,7 +361,7 @@ local function spirit() -- minion giữ Spirit (PoE2): dùng nhiều con nhất 
 local function text(it) local L = {}; for _, g in ipairs({ it.enchantModLines or {}, it.runeModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do for _, m in ipairs(g) do if it:CheckModLineVariant(m) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line end end end; return L end
 F.hurts = function() local r = {}; for _, u in ipairs(stock()) do if hurts(u) then r[#r + 1] = u.name .. ': ' .. hurts(u) end end; return r end
 -- Tăng số này mỗi khi sửa luật: kho build bỏ bản cũ dù bản cũ có điểm cao hơn
-F.rules = TWO and 7 or 6; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
+F.rules = TWO and 8 or 6; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
 function F.view() local o = now(); local s, d = score(o); local r = { rules = F.rules, from = C and C.from, tree = latestTreeVersion, dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
   for _, k in ipairs({ 'Life', 'EnergyShield', 'Mana', 'Armour', 'Evasion', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'TotalEHP', 'EffectiveBlockChance', 'SpellSuppressionChance', 'ManaUnreserved', 'ManaCost', 'LifeCost', 'LifePerSecondCost', 'ManaPerSecondCost', 'SpiritUnreserved', 'Speed', 'CritChance', 'CritMultiplier' }) do if o[k] then r.stats[k] = num(o[k]) end end; r.tough = math.exp(tough(o))
   for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and (not nm:find('^Jewel') or build.spec.allocNodes[tonumber(nm:match('%d+')) or 0]) then local id = it.rarity == 'UNIQUE' and (it.title or '') .. ', ' .. it.baseName or nil; r.gear[#r.gear + 1] = { slot = nm, name = it.title or it.name or it.baseName, base = it.baseName, unique = id, price = id and C.price and C.price.u and C.price.u[id] and (type(C.price.u[id]) == 'table' and C.price.u[id][1] or C.price.u[id]) or nil, lines = text(it) } end end; table.sort(r.gear, function(a, b) return a.slot < b.slot end)

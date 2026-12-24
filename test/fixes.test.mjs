@@ -32,3 +32,15 @@ test('skill chỉ hiện damage trung bình (Sunder): app đo DPS, nên tốc đ
     return require('dkjson').encode({ err = s.error, per = e.skillData.perUse and true or false, avg = e.skillData.showAverage or false, all = o.CombinedDPS, hit = o.AverageDamage, total = o.TotalDPS })`));
   assert.equal(r.err, undefined); assert.ok(r.per); assert.equal(r.avg, false); assert.ok(r.total > 0 && r.all >= r.total * 0.999, JSON.stringify(r)); assert.ok(Math.abs(r.all / r.hit - 1) > 0.05, 'vẫn đang lấy damage một đòn');
 });
+test('đếm đủ minion và totem; Raging Spirits có 40% more tốc độ đánh', async () => {
+  const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Raging Spirits' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); build.calcsTab:BuildOutput(); local o, m = build.calcsTab.mainOutput, build.calcsTab.mainEnv.player.mainSkill.minion
+    return require('dkjson').encode({ err = s.error, n = o.ActiveMinionLimit, more = m and m.modDB:More({ flags = ModFlag.Attack }, 'Speed') or 0 })`));
+  assert.equal(r.err, undefined); assert.ok(r.n >= 10, `${r.n}`); assert.ok(r.more >= 1.39, `${r.more}`);
+  const T = JSON.parse(L.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Holy Flame Totem' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); build.calcsTab:BuildOutput(); local o = build.calcsTab.mainOutput; return require('dkjson').encode({ err = s.error, n = o.Bodies, lim = o.ActiveTotemLimit })`));
+  assert.equal(T.err, undefined); assert.ok(T.n >= 1 && T.n === T.lim, JSON.stringify(T));
+  const x = JSON.parse(L.call('advise', JSON.stringify({ op: 'load', xml: raw('./elementalist.xml').toString() }))); assert.equal(x.stats.n, 1);
+});
+test('nhiều con cùng đánh: đòn trúng cộng dồn, Ignite và Decay thì không, Poison PoE1 có', async () => {
+  for (const g of ['poe1', 'poe2']) { const L = await lua(raw('../web/engine/lua.wasm'), unpack(new Uint8Array(gunzipSync(raw(`../web/engine/${g}.pack`))))); L.run(raw('../web/engine/boot.lua'), '=boot');
+    const n = s => +L.run(`return tostring(${s})`); assert.equal(n('crowd({}, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 0, DotRoom = 10 }, 4, 100)'), 250); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 10 }, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 2 }, 4, 100)'), 300); assert.equal(n('crowd({ DotShare = 1, DotStack = 0, DotRoom = 1 }, 1, 100)'), 100); }
+});

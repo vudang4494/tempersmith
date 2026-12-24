@@ -4,8 +4,9 @@ import { uses } from './quality.js';
 
 const ELE = ['Fire', 'Cold', 'Lightning', 'Chaos'], plain = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter(Boolean);
 /** Giá của món: biến thể trùng tên thì lấy giá của nó, không thì giá rẻ nhất và đánh dấu chưa chắc. */
+/* Bảng giá gộp mọi bản của một món vào một giá: đó là giá của bản rẻ nhất, nên đánh dấu guess */
 export function priceOf(table, name, base, variant) {
-  const e = table[`${name}, ${base}`]; if (!e) return null; const linked = e[3] && { linked: e[3] }; if (!e[2]) return { cost: e[0], n: e[1], ...linked }; const V = Object.entries(e[2]); if (variant) { const w = plain(variant), hit = V.find(([k]) => { const p = plain(k); return p.every(x => w.includes(x)) || w.every(x => p.includes(x)); }); if (hit) return { cost: hit[1], n: e[1], ...linked }; }
+  const e = table[`${name}, ${base}`]; if (!e) return null; const linked = e[3] && { linked: e[3] }; if (!e[2]) return { cost: e[0], n: e[1], ...(variant && { guess: true }), ...linked }; const V = Object.entries(e[2]); if (variant) { const w = plain(variant), hit = V.find(([k]) => { const p = plain(k); return p.every(x => w.includes(x)) || w.every(x => p.includes(x)); }); if (hit) return { cost: hit[1], n: e[1], ...linked }; }
   return { cost: Math.min(...V.map(x => x[1])), n: e[1], guess: true, ...linked };
 }
 /* Dòng tự hại mà con số độ trâu không cho thấy: tự gây damage, tự mất Life, tự dính Curse hay hiệu ứng xấu, mất Life Flask. Soạn từ mọi dòng của 1.458 món Unique trong kho. */
@@ -18,6 +19,9 @@ export function gemsLost(lines, slot, info) {
   for (const l of lines) { const m = /^Has (no|\d) Sockets?$/i.exec(l.trim()), room = m && (+m[1] || 0); if (m && (known ? n > room : room < ROOM[slot])) return { room, ...(known && { n }), names }; }
   const by = lines.map(l => FORCE.exec(l.trim())?.[1]).find(Boolean); return by && !(known && here.every(s => s.i === info.main)) ? { by, names } : null;
 }
+/* Dòng cấm: Path of Building thường không trừ gì, người chơi phải tự biết trước khi mua */
+const BAN = /^(?:You |Your Minions |Minions )?(?:cannot|can't|can only|deal no|have no)\b(?! be\b)/i, FINE = /Crab|\broll\b|sockets?\b|Penalty|cannot Die|Intangibility|Knock/i;
+export const banned = lines => lines.filter(l => BAN.test(l) && !FINE.test(l));
 export const harmful = lines => lines.filter(l => HARM.some(re => re.test(l)));
 /** Độ trâu của minion nặng bằng một phần tư độ trâu của người chơi, như ở mục Cây passive [giả định] */
 export const MOB = 0.25;
@@ -39,11 +43,21 @@ export async function uniques(ask, info, base, table, P, { max = Infinity, tick 
     if (tick(names.length + Math.min(jobs.length, i + 6 * wide) / jobs.length * names.length, all) === false) return null;
   }
   const mix = w => x => worth(x, w), keep = new Set(), S = [...top.values()]; for (const bad of [false, true]) for (const w of [0.15, 0.35, 0.65]) S.filter(x => !!x.bad === bad && mix(w)(x) > 0.01).sort((a, b) => mix(w)(b) - mix(w)(a)).slice(0, bad ? 8 : 30).forEach(x => keep.add(x));
-  const list = [...keep], T = []; for (let i = 0; i < list.length; i += 10 * wide) T.push(...await ask('reads', { list: list.slice(i, i + 10 * wide).map(x => ({ unique: x.key, variant: x.variant, slot: x.slot })) })); list.forEach((x, i) => { x.lines = T[i].lines.map(l => l.t); const d = T[i].lines.filter(l => l.deaf).map(l => l.t); if (d.length) x.deaf = d; if (T[i].corrupted) x.corrupted = true; const w = harmful(x.lines); if (w.length) x.harm = w; const q = gemsLost(x.lines, x.slot, info); if (q) { x.gems = q; if (q.room === 0 && x.relink) { if (!x.relink.ready) x.cost -= x.relink.cost; delete x.relink; } } });
+  const list = [...keep], T = []; for (let i = 0; i < list.length; i += 10 * wide) T.push(...await ask('reads', { list: list.slice(i, i + 10 * wide).map(x => ({ unique: x.key, variant: x.variant, slot: x.slot })) })); list.forEach((x, i) => { const J = []; for (const l of T[i].lines) { const o = J[J.length - 1]; if (o && /^[a-z]/.test(l.t)) { o.part.push(l.t); o.t += ` ${l.t}`; o.deaf ||= l.deaf; } else J.push({ ...l, part: [l.t] }); } x.lines = J.map(l => l.t); const d = J.filter(l => l.deaf).map(l => l.t); if (d.length) x.deaf = d; if (T[i].corrupted) x.corrupted = true; const w = J.filter(l => harmful([l.t, ...l.part]).length).map(l => l.t); if (w.length) x.harm = w; const q = gemsLost(x.lines, x.slot, info); if (q) { x.gems = q; if (q.room === 0 && x.relink) { if (!x.relink.ready) x.cost -= x.relink.cost; delete x.relink; } } });
   return { list, names: names.length, tried: jobs.length };
 }
+/* Dòng không đáng tiếc khi mất, và dòng Path of Building tính theo tên món chứ không theo chữ (Kalandra's Touch) */
+const VAIN = /fish|^corrupted$|^mirrored$|anointed by|^reflects opposite ring|^historic$|tormented spirits|^maximum quality is/i;
+/** Món Unique đang mặc có dòng Path of Building không tính được: giữ lại tên, các dòng đó và giá thị trường, thứ duy nhất nói được món ấy đáng bao nhiêu. */
+export function heldBack(gear, table) {
+  const r = {}; for (const [slot, it] of Object.entries(gear || {})) { const L = []; for (const l of it.silent || []) if (L.length && /^[a-z]/.test(l)) L[L.length - 1] += ` ${l}`; else if (!VAIN.test(l)) L.push(l); if (!L.length) continue; const p = priceOf(table || {}, it.name, it.base); r[slot] = { name: it.name, lines: L, ...(p?.cost > 0 && { cost: p.cost }) }; } return r;
+}
+/** Thay món này có thể là lỗ mà con số không cho thấy: món đang mặc bán được hơn hai lần giá món mới, hoặc không ai rao để biết giá. */
+export const keepsake = (held, x) => [held[x.slot], held[x.drops]].find(k => k && !(k.cost <= 2 * x.cost)) || null;
+/** Ba dòng đáng đọc nhất của một món: dòng được tính vào con số trước, dòng Path of Building không tính được sau cùng. */
+export const lead = (x, n = 3) => { const dull = l => x.deaf?.includes(l) || /^requires? |^\d+% increased (?:rarity|light)/i.test(l); return [...x.lines.filter(l => !dull(l)), ...x.lines.filter(dull)].slice(0, n); };
 /** Món thay được đưa vào kế hoạch theo ngân sách: Unique mặc được ngay, và món tự craft có giá. Bỏ món có dòng hại, mất nhiều hồi máu hay làm minion yếu đi. */
-export function swapsOf(uniq, slots, base) {
-  const ok = x => !x.bad && !x.harm && !x.gems && !(x.heal < -0.3) && !(x.mob < -0.05) && x.s && x.cost > 0, one = (x, o) => ({ kind: 'swap', place: `w:${x.slot}`, slot: x.slot, cost: x.cost, dmg: x.dmg, tough: x.tough, sum: x.sum, s: x.s, x: x.x, d: x.d, ...(x.drops && { drops: x.drops }), ...(x.relink && { relink: x.relink }), ...(x.slow && { slow: x.slow }), ...(x.heal && { heal: x.heal }), ...o }); void base;
-  return [...(uniq?.list || []).filter(ok).map(x => one(x, { name: x.name, base: x.base, uniq: true, use: [[x.name, 1]], try: { slot: x.slot, unique: x.key, ...(x.variant && { variant: x.variant }) } })), ...(slots || []).flatMap(r => (r.list || []).filter(x => ok(x) && x.try).map(x => one({ ...x, slot: r.slot }, { name: x.base, base: x.base, ids: x.ids, want: x.want, use: [], try: x.try })))];
+export function swapsOf(uniq, slots, held = {}) {
+  const ok = x => !keepsake(held, x) && !x.bad && !x.harm && !x.gems && !(x.heal < -0.3) && !(x.mob < -0.05) && x.s && x.cost > 0, one = (x, o) => ({ kind: 'swap', place: `w:${x.slot}`, slot: x.slot, cost: x.cost, dmg: x.dmg, tough: x.tough, sum: x.sum, s: x.s, x: x.x, d: x.d, ...(x.drops && { drops: x.drops }), ...(x.relink && { relink: x.relink }), ...(x.slow && { slow: x.slow }), ...(x.heal && { heal: x.heal }), ...(held[x.slot] && { mute: held[x.slot] }), ...o });
+  return [...(uniq?.list || []).filter(ok).map(x => one(x, { name: x.name, base: x.base, uniq: true, ...(x.vname && { vname: x.vname }), ...(x.guess && { guess: true }), use: [[x.vname ? `${x.name} (${x.vname})` : x.name, 1]], try: { slot: x.slot, unique: x.key, ...(x.variant && { variant: x.variant }) } })), ...(slots || []).flatMap(r => (r.list || []).filter(x => ok(x) && x.try).map(x => one({ ...x, slot: r.slot }, { name: x.base, base: x.base, ids: x.ids, want: x.want, use: [], try: x.try })))];
 }

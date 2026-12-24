@@ -9,7 +9,8 @@ export const HITS = ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'];
 const SHARE = { Physical: 0.35, Fire: 0.15, Cold: 0.15, Lightning: 0.15, Chaos: 0.2 }, ELE = ['Fire', 'Cold', 'Lightning'];
 /** Độ trâu: đòn to nhất chịu được của từng loại lấy trung bình điều hoà (loại yếu nhất kéo xuống mạnh nhất), ghép với máu hiệu dụng. */
 export function tough(r) { let h = 0; for (const t of HITS) h += SHARE[t] / Math.max(1, r[`${t}MaximumHitTaken`]); return Math.sqrt(Math.max(1, r.TotalEHP) / h); }
-const ln = (a, b) => a > 0 && b > 0 ? Math.log(a / b) : 0, mix = (d, t, taste) => taste * d + (1 - taste) * t;
+/* Hết sạch (cầm gậy thì không bắn cung được): coi như mất 95%, không được coi là "không đổi" */
+const ln = (a, b) => b > 0 ? a > 0 ? Math.max(-3, Math.log(a / b)) : -3 : 0, mix = (d, t, taste) => taste * d + (1 - taste) * t;
 /** Lời của một thay đổi, thang logarit nên cộng dồn được. taste: 0 chỉ cần trâu, 1 chỉ cần damage. */
 export function gain(r, b, taste = 0.35, fast = false) { const dmg = ln(r.dps, b.dps), t = fast ? 0 : ln(tough(r), tough(b)); return { dmg, tough: t, sum: mix(dmg, t, taste) }; }
 /** Những thứ không được đánh đổi: kháng tụt dưới trần, thiếu chỉ số để mặc đồ, mất Spirit, chậm đi. */

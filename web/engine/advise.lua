@@ -7,10 +7,15 @@ local CF
 local function num(v) if type(v) ~= 'number' or v ~= v then return 0 end; if v > 1e12 then return 1e12 end; return v end
 local function heal(o) return num(o.LifeRegenRecovery) + num(o.LifeLeechGainRate) + num(o.LifeRecoupRecoveryAvg) + num(o.EnergyShieldRegenRecovery) + num(o.EnergyShieldLeechGainRate) + num(o.EnergyShieldRecoupRecoveryAvg) end
 local MUTE = false -- nhân vật không có skill nào ra damage: bỏ qua con số của cú đánh thường, chỉ xét độ trâu
+-- Mấy con cùng đánh: minion theo giới hạn hoặc số lần đã giữ Spirit, totem theo số totem đang đứng. Path of Building chỉ hiện damage của một con
+local function many(o)
+  local g = build.skillsTab.socketGroupList[build.mainSocketGroup]; for _, s in ipairs(g and g.gemList or {}) do local e = s.gemData and s.gemData.grantedEffect; if e and not e.support then if SkillType.MultipleReservation and e.skillTypes and e.skillTypes[SkillType.MultipleReservation] then return math.max(1, num(s.count)) end; break end end
+  return math.min(40, math.max(1, num(o.ActiveMinionLimit))) end
 local function pack(o)
   local r = {}; for _, k in ipairs(STAT) do r[k] = num(o[k]) end
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e] = num(o[e .. 'Resist']) + num(o[e .. 'ResistOverCap']); r[e .. 'Max'] = num(o[e .. 'Resist']) end
-  r.dps = MUTE and 0 or num(o.Minion and o.Minion.CombinedDPS or o.CombinedDPS); r.heal = heal(o)
+  r.n = math.max(1, num(o.Bodies)); local d = crowd(o, r.n, num(o.CombinedDPS)) -- skill vừa tự đánh vừa gọi minion (Absolution of Inspiring): lấy phần lớn hơn
+  if o.Minion then local n = many(o); local m = crowd(o.Minion, n, num(o.Minion.CombinedDPS)); if m >= d then r.n, d = n, m end end; r.dps = MUTE and 0 or d; r.heal = heal(o)
   local m = o.Minion; if m and num(m.PhysicalMaximumHitTaken) > 0 then local t = 0; for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t = t + math.log(math.max(1, num(m[e .. 'MaximumHitTaken']))) end; r.mob = math.exp(t / 5) end -- độ trâu của minion
   return r
 end
@@ -67,15 +72,18 @@ local function gemOff(c) local g = build.skillsTab.socketGroupList[c.group].gemL
 local function groups() local r = {}
   for i, g in ipairs(build.skillsTab.socketGroupList) do
     build.mainSocketGroup = i; local ok, o = pcall(function() local _, b = fresh(); return pack(b) end)
-    local names, act = {}, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then act = s.nameSpec end end
-    if act then r[#r + 1] = { i = i, name = act, gems = names, slot = g.slot, dps = ok and o.dps or 0 } end
+    local names, act, first = {}, nil, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then first = s.grantedEffect or d and d.grantedEffect; act = s.nameSpec ~= '' and s.nameSpec or first and first.name; names[k].name = act or '' end end -- Thorns, quái nổ khi chết: Path of Building tự thêm, gem không có tên
+    if act then r[#r + 1] = { i = i, name = act, gems = names, slot = g.slot, dps = ok and o.dps or 0, n = ok and o.n > 1 and o.n or nil, block = g.source == 'Explode' or first and first.skillTypes and first.skillTypes[SkillType.ActiveBlock or 0] or nil } end
   end
   return r
 end
+-- Dòng của món Unique mà Path of Building không tính được gì: thay món đi là mất mà con số không cho thấy (Headhunter)
+local function silent(it) if it.rarity ~= 'UNIQUE' and it.rarity ~= 'RELIC' then return nil end; local L = {}
+  for _, m in ipairs(it.explicitModLines or {}) do if it:CheckModLineVariant(m) and (m.extra or not m.modList or #m.modList == 0) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar, m.corruptedRange) or m.line end end; return #L > 0 and L or nil end
 local function gear() local r = {}
   for _, n in ipairs(SLOTS) do local it = worn(n); if it then
     local an = {}; for _, m in ipairs(it.enchantModLines or {}) do local x = m.line:match('Allocates (.+)'); if x then an[#an + 1] = x end end
-    r[n] = { raw = it:BuildRaw(), name = it.title or it.name, base = it.baseName, type = it.base.type, rarity = it.rarity, quality = it.quality or 0, sockets = it.itemSocketCount or 0, runes = it.runes or {}, corrupted = (it.corrupted or it.mirrored) and true or false, ilvl = it.itemLevel or 0, catalyst = it.catalyst, anoint = an } end end
+    r[n] = { raw = it:BuildRaw(), name = it.title or it.name, base = it.baseName, type = it.base.type, rarity = it.rarity, quality = it.quality or 0, sockets = it.itemSocketCount or 0, runes = it.runes or {}, corrupted = (it.corrupted or it.mirrored) and true or false, ilvl = it.itemLevel or 0, catalyst = it.catalyst, anoint = an, silent = silent(it) } end end
   return r
 end
 local API = {}
@@ -96,8 +104,8 @@ function API.load(a)
   local xml, was = modern(a.xml); loadBuildFromXML(xml, 'x'); if not build.calcsTab.mainOutput then error('Path of Building không đọc được mã này. Hãy lấy mã mới từ Path of Building bản mới nhất hoặc poe.ninja.') end
   local given, G = build.mainSocketGroup, groups()
   -- Skill chính: tin nhóm gem mà mã đã ghi, miễn nó có damage đáng kể. Không thì lấy nhóm mạnh nhất, nhóm ít support bị hạ xuống vì thường chỉ là đòn đánh thường của vũ khí.
-  local best, top, said = 0, 0, 0; for _, g in ipairs(G) do if g.dps > top then top = g.dps end; if g.i == given then said = g.dps end end
-  if said < 0.2 * top or said <= 0 then for _, g in ipairs(G) do local n = 0; for _, x in ipairs(g.gems) do if x.support then n = n + 1 end end; local v = g.dps * (0.3 + 0.14 * math.min(5, n)); if v > best then best = v; given = g.i end end end; build.mainSocketGroup = given
+  local best, top, said = 0, 0, 0; for _, g in ipairs(G) do if g.dps > top and not g.block then top = g.dps end; if g.i == given and not g.block then said = g.dps end end; if top <= 0 then for _, g in ipairs(G) do top = math.max(top, g.dps) end end
+  if said < 0.08 * top or said <= 0 then for _, g in ipairs(G) do local n = 0; for _, x in ipairs(g.gems) do if x.support then n = n + 1 end end; local v = g.dps * (0.3 + 0.14 * math.min(5, n)) * (g.block and 0.01 or 1); if v > best then best = v; given = g.i end end end; build.mainSocketGroup = given
   MUTE = top <= 0; if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
