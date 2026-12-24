@@ -54,7 +54,7 @@ jobs:
         with: { name: "${{ matrix.x.game }}-${{ matrix.x.i }}", path: /tmp/out, retention-days: 3 }
   publish:
     needs: forge
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

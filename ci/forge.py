@@ -60,7 +60,7 @@ def merge(parts, out, web, prev=''):
     for game in ('poe1', 'poe2'):
         ver = info[game]['version']; L = []; had = {(x['id'], x['q']): x for x in (old['games'].get(game) or {}).get('list', [])}
         for q in GRADES:
-            keep = {i: x for (i, g), x in had.items() if g == q and os.path.exists(f"{prev}/{game}/{q}/{x['f']}.json")}; mine = {}
+            keep = {i: x for (i, g), x in had.items() if g == q and x.get('f') and os.path.exists(f"{prev}/{game}/{q}/{x['f']}.json")}; mine = {}
             for i, b in fresh.get((game, q), {}).items():
                 h = head_of(b, now, ver); o = keep.get(i)
                 if o and o.get('tr') in (None, '', h['tr']) and o['r'] == h['r'] and now - o['day'] < 5 and h['score'] < o['score'] - 0.01: continue
