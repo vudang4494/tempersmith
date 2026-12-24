@@ -8,7 +8,7 @@ KIND = ('minion', 'attack', 'spell')
 def seeds_for(game, gem, grade, tags, rules, tree, prev, rnd):
     """Khuôn cho một skill: chính nó, ba build cùng kiểu mạnh nhất với ascendancy khác nhau, một build ngẫu nhiên, và khuôn soạn sẵn trong ci/seeds."""
     S = []; f = f'{prev}/index.json'; L = json.load(open(f))['games'].get(game, {}).get('list', []) if prev and os.path.exists(f) else []
-    L = [b for b in L if b['q'] == grade and b.get('r') == rules and b.get('tr') in (None, '', tree) and os.path.exists(f"{prev}/{game}/{grade}/{b['f']}.json")]; kind = next((k for k in KIND if k in tags), None)
+    L = [b for b in L if b['q'] == grade and b.get('r', 0) >= rules and b.get('tr') in (None, '', tree) and os.path.exists(f"{prev}/{game}/{grade}/{b['f']}.json")]; kind = next((k for k in KIND if k in tags), None)
     own = [b for b in L if b['id'] == gem]; rest = [b for b in L if b['id'] != gem and next((k for k in KIND if k in b['tags']), None) == kind]; like = lambda b: b['score'] + 0.12 * len(set(b['tags']) & set(tags)); rest.sort(key=like, reverse=True); pick, asc = [], set()
     for b in rest:
         if b['asc'] not in asc and len(pick) < 3: pick.append(b); asc.add(b['asc'])
@@ -28,7 +28,7 @@ def one(game, pack, prices, jobs, out):
             L = G = None; L, G = lab(pack); G.PJ = pj; L.execute('PRICE = require("dkjson").decode(PJ); ENC = function(t) return require("dkjson").encode(t) end')
         k += 1; t = time.time(); best = None; G.K = gem; tags = json.loads(G.ENC(L.eval('(function() local r = {} for k in pairs(data.gems[K].tags or {}) do r[#r + 1] = k end table.sort(r) return r end)()')))
         G.A = L.table_from({'skill': gem, 'grade': grade, 'every': 5000}); L.execute('A.price = PRICE; A.seeds = {}')
-        for G.SN, G.SX, G.SO in [(enc(n), enc(x), o) for n, x, o in (seeds_for(game, gem, grade, tags, G.FORGE.rules, L.eval('latestTreeVersion'), prev, rnd) if rnd.random() > 0.12 else [])]: L.execute('A.seeds[#A.seeds + 1] = { name = SN, xml = SX, own = SO }')
+        for G.SN, G.SX, G.SO in [(enc(n), enc(x), o) for n, x, o in (seeds_for(game, gem, grade, tags, G.FORGE.learn, L.eval('latestTreeVersion'), prev, rnd) if rnd.random() > 0.12 else [])]: L.execute('A.seeds[#A.seeds + 1] = { name = SN, xml = SX, own = SO }')
         r = G.FORGE.start(G.A)
         while True:
             if r['best']: best = r['best']
