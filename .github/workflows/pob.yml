@@ -25,7 +25,7 @@ jobs:
       - name: Rebuild from the original sources
         if: steps.check.outputs.need != ''
         run: |
-          pip install --quiet lupa==2.9
+          pip install --quiet lupa==2.9 pillow==13.0.0 zstandard==0.26.0 texture2ddecoder==1.0.6
           node ci/follow.mjs build
       - name: Every test, against numbers from the original Path of Building
         if: steps.check.outputs.need != ''

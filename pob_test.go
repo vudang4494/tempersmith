@@ -24,7 +24,8 @@ type shelf struct {
 func (s *shelf) put(t *testing.T, g, v string) {
 	t.Helper()
 	x := &pobGame{Version: v, Date: "2099-01-01", Files: map[string]pobFile{}}
-	for _, n := range pobNames(g) {
+	x.Files["tree/tree-"+g+"-1.webp"] = pobFile{}
+	for _, n := range pobNames(g, x) {
 		b := []byte("gói " + v + " " + n)
 		if strings.HasPrefix(n, "data/") {
 			var err error
@@ -75,7 +76,7 @@ func TestNewPathOfBuildingIsTakenAndServed(t *testing.T) {
 	if err != nil || got["poe2"] != "99.0.0" || len(got) != 1 {
 		t.Fatal(got, err)
 	}
-	for _, n := range pobNames("poe2") {
+	for _, n := range pobNames("poe2", s.games["poe2"]) {
 		if c, b := get(t, link+n); c != 200 || b != string(s.files[n]) {
 			t.Fatalf("%s phải là bản mới: %d", n, c)
 		}

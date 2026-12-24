@@ -21,7 +21,10 @@ function loadfile(n) local s = host_read(n); if not s then return nil, 'cannot o
 function dofile(n) return assert(loadfile(n))() end
 package.preload['lua-utf8'] = function() local u = setmetatable({}, { __index = string }); u.next = function(s, i, o) return i + (o or 1) end; u.offset = function(s, i) return i end; return u end
 table.insert(package.searchers, 2, function(name) for p in package.path:gmatch('[^;]+') do local f = p:gsub('%?', (name:gsub('%.', '/'))); local s = host_read(f); if s then return assert(load(s, '@' .. f)), f end end return '\n\tkhông có ' .. name end)
-dofile('HeadlessWrapper.lua')
+-- Để vẽ lại đúng cây của Path of Building: nhớ tên từng hình và trả đúng kích thước (art.lua do ci/engine/art.py ghi vào gói)
+do local plain, ART = dofile, host_read('art.lua'); ART = ART and load(ART, '@art.lua')() or {}; __E.art = ART
+  function dofile(n) local r = plain(n); if n:find('_SimpleGraphic', 1, true) then local C = getmetatable(NewImageHandle()); C.Load = function(h, f) h.valid = true; local g = f:gsub('^TreeData/', 'TreeData/' .. (ART.version or '') .. '/', 1); h.file = not ART[f] and ART[g] and g or f end; C.ImageSize = function(h) local z = ART[h.file]; if z then return z[1], z[2] end; return 1, 1 end end; return r end
+  plain('HeadlessWrapper.lua'); dofile = plain end
 Deflate = function() return '' end
 do -- món Unique: tìm trong dữ liệu khi cần
   local M, by = __mainObject__.main, {}

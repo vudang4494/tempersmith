@@ -15,6 +15,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -38,8 +40,17 @@ var (
 
 const maxPack = 64 << 20
 
-func pobNames(g string) []string {
-	return []string{"engine/" + g + ".pack", "data/" + g + ".json", "gems/" + g + ".json", "areas/" + g + ".json"}
+var treePage = regexp.MustCompile(`^tree/tree-(poe[12])-\d\.webp$`)
+
+// pobNames là các file của một game trong gói. Số tấm hình của cây passive thay đổi theo mùa nên lấy theo mục lục.
+func pobNames(g string, x *pobGame) []string {
+	out := []string{"engine/" + g + ".pack", "data/" + g + ".json", "gems/" + g + ".json", "areas/" + g + ".json", "tree/tree-" + g + ".json", "tree/tree-" + g + "-0.webp"}
+	for n := range x.Files {
+		if m := treePage.FindStringSubmatch(n); m != nil && m[1] == g && !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 type engineInfo struct {
@@ -81,7 +92,7 @@ func (a *app) pobLocal(g string) (*pobGame, string) {
 		return nil, ""
 	}
 	dir := filepath.Join(a.pobDir(), g+"-"+x.Version)
-	for _, n := range pobNames(g) {
+	for _, n := range pobNames(g, &x.pobGame) {
 		if s, err := os.Stat(filepath.Join(dir, filepath.FromSlash(n))); err != nil || s.Size() != x.Files[n].Size {
 			return nil, ""
 		}
@@ -89,10 +100,11 @@ func (a *app) pobLocal(g string) (*pobGame, string) {
 	return &x.pobGame, dir
 }
 
+var gameIn = regexp.MustCompile(`poe[12]`)
+
 // asset trả nội dung một file của bộ máy hay dữ liệu: gói đã tải trước, bản đi kèm sau.
 func (a *app) asset(name string) ([]byte, error) {
-	g := strings.TrimSuffix(strings.TrimSuffix(name[strings.LastIndex(name, "/")+1:], ".json"), ".pack")
-	if games(g) {
+	if g := gameIn.FindString(name); g != "" {
 		if _, dir := a.pobLocal(g); dir != "" {
 			if b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name))); err == nil {
 				return b, nil
@@ -176,7 +188,7 @@ func (a *app) pobUpdate(ctx context.Context) (map[string]string, error) {
 	return got, nil
 }
 
-// pobTake tải đủ bốn file vào thư mục tạm, kiểm từng file, rồi mới đổi tên và ghi mục lục. Hỏng giữa chừng thì bản cũ vẫn dùng.
+// pobTake tải đủ các file vào thư mục tạm, kiểm từng file, rồi mới đổi tên và ghi mục lục. Hỏng giữa chừng thì bản cũ vẫn dùng.
 func (a *app) pobTake(ctx context.Context, g string, api int, x *pobGame) error {
 	dir := filepath.Join(a.pobDir(), g+"-"+x.Version) // x.Version đã qua newer() nên chỉ gồm ba số
 	tmp := dir + ".tmp"
@@ -184,7 +196,7 @@ func (a *app) pobTake(ctx context.Context, g string, api int, x *pobGame) error 
 		return err
 	}
 	defer os.RemoveAll(tmp)
-	for _, n := range pobNames(g) {
+	for _, n := range pobNames(g, x) {
 		want, ok := x.Files[n]
 		if !ok || want.Size <= 0 || want.Size > maxPack {
 			return fmt.Errorf("mục lục thiếu %s", n)

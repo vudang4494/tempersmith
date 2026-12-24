@@ -20,3 +20,5 @@ if os.path.isdir(f'{S}/../runtime/lua/sha1'): shutil.copytree(f'{S}/../runtime/l
 p = f'{D}/runtime/lua/dkjson.lua'; t = open(p).read(); open(p, 'w').write(re.sub(r'local _ENV = nil[^\n]*', '', t))
 for f in glob.glob(f'{S}/Data/*.jsonc') + glob.glob(f'{S}/TreeData/legion/tree-legion.lua'): t = f'{D}/src/' + os.path.relpath(f, S); os.makedirs(os.path.dirname(t), exist_ok=True); shutil.copy(f, t)
 shutil.copy(f'{S}/../manifest.xml', f'{D}/manifest.xml'); print('cây', V, n, 'chỗ đổi cú pháp')
+# Kích thước gốc của hình trên cây, để Path of Building vẽ cây đúng tỉ lệ (xem API.draw trong advise.lua)
+from art import lua; open(f'{D}/src/art.lua', 'w').write(lua(S))

@@ -9,7 +9,7 @@ import { keyName, keysOf, viLine } from './keys.js';
 import { parseItem } from './parse.js';
 import { route, simulate } from './planner.js';
 import { table } from './prices.js';
-import { decode, itemText, maxFrom, ownerOf, read as readBuild, statsFrom, tidyCode, tuneFrom } from './pob.js';
+import { decode, itemText, maxFrom, ownerOf, read as readBuild, statsFrom, encode, tidyCode, tuneFrom } from './pob.js';
 import { CLASSES, DEFENCES, SLOTS, STYLES, budgetFor, needsOffhand, newCharacter, setLevel, slotClass, weaponsFor } from './profiles.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
@@ -25,7 +25,7 @@ export const h = (tag, props, ...kids) => {
 };
 
 // ---------- Trạng thái ----------
-const DEFAULT = { lang: 'vi', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {}, log: { on: false, paths: {} } };
+const DEFAULT = { lang: /^vi/i.test(globalThis.navigator?.language || 'vi') ? 'vi' : 'en', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {}, log: { on: false, paths: {} } };
 export let S = structuredClone(DEFAULT);
 let bundled = null, saveTimer;
 export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
@@ -40,12 +40,14 @@ export async function load() {
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
   await Promise.all(Object.keys(GAMES).map(async g => { G[g].foes ??= await (await fetch(`areas/${g}.json`)).json(); }));
-  if (!S.chars.length) { S.chars = [newCharacter('poe2', 'Witch'), newCharacter('poe1', 'Witch')]; S.cur = S.chars[0].id; }
+  ensure();
   document.documentElement.lang = S.lang;
 }
+/** Chưa có nhân vật nào thì tạo một người trống để các trang craft vẫn mở được. Nhân vật thật đầu tiên sẽ thay chỗ nó. */
+export function ensure() { if (!S.chars.length) S.chars = [{ ...newCharacter('poe2', 'Witch'), blank: true }]; if (!S.chars.some(c => c.id === S.cur)) S.cur = S.chars[0].id; }
 export function save() {
   clearTimeout(saveTimer); wornCache.clear(); gearCache.clear();
-  saveTimer = setTimeout(() => { const j = JSON.stringify(S); if (HOST) api('state', { method: 'POST', body: j, headers: { 'X-Client': ME } }).catch(() => {}); else try { localStorage.setItem('tempersmith', j); } catch { /* trình duyệt chặn lưu */ } }, 250);
+  saveTimer = setTimeout(() => { const j = JSON.stringify(S); if (HOST) api('state', { method: 'POST', body: j, headers: { 'X-Client': ME } }).catch(() => {}); else try { localStorage.setItem('tempersmith', j); } catch { try { localStorage.setItem('tempersmith', JSON.stringify({ ...S, plans: S.plans?.[S.cur] && { [S.cur]: S.plans[S.cur] } })); } catch { /* trình duyệt chặn lưu */ } } }, 250); // hết chỗ: chỉ giữ kết quả tính của nhân vật đang mở, những người khác tính lại sau
 }
 export function listen(on) {
   if (!HOST) return; const ev = new EventSource('api/events');
@@ -281,17 +283,25 @@ const ownDef = (st, lv) => { const L = [[st.armour > lv * 28, 'ar'], [st.evasion
 /** Dán mã Path of Building: điền level, class, chỉ số, đồ đang mặc và bộ gem. Trả câu tóm tắt. */
 export async function importBuild(code) {
   let xml; try { xml = /<PathOfBuilding/.test(code) ? code : await decode(code); } catch { throw new Error(T('mã bị thiếu hoặc không phải mã Path of Building', 'the code is incomplete or not a Path of Building code')); }
-  const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null;
+  const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null; const short = /<PathOfBuilding/.test(code) ? await encode(xml.trim()) : tidyCode(code);
   const worn = {}, byName = n => G[g].byName.get(n)?.c; for (const [s, raw] of Object.entries(b.items)) { const t = itemText(raw, g, byName), it = t && read(t, g); if (it && !it.error) worn[s] = t; }
   let ch = ownerOf(S.chars, { game: g, cls, level: b.level, worn }, char()); const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
   if (added) { ch = newCharacter(g, cls || Object.keys(CLASSES[g])[0]); const n = b.asc || ch.name, used = new Set(S.chars.map(c => c.name)); let k = 1; while (used.has(k > 1 ? `${n} ${k}` : n)) k++; ch.name = k > 1 ? `${n} ${k}` : n; S.chars.push(ch); } S.cur = ch.id;
-  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = /<PathOfBuilding/.test(code) ? code.trim() : tidyCode(code); ch.done = []; ch.mainSkill = null; if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
-  if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
+  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
+  delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
   const w = GEMS[g], sets = b.groups.map((names, i) => ({ i, L: names.map(n => w.get(n)).filter(Boolean) })).map(q => ({ ...q, main: q.L.find(x => !x.sup) })).filter(q => q.main && q.L.length > 1); if (sets.length) ch.gems = sets.sort((x, y) => (y.i === b.main - 1) - (x.i === b.main - 1)).map((q, k) => ({ id: `p${k}${Math.random().toString(36).slice(2, 6)}`, main: q.main.n, parts: q.L.filter(x => x !== q.main).map(x => x.n).slice(0, 5) }));
   const style = styleFrom(g, sets[0]?.main.n); if (style && STYLES[style]) ch.style = style; const wp = wornItem(ch, 'weapon')?.base?.c, of = wornItem(ch, 'offhand')?.base?.c, body = wornItem(ch, 'body')?.base; if (wp && weaponsFor(g, ch.style).includes(wp)) ch.weapon = wp; else if (!weaponsFor(g, ch.style).includes(ch.weapon)) ch.weapon = weaponsFor(g, ch.style)[0];
   ch.offhand = !needsOffhand(ch.weapon) ? 'none' : needsOffhand(ch.weapon) === 'Quiver' ? 'Quiver' : of && /Focus|Shield|Targe|Buckler/.test(of) ? of : 'none'; const own = st.life > 0 && ownDef(st, b.level); if (own) ch.def = own; else if (body && tagOf(body)) ch.def = tagOf(body); parsed.clear();
   const kept = added && kin.length ? T(` Đây là nhân vật mới tên ${ch.name}, ${kin.map(c => c.name).join(', ')} vẫn còn nguyên.`, ` Added as ${ch.name}; ${kin.map(c => c.name).join(', ')} stays as it was.`) : '';
-  return T(`Đã nhập ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} món đang mặc, ${sets.length} bộ gem${st.life > 0 ? ', đủ chỉ số' : ', chưa có chỉ số'}.${kept}`, `Imported ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} items, ${sets.length} gem setups${st.life > 0 ? ', full stats' : ', no stats'}.${kept}`);
+  return T(`Đã nhập ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} món đang mặc, ${sets.length} bộ gem.${kept}`, `Imported ${b.asc || b.cls} level ${b.level}: ${Object.keys(worn).length} items, ${sets.length} gem setups.${kept}`);
 }
+/** Thanh tiêu đề đúng như trong game: unique, rare, magic, normal, gem, hoặc điểm trên cây (node-n, node-k...). Hình lấy từ Path of Building. */
+export const bar = (g, kind, name, sub, tag = 'b') => h('div', { className: `bar b-${kind}${/^(?:magic|normal|gem)$/.test(kind) ? ' low' : ''}`, style: `--hd:url(tree/head-${g}-${kind}.webp);--cut:${/^(?:magic|normal|gem)$/.test(kind) ? g === 'poe1' ? 55 : 47 : g === 'poe1' && kind !== 'node-j' ? 79 : 71}` }, h(tag, null, name), sub ? h('span', null, sub) : '');
+/** Gem đang cắm ở ô đó bị gì khi thay món (xem gemsLost trong unique.js). */
+export const gemNote = q => { const who = q.names.length ? ` (${q.names.join(', ')})` : ''; return q.by ? T(`Mọi gem cắm trong món này bị ép thành ${q.by}, nên gem đang cắm ở ô đó${who} không còn dùng như cũ.`, `Every gem socketed in this item becomes ${q.by}, so the gems you keep there${who} stop working as before.`) : q.room ? T(`Món này chỉ có ${q.room} lỗ gem, không đủ chỗ cho gem đang cắm ở ô đó${who}.`, `This item has only ${q.room} gem socket${q.room > 1 ? 's' : ''}, not enough for the gems you keep there${who}.`) : T(`Món này không có lỗ gem: mất chỗ của gem đang cắm ở ô đó${who}.`, `This item has no sockets: the gems you keep there${who} lose their place.`); };
+/** Món thay phải đủ link như món đang mặc (xem relink trong plan.js). */
+export const linkNote = q => q.ready ? T(`Ô này đang cắm bộ ${q.n} gem, nên giá ở đây là giá món đã có sẵn ${q.n} link. `, `You keep ${q.n} linked gems here, so this is the price of one that is already ${q.n}-linked. `) : T(`Giá đã gồm ${fmt(q.cost, 'poe1')} để lên ${q.n} link như món đang dùng (${q.n === 6 ? "1.500 Orb of Fusing và 350 Jeweller's Orb" : "150 Orb of Fusing và 70 Jeweller's Orb"} ở Crafting Bench). Mua món có sẵn ${q.n} link thì khỏi tốn khoản này. `, `Includes ${fmt(q.cost, 'poe1')} to reach ${q.n} links like your current item (${q.n === 6 ? "1,500 Orbs of Fusing and 350 Jeweller's Orbs" : "150 Orbs of Fusing and 70 Jeweller's Orbs"} at the crafting bench). An already linked one saves this. `);
+/** Vũ khí này không đi cùng món đang cầm ở tay kia: số đo đã tính là phải bỏ món đó. */
+export const bareHand = () => T('Không cầm chung được với món ở tay kia, số này đã tính là bỏ món đó. ', 'Cannot be held with your other hand item; these numbers already leave it out. ');
 export const slotName = s => { const q = SLOTS.find(([k]) => k === s); return q ? T(q[1], q[2]) : ''; };
 export { SLOTS, slotClass };

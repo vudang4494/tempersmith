@@ -4,22 +4,25 @@ Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 v
 
 ![Kéo vạch ngân sách: đường cong là damage và độ trâu, danh sách là việc nên làm theo thứ tự](docs/character.png)
 
+![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.png)
+
 ## Tính thật trên nhân vật của bạn
 
 App chạy thẳng phần tính toán của Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) trên đúng nhân vật đó, không qua bảng điểm tự chế.
 
+- **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
 - **Kéo ngân sách.** App đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
-- **Cây passive.** Đo từng điểm đang có và mọi điểm trong tầm sáu bước trên đúng nhân vật. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, lên level thì lấy gì, vẽ trên cây thật. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại, không đem đổi lấy damage.
-- **Đồ Unique.** Mặc thử mọi món Unique đang có người bán ở Hardcore, có giá. Thiếu bao nhiêu kháng, chỉ số hay Spirit thì ghi rõ, món có dòng tự hại để riêng.
+- **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.
+- **Đồ Unique.** Mọi món đang có người bán ở Hardcore được mặc hẳn vào nhân vật trong Path of Building, tính cả skill món đó cho, kèm giá. Món tốt được đưa vào kế hoạch ngân sách cùng với craft và gem. Thay món đang cắm bộ 6 link thì giá gồm luôn tiền lên link. Món làm thiếu kháng, có dòng tự hại, không có lỗ gem hay ép gem thành trap, totem thì để riêng và nói rõ lý do.
 - **Nên mặc hay không.** Copy một món bất kỳ: damage và độ trâu đổi bao nhiêu, tụt kháng gì, giá rao có đáng hơn tiêu vào việc khác không.
 - **Lời khuyên craft theo cùng số đó.** Dòng nào đáng là do Path of Building đo trên nhân vật của bạn. Trên 6 nhân vật Hardcore, bộ 4 dòng chọn theo cách này đạt 95% lợi ích có thể có, bảng điểm chung chỉ đạt 84%.
 
 Đã kiểm: 1.440 con số trên 10 nhân vật Hardcore của cả hai game giống hệt bản gốc. Path of Building không tính được mọi thứ (ví dụ damage của Demon Magus và Spectre), chỗ nào như vậy app ghi rõ. Timeless Jewel chưa được đưa vào.
 
-![Điểm nên bỏ màu đỏ, điểm nên lấy màu xanh, mỗi bước được bao nhiêu](docs/tree.png)
+![Cây passive do Path of Building vẽ, điểm nên lấy được khoanh sáng](docs/tree.png)
 
 ![Đồ Unique đang bán ở Hardcore, xếp theo lợi ích trên đúng nhân vật này](docs/uniques.png)
 

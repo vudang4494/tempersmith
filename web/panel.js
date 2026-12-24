@@ -6,7 +6,7 @@ import { gemText } from './gems.js';
 import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
-import { NOTE, S, T, analyse, api, areaName, art, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
+import { NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -27,7 +27,7 @@ export function draw(d) {
   const v = verdict(d), { r } = d, mark = forgeLine(d), given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
   const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on;
   box.replaceChildren(...[
-    h('header', { className: `phead ${it.rarity}` }, h('h1', null, it.name), tools, h('p', null, it.name !== it.base.n ? `${it.base.n}, ` : '', `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
+    h('header', { className: `phead ${it.rarity}` }, bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1'), tools, h('p', null, `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
     !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, rail(d, false, held),
     wants.length && !held ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && h('p', { className: 'pnote mark' }, mark), held ? '' : foot(d)].filter(Boolean));
 }

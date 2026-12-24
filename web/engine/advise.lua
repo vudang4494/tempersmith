@@ -6,15 +6,19 @@ local SLOTS = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boot
 local CF
 local function num(v) if type(v) ~= 'number' or v ~= v then return 0 end; if v > 1e12 then return 1e12 end; return v end
 local function heal(o) return num(o.LifeRegenRecovery) + num(o.LifeLeechGainRate) + num(o.LifeRecoupRecoveryAvg) + num(o.EnergyShieldRegenRecovery) + num(o.EnergyShieldLeechGainRate) + num(o.EnergyShieldRecoupRecoveryAvg) end
+local MUTE = false -- nhân vật không có skill nào ra damage: bỏ qua con số của cú đánh thường, chỉ xét độ trâu
 local function pack(o)
   local r = {}; for _, k in ipairs(STAT) do r[k] = num(o[k]) end
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e] = num(o[e .. 'Resist']) + num(o[e .. 'ResistOverCap']); r[e .. 'Max'] = num(o[e .. 'Resist']) end
-  r.dps = num(o.Minion and o.Minion.CombinedDPS or o.CombinedDPS); r.heal = heal(o); return r
+  r.dps = MUTE and 0 or num(o.Minion and o.Minion.CombinedDPS or o.CombinedDPS); r.heal = heal(o)
+  local m = o.Minion; if m and num(m.PhysicalMaximumHitTaken) > 0 then local t = 0; for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t = t + math.log(math.max(1, num(m[e .. 'MaximumHitTaken']))) end; r.mob = math.exp(t / 5) end -- độ trâu của minion
+  return r
 end
 local function calc(over, fast) return pack(CF(over or {}, false, nil, fast)) end
 local function fresh() return build.calcsTab.calcs.getMiscCalculator(build) end
 local function reset() CF = fresh() end
-local function worn(slot) local s = build.itemsTab.slots[slot]; return s and build.itemsTab.items[s.selItemId] end
+local HELD = {} -- đang mặc thử hẳn một món: ô đó vốn đeo món nào
+local function worn(slot) if HELD[slot] ~= nil then return HELD[slot] or nil end; local s = build.itemsTab.slots[slot]; return s and build.itemsTab.items[s.selItemId] end
 local function make(raw) local it = new('Item'):Item(raw); if not it.base then error('không nhận ra loại đồ của món này') end; return it end
 local function setRunes(it, names) it.itemSocketCount = #names; it.sockets = {}; for i = 1, #names do it.sockets[i] = { group = i } end; it.runes = names; it:UpdateRunes() end
 
@@ -75,14 +79,27 @@ local function gear() local r = {}
   return r
 end
 local API = {}
+-- Build dùng cây passive mùa khác: gói chỉ mang cây mới nhất nên chuyển sang cây đó, như nút Convert của Path of Building.
+-- Class và ascendancy tìm theo tên ở thẻ Build, vì số thứ tự của chúng đổi theo mùa. Trả về XML mới và cây cũ của spec đang dùng.
+local function modern(xml)
+  local B, cid, aid = xml:match('<Build%s[^>]*>') or '', nil, nil; local cn, an = B:match('%sclassName="([^"]*)"'), B:match('ascendClassName="([^"]*)"')
+  for i, c in pairs(__mainObject__.main:LoadTree(latestTreeVersion).classes) do if c.name == cn then cid = i; for k, x in pairs(c.classes or {}) do if x.name == an then aid = k end end end end
+  local at, n, was = tonumber((xml:match('<Tree%s[^>]*>') or ''):match('activeSpec="(%d+)"')) or 1, 0, nil
+  xml = xml:gsub('<Spec%s[^>]*>', function(tag) n = n + 1; local v = tag:match('treeVersion="([^"]*)"'); if not v or v == latestTreeVersion then return end
+    local L = {}; for id in (tag:match('%snodes="([^"]*)"') or ''):gmatch('%d+') do id = tonumber(id); if id < 65536 then L[#L + 1] = id end end; if n == at then was = { from = v, nodes = L } end
+    tag = tag:gsub('treeVersion="[^"]*"', 'treeVersion="' .. latestTreeVersion .. '"'); if cid and not tag:find('classInternalId=') then tag = tag:gsub('classId="[^"]*"', 'classId="' .. cid .. '"') end
+    if aid and not tag:find('ascendancyInternalId=') then tag = tag:gsub('ascendClassId="[^"]*"', 'ascendClassId="' .. aid .. '"') end; return tag end)
+  return xml, was
+end
 function API.load(a)
-  MADE = {}; collectgarbage()
-  loadBuildFromXML(a.xml, 'x'); if not build.calcsTab.mainOutput then error('Path of Building không đọc được nhân vật này') end
+  MADE = {}; MUTE = false; collectgarbage()
+  local xml, was = modern(a.xml); loadBuildFromXML(xml, 'x'); if not build.calcsTab.mainOutput then error('Path of Building không đọc được mã này. Hãy lấy mã mới từ Path of Building bản mới nhất hoặc poe.ninja.') end
   local given, G = build.mainSocketGroup, groups(); local best = 0; for _, g in ipairs(G) do if g.dps > best then best = g.dps; build.mainSocketGroup = g.i; given = g.i end end
-  if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
+  MUTE = best <= 0; if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
-  return { timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, main = given, skills = G, gear = gear(), stats = calc() }
+  local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
+  return { moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, main = given, skills = G, gear = gear(), stats = calc() }
 end
 -- Mọi món Unique nhân vật này mặc được: ô nào, cần level mấy, dòng nào (số giữa khoảng roll), dòng nào Path of Building không đọc được
 local GEAR = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
@@ -104,22 +121,51 @@ function API.reads(a) local r = {}
 end
 function API.main(a) build.mainSocketGroup = a.i; reset(); return calc() end
 -- Thử nhiều thay đổi, mỗi cái riêng lẻ: {slot, raw | base, mods | quality, runes, anoint, lines, catalyst}, {slot, empty} hoặc {group, index, gem}
-function API.try(a) local out = {}
+-- Chế độ so sánh của Path of Building bỏ qua skill do món đồ cho (Curse on Hit, Trigger, Grants Skill, đòn đánh thường theo loại vũ khí PoE2).
+-- Món nào làm đổi các skill đó thì phải mặc hẳn, để Path of Building dựng lại danh sách skill, tính, rồi trả mọi thứ về nguyên trạng.
+local function grants(slot, it) if not it then return '' end; local r = {}; for _, k in ipairs(it.grantedSkills or {}) do r[#r + 1] = tostring(k.skillId) .. ':' .. tostring(k.level) end; table.sort(r); if slot:find('Weapon') then r[#r + 1] = it.base.type end; return table.concat(r, '|') end
+local function sync() build.calcsTab.calcs.initEnv(build, 'MAIN') end
+local function wipe(t) for k in pairs(t) do t[k] = nil end end
+local function active(g) for _, x in ipairs(g and g.gemList or {}) do local d = x.grantedEffect or x.gemData and x.gemData.grantedEffect; if x.skillId or d and not d.support then return x.skillId or d.id end end end
+local function snap() local st = build.skillsTab; local S = { main = build.mainSocketGroup, num = build.calcsTab.input.skill_number, list = {} }
+  for i, g in ipairs(st.socketGroupList) do local f, m = {}, {}; for k, v in pairs(g) do f[k] = v end; for k, x in ipairs(g.gemList) do m[k] = x end; S.list[i] = { g, f, m } end
+  local set = st.skillSets and st.skillSets[st.activeSkillSetId]; if set and set.removedSocketGroupList then S.gone = set.removedSocketGroupList; S.was = {}; for k, v in pairs(S.gone) do S.was[k] = v end end; return S end
+local function unsnap(S) local L = build.skillsTab.socketGroupList; wipe(L); for i, q in ipairs(S.list) do local g = q[1]; wipe(g); for k, v in pairs(q[2]) do g[k] = v end; wipe(g.gemList); for k, x in ipairs(q[3]) do g.gemList[k] = x end; L[i] = g end
+  if S.gone then wipe(S.gone); for k, v in pairs(S.was) do S.gone[k] = v end end; build.mainSocketGroup = S.main; build.calcsTab.input.skill_number = S.num end
+-- Skill chính nằm ở nhóm nào sau khi danh sách đổi; không còn thì trả nil
+local function refind(S) local q = S.list[S.main]; if not q then return S.main end; local L, id = build.skillsTab.socketGroupList, q[3][1] and active({ gemList = q[3] }); for i, g in ipairs(L) do if g == q[1] then return i end end; for i, g in ipairs(L) do if id and active(g) == id then return i end end end
+local function put(slot, it) local T = build.itemsTab; local s, o, off = T.slots[slot], T.slots['Weapon 2'], nil; local old = s.selItemId; if it then it.id = nil; T:AddItem(it, true); s:SetSelItemId(it.id) else s:SetSelItemId(0) end
+  if slot == 'Weapon 1' and it and o.selItemId ~= 0 and not T:IsItemValidForSlot(T.items[o.selItemId], 'Weapon 2') then off = o.selItemId; o:SetSelItemId(0) end
+  return function() if off then o:SetSelItemId(off) end; s:SetSelItemId(old); if it then T.items[it.id] = nil; for k, id in ipairs(T.itemOrderList) do if id == it.id then table.remove(T.itemOrderList, k); break end end; it.id = nil end end, off and 'Weapon 2' end
+local LOST = 'món này làm mất skill đang đo'
+function API.try(a) local out, temp = {}, nil
+  local function back() if not temp then return end; temp.undo(); HELD = {}; unsnap(temp.S); temp = nil; sync(); build.buildFlag = false; reset() end
   for i, c in ipairs(a.list) do
-    local ok, r = pcall(function() if c.off then return gemOff(c) end; if c.gem then return gemSet(c, function() return calc(nil, a.fast) end) end; local it; if not c.empty then it = item(c) end; return calc({ repSlotName = c.slot, repItem = it }, a.fast) end)
+    local ok, r = pcall(function()
+      if c.off then back(); return gemOff(c) end; if c.gem then back(); return gemSet(c, function() return calc(nil, a.fast) end) end
+      local it; if not c.empty then it = item(c) end; local was = worn(c.slot); local new = grants(c.slot, it)
+      if new == grants(c.slot, was) then back(); return calc({ repSlotName = c.slot, repItem = it }, a.fast) end
+      if not temp or temp.slot ~= c.slot or temp.sig ~= new then
+        back(); was = worn(c.slot); temp = { slot = c.slot, sig = new, S = snap() }; temp.undo, temp.drops = put(c.slot, it); HELD[c.slot] = was or false; sync()
+        local m = refind(temp.S); if m then build.mainSocketGroup = m; local f, b = fresh(); CF = f; local r = pack(b); r.drops = temp.drops; return r end; temp.lost = true
+      end
+      if temp.lost then error(LOST) end; local r = calc({ repSlotName = c.slot, repItem = it }, a.fast); r.drops = temp.drops; return r
+    end)
     out[i] = ok and r or { error = tostring(r):sub(1, 300) }
   end
-  return out
+  back(); return out
 end
 -- Áp dụng cùng lúc. keep = false thì tính xong trả mọi thứ về như cũ.
 local replant, branch
-function API.all(a) local T, undo, over = build.itemsTab, {}, nil
-  for _, c in ipairs(a.list) do
+function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
+  local ok, r = pcall(function() for _, c in ipairs(a.list) do
     if c.tree then if a.keep then replant(c.tree) else over = over or { add = {}, drop = {} }; for _, x in ipairs(c.tree.add or {}) do over.add[#over.add + 1] = x end; for _, x in ipairs(c.tree.drop or {}) do over.drop[#over.drop + 1] = x end end
     elseif c.gem then local L = build.skillsTab.socketGroupList[c.group].gemList; local i, old = c.index, L[c.index]; undo[#undo + 1] = function() L[i] = old end; gemSet(c)
-    else MADE = {}; local it = item(c); MADE = {}; local s = T.slots[c.slot]; local old = s.selItemId; T:AddItem(it, true); s:SetSelItemId(it.id); undo[#undo + 1] = function() s:SetSelItemId(old); T.items[it.id] = nil; for k, id in ipairs(T.itemOrderList) do if id == it.id then table.remove(T.itemOrderList, k); break end end end end
+    else MADE = {}; local it = item(c); MADE = {}; if grants(c.slot, it) ~= grants(c.slot, worn(c.slot)) then moved = true end; undo[#undo + 1] = put(c.slot, it) end
   end
-  build.buildFlag = false; local ok, r = pcall(function() return calc(over and branch(over)) end); if a.keep and ok then reset(); r = calc() end; if a.keep and ok then reset(); r.gear = gear() else for i = #undo, 1, -1 do undo[i]() end; build.buildFlag = false end
+  build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; return calc(over and branch(over)) end)
+  if a.keep and ok then reset(); r = calc(); r.gear = gear(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
+  else for i = #undo, 1, -1 do undo[i]() end; if moved then unsnap(S); sync(); reset() end; build.buildFlag = false end
   if not ok then error(r) end; return r
 end
 -- Rune, soul core, idol đặt được vào món ở từng ô
@@ -151,6 +197,29 @@ local EMPTY = setmetatable({}, { __jsontype = 'array' })
 local KIND = { Notable = 'N', Keystone = 'K', Socket = 'J', Mastery = 'M', Normal = 's' }
 local function shown(n) return not n.ascendancyName and KIND[n.type] and n.x and not n.variantRequirement and not n.isMultipleChoiceVariant and not n.unlockConstraint end
 -- Hồi mỗi giây: Life và Energy Shield, từ regen, leech, recoup
+-- Cây như trong Path of Building: để chính PassiveTreeView của nó vẽ, chỉ ghi lại từng lệnh vẽ (hình nào, ở đâu, màu gì).
+-- add, drop: điểm nên lấy và nên bỏ, hiện bằng chế độ so sánh cây có sẵn của nó: xanh là lấy, đỏ là bỏ.
+local VIEW
+-- Mọi class và ascendancy, để ci/engine/uses.mjs biết bản gốc dùng những hình nào
+function API.classes() local r = {}; for i, c in pairs(build.spec.tree.classes) do local n = 0; for k in pairs(c.classes or {}) do if type(k) == 'number' and k > n then n = k end end; r[#r + 1] = { i, n } end; return r end
+function API.draw(a)
+  if a.class then build.spec:SelectClass(a.class); build.spec:SelectAscendClass(a.asc or 0) end
+  VIEW = VIEW or new('PassiveTreeView'):PassiveTreeView(); local spec, size = build.spec, build.spec.tree.size; VIEW.zoom, VIEW.zoomLevel, VIEW.zoomX, VIEW.zoomY = 1, 0, 0, 0; VIEW.searchStrCached = VIEW.searchStr
+  local on = {}; for _, i in ipairs(a.add or {}) do on[i] = true end; for _, i in ipairs(a.drop or {}) do on[i] = false end; if a.every then for i, n in pairs(spec.nodes) do on[i] = not n.alloc end end; VIEW.compareSpec = nil
+  if next(on) then VIEW.compareSpec = setmetatable({ nodes = setmetatable({}, { __index = function(t, i) local n = spec.nodes[i]; if not n or on[i] == nil then return n end; local c = setmetatable({ alloc = on[i] }, { __index = n }); rawset(t, i, c); return c end }) }, { __index = spec }) end
+  local Q, T, at, n, la, su, C = {}, {}, {}, 0, 0, 0, { 1, 1, 1, 1 }; local function tex(h) local f = h and h.file or ''; if not at[f] then T[#T + 1] = f; at[f] = #T end; return at[f] end
+  local function put(h, V, U, stack) n = n + 1; Q[n] = { la, su, n, tex(h), stack or 1, V, U, C } end
+  local was = {}; for _, k in ipairs({ 'DrawImage', 'DrawImageQuad', 'SetDrawColor', 'SetDrawLayer', 'DrawString', 'SetViewport', 'GetCursorPos', 'IsKeyDown' }) do was[k] = _G[k] end
+  function SetDrawLayer(l, s) if l then la = l; su = s or 0 else su = s or 0 end end
+  function SetDrawColor(r, g, b, o) if type(r) == 'string' then local h = r:match('%^x(%x%x%x%x%x%x)'); if h then C = { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, 1 } else C = { 1, 1, 1, 1 } end elseif r then C = { r, g or 0, b or 0, o or 1 } end end
+  function DrawImage(h, x, y, w, t, ...) if not h then return end; local U, k = { ... }, nil; if #U < 4 then k = U[1]; U = { 0, 0, 1, 1 } else k = U[5] end; put(h, { x, y, x + w, y, x + w, y + t, x, y + t }, { U[1], U[2], U[3], U[2], U[3], U[4], U[1], U[4] }, k) end
+  function DrawImageQuad(h, x1, y1, x2, y2, x3, y3, x4, y4, ...) if not h then return end; local U, k = { ... }, nil; if #U < 8 then k = U[1]; U = { 0, 0, 1, 0, 1, 1, 0, 1 } else k = U[9] end; put(h, { x1, y1, x2, y2, x3, y3, x4, y4 }, U, k) end
+  function DrawString() end; function SetViewport() end; function GetCursorPos() return -1e9, -1e9 end; function IsKeyDown() return false end
+  local ok, e = pcall(VIEW.Draw, VIEW, build, { x = -size / 2, y = -size / 2, width = size, height = size }, {}); for k, f in pairs(was) do _G[k] = f end; if not ok then error(e) end
+  table.sort(Q, function(p, q) if p[1] ~= q[1] then return p[1] < q[1] end; if p[2] ~= q[2] then return p[2] < q[2] end; return p[3] < q[3] end)
+  local out = {}; for i, q in ipairs(Q) do local V, U, c = q[6], q[7], q[8]; out[i] = ('%d %d %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.5g %.5g %.5g %.5g %.5g %.5g %.5g %.5g %.3g %.3g %.3g %.3g'):format(q[4] - 1, q[5] - 1, V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], U[1], U[2], U[3], U[4], U[5], U[6], U[7], U[8], c[1], c[2], c[3], c[4] or 1) end
+  return { size = size, tex = T, quads = table.concat(out, '\n') }
+end
 -- Cả cây: vị trí, đường nối, điểm đang có. Điểm trong tầm far thì kèm tên và các dòng.
 function API.tree(a)
   local S, T, N, start = build.spec, build.spec.tree, {}, {}; local far, G = a.far or 8, build.calcsTab.mainEnv.grantedPassives or {}
@@ -161,11 +230,17 @@ function API.tree(a)
     if n.alloc or n.pathDist <= far then
       q.name = n.dn; q.attr = n.isAttribute or nil; q.leap = #(n.intuitiveLeapLikesAffecting or {}) > 0 or nil; q.jewel = n.type == 'Socket' and (S.jewels[id] or 0) ~= 0 or nil
       if n.type == 'Mastery' and not n.alloc then q.fx = {}; for _, e in ipairs(n.masteryEffects or {}) do local f, used = T.masteryEffects[e.effect]; for _, v in pairs(S.masterySelections or {}) do if v == e.effect then used = true end end; if f and not used then q.fx[#q.fx + 1] = { e = e.effect, sd = f.sd } end end
-      else q.sd = n.sd or {}; q.deaf = {}; for i, m in ipairs(n.mods or {}) do if not m.combined and (not m.list or m.extra) then q.deaf[#q.deaf + 1] = i end end end
+      else q.sd = n.sd or {}; q.deaf = {}; for i, m in ipairs(n.mods or {}) do if not m.combined and (not m.list or m.extra) then q.deaf[#q.deaf + 1] = i end end; if #q.deaf == 0 and n.grantedSkills and #n.grantedSkills > 0 then q.deaf[1] = 1 end end
       if q.attr and not n.alloc then q.opt = {}; for i, o in ipairs(n.options or {}) do if not o.unlockedBy then q.opt[#q.opt + 1] = { o = i, name = o.name or o.dn, sd = o.sd } end end end
     end; N[#N + 1] = q end end
-  local o = CF({}, false); return { nodes = N, start = start, used = (S:CountAllocNodes()), level = build.characterLevel, heal = heal(o), mp = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate), use = num(o.ManaPerSecondCost) }
+  -- Điểm đã có mà chưa dùng: level và quest, chỉ tính quest khi level đã qua hết các act. Hai bộ vũ khí của PoE2 dùng chung điểm.
+  local u, _, _, _, w1, w2 = S:CountAllocNodes(); local lv, quest = build.characterLevel, 0; if build.data.itemMods.Runes then if lv >= 65 then quest = 24 end elseif lv >= 67 then quest = 22 end
+  local o = CF({}, false); return { nodes = N, start = start, spare = math.max(0, lv - 1 + quest - u + math.min(w1 or 0, w2 or 0)), used = u, level = build.characterLevel, heal = heal(o), mp = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate), use = num(o.ManaPerSecondCost) }
 end
+-- Mọi điểm trên cây kể cả ascendancy: chỗ, cỡ, tên, dòng, để rê chuột vào là đọc được
+function API.names() local S, T, r = build.spec, build.spec.tree, {}; for id, n in pairs(S.nodes) do if n.x and n.dn and n.size and KIND[n.type] and not (n.group and n.group.isProxy) and not n.isProxy then
+  local fx; if n.type == 'Mastery' and not n.alloc then fx = {}; for _, e in ipairs(n.masteryEffects or {}) do local f = T.masteryEffects[e.effect]; if f then fx[#fx + 1] = f.sd end end; if #fx == 0 then fx = nil end end
+  r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, asc = n.ascendancyName } end end; return r end
 -- Điểm giả để đo: chỉ lấy các dòng không nằm trong skip; attr là lựa chọn của điểm thuộc tính, effect là hiệu ứng mastery
 local function ghost(x)
   local S, T = build.spec, build.spec.tree; local n = S.nodes[x.id]; if not n then error('không có điểm passive ' .. tostring(x.id)) end

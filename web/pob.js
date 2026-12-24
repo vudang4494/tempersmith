@@ -19,6 +19,11 @@ export async function decode(code) {
   const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return new TextDecoder().decode(all);
 }
 
+/** Nội dung file .xml thành mã ngắn, đúng dạng Path of Building đọc được. */
+export async function encode(xml) {
+  const b = new Uint8Array(await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_');
+}
+
 /** Món đồ Path of Building ghi -> văn bản giống game copy, để đọc bằng đúng một bộ đọc. */
 export function itemText(raw, game, clsOf = () => '') {
   const L = plain(raw).split('\n').map(l => l.trim()).filter(Boolean), at = k => { const l = L.find(x => x.startsWith(`${k}: `)); return l ? l.slice(k.length + 2) : null; }, i0 = L.findIndex(l => l.startsWith('Rarity: ')); if (i0 < 0) return null;

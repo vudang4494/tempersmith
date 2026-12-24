@@ -4,22 +4,25 @@ Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on
 
 ![Drag the budget: the curve shows damage and toughness, the list shows what to do in order](docs/character.png)
 
+![First run: paste a code, drop a file or try a sample](docs/start.png)
+
 ## Your character, really calculated
 
 The app runs the calculation code of Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) itself, on your exact character. No scoring table in between.
 
+- **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
 - **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
 - **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
 - **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
-- **Passive tree.** Every allocated point and every point within six steps is measured on your character. You get the points to move, step by step, and what to take on the next levels, drawn on the real tree. Recovery, free Mana and ailment protection are guarded, so a swap never trades away what keeps you alive.
-- **Unique items.** Every Unique on sale in the Hardcore league is tried on, with its price. What is missing (resistances, attributes, Spirit) is counted, and items with lines that hurt you are kept apart from real upgrades.
+- **Passive tree.** The tree is drawn by Path of Building's own drawing code with the game's own art. Hover any passive to read it and see what it does for your character; search by name or stat. You get the points to move, step by step, what to do with unspent points and what to take on the next levels. Recovery, free Mana and ailment protection are guarded. Codes from earlier leagues are moved to the current tree, and the app says how many points were lost.
+- **Unique items.** Every Unique on sale in the Hardcore league is really equipped in Path of Building, including the skills it grants, and priced. Good ones enter the budget plan next to crafts and gems. The price includes six-linking when the item you replace holds a six-link. Items that leave you short of resistances, hurt you, have no sockets for your gems or turn them into traps or totems are kept apart, with the reason.
 - **Wear it or not.** Copy any item: damage and toughness change, resistances lost, and whether the asking price beats spending the same currency elsewhere.
 - **Crafting advice follows the same numbers.** Modifiers are ranked by what Path of Building measured on your character. On six Hardcore ladder characters the best four modifiers reach 95% of the possible gain this way, against 84% with a general table.
 
 Checked: 1,440 numbers on ten Hardcore characters of both games are identical to the original program, and `test/engine.test.mjs` and `test/engine-poe1.test.mjs` repeat the comparison on made-up characters. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. Timeless Jewels are not included.
 
-![Points to refund in red, points to take in green, with the gain of every step](docs/tree.png)
+![The passive tree drawn by Path of Building, with the points to take highlighted](docs/tree.png)
 
 ![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.png)
 

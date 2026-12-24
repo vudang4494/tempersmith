@@ -254,7 +254,7 @@ func (a *app) routes() http.Handler {
 			_, _ = w.Write([]byte(strings.Replace(string(b), "<script", "<script>window.TEMPERSMITH=1</script>\n<script", 1)))
 		})
 	}
-	for _, d := range []string{"data", "gems", "areas", "engine"} { // bản đã tải về thay cho bản đi kèm
+	for _, d := range []string{"data", "gems", "areas", "engine", "tree"} { // bản đã tải về thay cho bản đi kèm
 		m.HandleFunc("GET /"+d+"/{file}", func(w http.ResponseWriter, r *http.Request) {
 			name := d + "/" + r.PathValue("file")
 			b, err := a.asset(name)
@@ -305,6 +305,26 @@ func (a *app) routes() http.Handler {
 		a.emit("state", r.Header.Get("X-Client")) // cửa sổ kia đọc lại nhân vật, giá
 	})
 	m.HandleFunc("GET /api/prices", a.prices)
+	m.HandleFunc("POST /api/build", a.build)
+	m.HandleFunc("POST /api/export", func(w http.ResponseWriter, r *http.Request) { // danh sách nhân vật, ghi vào thư mục Downloads
+		b, err := io.ReadAll(io.LimitReader(r.Body, maxBody))
+		if err != nil || !json.Valid(b) {
+			fail(w, errors.New("danh sách không hợp lệ"))
+			return
+		}
+		dir := a.dir
+		if home, err := os.UserHomeDir(); err == nil {
+			if d := filepath.Join(home, "Downloads"); isDir(d) {
+				dir = d
+			}
+		}
+		file := filepath.Join(dir, "tempersmith-characters-"+time.Now().Format("2006-01-02-150405")+".json")
+		if err := os.WriteFile(file, b, 0o600); err != nil {
+			fail(w, err)
+			return
+		}
+		_, _ = io.WriteString(w, file)
+	})
 	m.HandleFunc("GET /api/events", a.events)
 	m.HandleFunc("POST /api/watch", func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 8))

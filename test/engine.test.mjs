@@ -61,3 +61,8 @@ test('kế hoạch không kẹt: bộ hơn điểm nhất làm yếu một bên 
 test('món thay mới được chấm ở Quality 20', async () => {
   const [a] = await ask('try', { list: [{ slot: 'Body Armour', base: 'Vile Robe', mods: [], ilvl: 80 }] }), raw = 'Rarity: RARE\nTest\nVile Robe\nItem Level: 80\nQuality: 20\nImplicits: 0', bare = raw.replace('Quality: 20\n', ''), [q, n] = await ask('try', { list: [{ slot: 'Body Armour', raw }, { slot: 'Body Armour', raw: bare }] }); assert.ok(!a.error && !q.error, a.error || q.error); assert.ok(q.EnergyShield > n.EnergyShield); assert.ok(Math.abs(a.EnergyShield - q.EnergyShield) < 1, `${a.EnergyShield} khác ${q.EnergyShield}`);
 });
+test('mã dùng cây passive mùa cũ: chuyển sang cây mới, giữ đúng class dù số thứ tự class đã đổi, và báo số điểm mất', async () => {
+  const old = xml.replace(/treeVersion="1_0"/g, 'treeVersion="0_3"').replace(/ (?:classInternalId|ascendancyInternalId)="[^"]*"/g, '').replace(/ classId="\d+"/, ' classId="4"').replace(/ ascendClassId="\d+"/, ' ascendClassId="3"'), r = await ask('load', { xml: old, main: 'Summon Infernal Hound' });
+  assert.equal(r.cls, 'Witch'); assert.equal(r.asc, 'Infernalist'); assert.deepEqual([r.moved.from, r.moved.lost], ['0.3', 0]); assert.ok(r.moved.all > 20); same('cây cũ', r.stats, REF.base); const gone = await ask('load', { xml: old.replace(/ nodes="/, ' nodes="64999,'), main: 'Summon Infernal Hound' }); assert.equal(gone.moved.lost, 1);
+  const now = await ask('load', { xml, main: 'Summon Infernal Hound' }); assert.equal(now.moved, undefined); same('cây mới', now.stats, REF.base); 
+});
