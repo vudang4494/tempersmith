@@ -6,6 +6,7 @@ import { gemText } from './gems.js';
 import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
+import { looksLikeMap, readMap } from './maps.js';
 import { NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
@@ -37,7 +38,14 @@ let sent = 0;
 const LV = ['tight', 'tight2']; let slim = { of: null, n: 0 }; // cùng một món thì đã gọn rồi không bung ra lại, để bảng khỏi nhảy
 const fit = () => { if (slim.of !== shown) slim = { of: shown, n: 0 }; LV.forEach((c, i) => box.classList.toggle(c, i < slim.n)); while (slim.n < LV.length && box.getBoundingClientRect().height > screen.availHeight) box.classList.add(LV[slim.n++]); };
 const tall = () => { box.style.minHeight = ''; fit(); const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
-function show(text) { const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
+/** Map vừa copy: câu trả lời vào được hay không, tính trong cửa sổ chính. */
+function drawMap(text, s) {
+  const m = readMap(text), again = () => drawMap(text, s); shown = null; box.className = s === 'wait' || !s ? '' : { go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at] || ''; const head = h('header', { className: 'phead Rare' }, bar(m.game, 'rare', m.name, m.base !== m.name ? m.base : '', 'h1'), toolbar(again), h('p', null, m.level ? T(`level khu ${m.level}`, `area level ${m.level}`) : ''));
+  box.replaceChildren(...(s === 'wait' ? [head, waiting()] : !s ? [head, h('p', { className: 'pfoot' }, T('Chưa tính được map này. Mở cửa sổ chính của app rồi copy lại.', 'Could not test this map. Open the main window and copy it again.'))] : s.none ? [head, h('p', { className: 'pfoot' }, T('Thêm mã Path of Building của nhân vật đang chơi thì app mới trả lời được.', 'Add a Path of Building code for the character you play to get an answer.'))]
+    : [head, h('div', { className: `verdict ${{ go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at]}` }, h('h2', null, s.head), h('p', null, s.body)), s.rows.length ? h('ul', { className: 'mrows' }, s.rows.map(([a, b, red]) => h('li', { className: red ? 'bad' : 'mid' }, h('b', null, a), h('span', null, b)))) : '', s.other.length ? h('p', { className: 'pnote warn' }, T('App chưa biết: ', 'Unknown: '), s.other.join('. ')) : '', h('p', { className: 'pfoot' }, T(`${s.who}: chịu ${s.hits} đòn mạnh nhất, map trắng ${s.base}`, `${s.who}: ${s.hits} of the hardest hits, ${s.base} in a white map`))]).filter(Boolean));
+}
+let lastMap = null;
+function show(text) { if (looksLikeMap(text)) { lastMap = text; drawMap(text, 'wait'); askMain(text).then(s => { if (lastMap !== text) return; drawMap(text, s); send(`size ${sent = tall()}`); }); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); return; } lastMap = null; const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
 // Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
 new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
 

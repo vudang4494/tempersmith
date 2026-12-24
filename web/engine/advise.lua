@@ -282,5 +282,23 @@ function API.passives(a) local out, raw0 = {}, a.side and CF({}, false) or nil
   end
   return out
 end
+-- Đi thử map: mỗi tình huống {me, foe, curse, pen} là các mod thêm vào phía người chơi và phía quái, y như mục Configuration của Path of Building, xong thì trả lại nguyên trạng.
+local PENS = { 'enemyFirePen', 'enemyColdPen', 'enemyLightningPen' }
+local function inside(c, f) local tab, was = build.configTab, {}; local M0, E0 = tab.modList, tab.enemyModList
+  local function more(from, add) local l = new('ModList'); if l.ModList then l = l:ModList() end; l:AddList(from); for _, m in ipairs(add or {}) do l:NewMod(m[1], m[2], m[3], 'Map') end; return l end
+  local me = more(M0, c.me); for _, k in ipairs(c.curse or {}) do me:NewMod('ExtraCurse', 'LIST', { skillId = k[1], level = k[2], applyToPlayer = true }, 'Map') end
+  if (c.pen or 0) > 0 then for _, k in ipairs(PENS) do was[k] = { tab.input[k] }; tab.input[k] = num(tab.input[k] or tab.placeholder[k]) + c.pen end end; tab.modList, tab.enemyModList = me, more(E0, c.foe)
+  local ok, r = pcall(f); tab.modList, tab.enemyModList = M0, E0; for k, v in pairs(was) do tab.input[k] = v[1] end; return ok, r
+end
+function API.maps(a) local out = {}
+  for i, c in ipairs(a.list) do
+    local ok, r = inside(c, function() local _, o = fresh(); local q, m = pack(o), o.Minion; local minion = m and num(m.CombinedDPS) * many(o) >= num(o.CombinedDPS)
+      local t = { dps = q.dps, heal = q.heal, ehp = q.TotalEHP, life = q.Life, es = q.EnergyShield, pool = (q.Life > 1 and q.Life or 0) + q.EnergyShield, armour = q.Armour, M = {}, critCut = num(o.CritExtraDamageReduction), mana = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate) + num(o.ManaRecoupRecoveryAvg), cost = num(o.ManaPerSecondCost), move = q.EffectiveMovementSpeedMod, act = num(o.ActionSpeedMod), rate = num(o.HitSpeed or o.Speed), proxy = (minion or num(o.Bodies) > 0) and true or false, avoid = {} }
+      for j, k in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t.M[j] = num(o[k .. 'MaximumHitTaken']) end; for _, k in ipairs({ 'Freeze', 'Shock', 'Ignite', 'Poison', 'Bleed', 'Stun' }) do t.avoid[k] = num(o[k .. 'AvoidChance']) end; return t end)
+    out[i] = ok and r or { error = tostring(r):sub(1, 300) }
+  end; reset(); return out
+end
+-- Thử từng món đồ khi đang ở trong map đó
+function API.mapfix(a) local ok, r = inside(a.scene, function() reset(); if a.all then return { API.all({ list = a.all }) } end; return API.try({ list = a.list }) end); reset(); if not ok then error(r) end; return r end
 function advise(s) local a = json.decode(s); local f = API[a.op]; if not f then error('không có lệnh ' .. tostring(a.op)) end; local r = f(a); if type(r) == 'table' and next(r) == nil then r = EMPTY end; return json.encode(r) end
 return 'ok'

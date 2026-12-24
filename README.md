@@ -26,6 +26,19 @@ Checked: 1,440 numbers on ten Hardcore characters of both games are identical to
 
 ![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.png)
 
+## Can I run this map?
+
+Press Ctrl+C on a map (PoE1) or a waystone (PoE2). Every modifier goes into Path of Building on your exact character, and the panel next to your cursor says "Safe to run", "Runnable, but be careful" or "Do not run it", with the reason for each modifier.
+
+![A copied waystone, the verdict, what each modifier does to this character, and a stash search string](docs/map.png)
+
+- **For your character, not in general.** All map modifiers of your tier are tried one by one and ranked. "Monsters cannot be Leeched from" may be harmless to you and deadly to someone else.
+- **A stash search made for you.** One button copies a string of 250 characters at most that lights up only the maps you can run, or only the dangerous ones. The phrases never match another modifier (`test/maps.test.mjs`).
+- **What to upgrade.** Too dangerous? The app tries the items of your gear plan inside that map and lists the cheapest set that fixes it, or says that gear will not.
+- **It does not guess.** Unidentified and Unique maps get "Cannot tell yet". Influence, guardians, tier 17 bosses, Blighted maps, PoE2 Delirious waystones and unknown lines never get a plain "Safe to run". Fewer than 1.2 average hits means no, because monster damage varies by 20%.
+
+Boss hits are average estimates from Path of Building. Combos, rare monster modifiers and telegraphed pinnacle attacks are not included, and dangers that cannot be calculated (volatile monsters, less vision) carry a hand-set rating and say so.
+
 ## Build from scratch
 
 No character yet, or just died? Pick a game and a goal and choose a skill. The app shows a complete character: ascendancy, passive tree, gems, Uniques with prices, every modifier on every rare, jewels, flasks, resistances and the biggest hit it survives. One button opens it as your character, so the planner, the forge and the tree page work on it.
@@ -118,7 +131,7 @@ What a video says is only a claim. Each trick here is recalculated from game dat
 - **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds.
 - **Import a whole character** by pasting a Path of Building code: level, stats, equipment and gems.
 
-Boss hits are average values estimated by Path of Building. Critical hits, map and monster modifiers are not included, so treat no number here as a promise of safety.
+Boss hits are average values estimated by Path of Building. Critical hits and modifiers are not included on that page (the Map page adds them for a map you copy), so treat no number here as a promise of safety.
 
 ## Which gems help, which do nothing?
 
@@ -186,7 +199,7 @@ node ci/follow.mjs build                # all of the above plus engine and refer
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/new-ui.js` the build library, `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 

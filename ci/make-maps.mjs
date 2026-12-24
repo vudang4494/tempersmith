@@ -1,0 +1,26 @@
+// Mọi mod của map (PoE1) và waystone (PoE2), lấy từ bản xuất file game của RePoE (repoe-fork.github.io), bản mới nhất của game.
+//   node ci/make-maps.mjs                tải rồi ghi web/maps/poe1.json, poe2.json
+//   MODS1=… MODS2=… node ci/make-maps.mjs   dùng file mods.min.json có sẵn
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const HOME = fileURLToPath(new URL('..', import.meta.url)), SITE = 'https://repoe-fork.github.io/';
+const get = async p => { const r = await fetch(SITE + p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; };
+/* Bậc theo thứ tự yếu tới mạnh; X là mod riêng của map khó nhất (T17 của PoE1) hoặc mod Abyss gắn thêm (PoE2) */
+const TIERS = { poe1: ['low_tier_map', 'mid_tier_map', 'top_tier_map', 'uber_tier_map'], poe2: ['map_key_low', 'map_key_medium', 'map_key_high', 'map_key_highest'] };
+/* Dòng thưởng, không ảnh hưởng tới việc sống hay chết */
+const LOOT = /found in (?:this )?Area|increased Pack size|more Pack size|Atlas Drops|Magic and Rare Monsters$|more chance of Monster Modifiers|more Effectiveness|increased number of Rare Monsters|Experience/i;
+const plain = s => s.replace(/\[([^\]|]+)\|([^\]]+)\]/g, '$2').replace(/\[([^\]]+)\]/g, '$1');
+export function pick(game, M) {
+  const out = new Map(); for (const m of Object.values(M)) {
+    const W = Object.fromEntries(m.spawn_weights.map(w => [w.tag, w.weight])), side = { prefix: 'P', suffix: 'S', unique: 'U' }[m.generation_type]; if (!side || !m.text) continue;
+    let t = m.domain === 'area' ? TIERS[game].map((k, i) => W[k] > 0 ? i : -1).filter(i => i >= 0) : []; if (game === 'poe2' && m.domain === 'desecrated' && W.map > 0) t = [4]; if (!t.length) continue;
+    const x = plain(m.text).split('\n').map(l => l.trim()).filter(l => l && !LOOT.test(l)); if (!x.length) continue; if (/^for \d+ seconds|^after /.test(x[1] || '')) x.splice(0, 2, `${x[0]} ${x[1]}`);
+    const k = `${side}|${m.name}|${x.join('|').replace(/[\d.()-]+/g, '#')}`; if (!out.has(k)) out.set(k, { n: m.name, k: side, t: {} }); for (const i of t) out.get(k).t[i] = x;
+  }
+  return [...out.values()].sort((a, b) => a.n < b.n ? -1 : 1);
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  mkdirSync(`${HOME}web/maps`, { recursive: true }); for (const [g, dir, env] of [['poe1', '', 'MODS1'], ['poe2', 'poe2/', 'MODS2']]) {
+    const M = process.env[env] ? JSON.parse(readFileSync(process.env[env])) : await (await get(`${dir}mods.min.json`)).json(), version = (await (await get(`${dir}version.txt`)).text()).trim(), mods = pick(g, M); if (mods.length < 30) throw new Error(`${g}: chỉ thấy ${mods.length} mod map, dữ liệu gốc đã đổi cấu trúc`);
+    writeFileSync(`${HOME}web/maps/${g}.json`, JSON.stringify({ meta: { game: g, version }, mods }) + '\n'); console.log(g, version, mods.length, 'mod map');
+  }
+}

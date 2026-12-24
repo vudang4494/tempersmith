@@ -28,6 +28,19 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 **Tự cập nhật.** Sáu giờ một lần, hệ thống xem hai kho Path of Building có bản phát hành mới không. Có thì dựng lại bộ máy, cây, mod, gem, quái từ mã gốc, tính số chuẩn bằng bản gốc, mọi test đạt mới đăng. App tự tải gói đó, kiểm SHA-256 rồi dùng luôn, không phải cài lại.
 
+## Map này vào được không?
+
+Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được đưa vào Path of Building trên đúng nhân vật của bạn, rồi bảng cạnh chuột trả lời "Vào được", "Vào được, nhưng cẩn thận" hay "Đừng vào", kèm lý do từng mod.
+
+![Waystone vừa copy: kết luận, từng mod ảnh hưởng ra sao, và chuỗi tìm kiếm cho stash](docs/map.png)
+
+- **Chấm theo nhân vật của bạn.** Mọi mod map ở bậc bạn chạy được thử từng cái rồi xếp hạng. "Không hút được máu" có thể vô hại với bạn mà chết người với người khác.
+- **Chuỗi tìm kiếm cho stash.** Bấm một nút là có chuỗi tối đa 250 ký tự: dán vào ô tìm kiếm thì chỉ map chạy được sáng lên, hoặc chỉ map nguy hiểm. Chuỗi không bắt nhầm mod khác.
+- **Nâng gì thì chạy được.** App thử từng món trong kế hoạch đồ ngay trong map đó, chọn bộ rẻ nhất đủ dùng, hoặc nói thẳng là đồ không cứu được.
+- **Không đoán bừa.** Map chưa giám định, map Unique thì ghi "Chưa chấm được". Map có ảnh hưởng Shaper, Elder, boss Guardian, bậc 17, Blighted, waystone Delirious của PoE2 hay dòng app chưa biết thì không bao giờ báo "Vào được" trơn. Chịu dưới 1.2 đòn trung bình là "Đừng vào", vì damage quái dao động 20%.
+
+Đòn của boss là số trung bình Path of Building ước lượng. Combo nhiều đòn, mod riêng của quái Rare và đòn báo trước của boss cuối không nằm trong đó. Thứ không tính được (quả cầu Volatile, tầm nhìn hẹp) được chấm tay và có ghi rõ.
+
 ## Trong game
 
 ![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.png)

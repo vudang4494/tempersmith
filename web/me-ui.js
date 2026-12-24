@@ -49,7 +49,7 @@ const ICON = { quality: 'scour', rune: 'aug', anoint: 'ess', catalyst: 'fossil',
 /** Dòng có khoảng số, ví dụ +(15-25): dịch theo số thấp nhất rồi ghi lại đủ khoảng. */
 const span = x => { const R = [...x.matchAll(/\((-?[\d.]+)-(-?[\d.]+)\)/g)], full = x.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1–$2'); if (S.lang !== 'vi') return full; let t = say(x, 'vi'); if (t === x) return full; for (const [, a, b] of R) t = t.replace(new RegExp(`(?<![\\d.–])${a.replace('.', '\\.')}(?![\\d.–])`), `${a}–${b}`); return t; };
 const viLines = L => glue(L).map(x => say(x, S.lang)).join('. ');
-function title(c) {
+export function title(c) {
   const s = c.slot ? slotVi(c.slot) : '', k = c.all?.length > 1 ? `${c.all.length} ` : ''; if (c.kind === 'quality') return T(`Nâng Quality của ${s} từ ${c.from}% lên 20%`, `Raise ${s} quality from ${c.from}% to 20%`);
   if (c.kind === 'rune') return c.fresh ? T(`Đục thêm ${k}lỗ cho ${s}, đặt ${k}${c.name}`, `Add ${k || 'a '}socket${k ? 's' : ''} to ${s} and place ${k}${c.name}`) : c.old ? T(`Đặt ${k}${c.name} vào ${s}, thay ${c.old}`, `Place ${k}${c.name} in ${s} over ${c.old}`) : T(`Đặt ${k}${c.name} vào ${k}lỗ trống của ${s}`, `Place ${k}${c.name} in the open ${s} socket${k ? 's' : ''}`);
   if (c.kind === 'anoint') return c.old ? T(`Khắc ${c.name} lên ${s}, thay ${c.old}`, `Anoint ${s} with ${c.name} over ${c.old}`) : T(`Khắc ${c.name} lên ${s}`, `Anoint ${s} with ${c.name}`);
