@@ -56,7 +56,7 @@ def merge(parts, out, web, prev=''):
             m = re.search(r'(poe[12])', d)
             if m and f.endswith('.json'):
                 b = json.load(open(os.path.join(d, f)))
-                if b.get('code') and b.get('dps', 0) > 1: fresh.setdefault((m[1], b['grade']), {})[b['id']] = b
+                if b.get('code') and b.get('dps', 0) > 1000 and b.get('asc') not in (None, '', 'None'): fresh.setdefault((m[1], b['grade']), {})[b['id']] = b
     for game in ('poe1', 'poe2'):
         ver = info[game]['version']; L = []; had = {(x['id'], x['q']): x for x in (old['games'].get(game) or {}).get('list', [])}
         for q in GRADES:
