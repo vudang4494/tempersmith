@@ -1,23 +1,41 @@
 # Máy chủ dựng build từ số 0 cho mọi skill bằng web/engine/forge.lua, đúng mã và đúng bộ máy của app.
 #   python3 ci/forge.py run <poe1|poe2> <gói do pack.py tạo> <prices.json> <thư mục ra> <mảnh i> <tổng n> [hạng,hạng] [tên skill;tên skill]
+#   Biến PREV trỏ tới kho đang có: mỗi skill lấy vài build tốt nhất cùng kiểu làm khuôn (hàm refine trong forge.lua), nên kho tự học dần
 #   python3 ci/forge.py merge <thư mục các mảnh> <thư mục ra> <thư mục web, để ghi phiên bản>
-import base64, json, os, re, shutil, subprocess, sys, time, zlib
+import base64, glob, json, os, random, re, shutil, subprocess, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); GRADES = ('hard', 'start', 'max')
+KIND = ('minion', 'attack', 'spell')
+def seeds_for(game, gem, grade, tags, rules, tree, prev, rnd):
+    """Khuôn cho một skill: chính nó, ba build cùng kiểu mạnh nhất với ascendancy khác nhau, một build ngẫu nhiên, và khuôn soạn sẵn trong ci/seeds."""
+    S = []; f = f'{prev}/index.json'; L = json.load(open(f))['games'].get(game, {}).get('list', []) if prev and os.path.exists(f) else []
+    L = [b for b in L if b['q'] == grade and b.get('r') == rules and b.get('tr') in (None, '', tree) and os.path.exists(f"{prev}/{game}/{grade}/{b['f']}.json")]; kind = next((k for k in KIND if k in tags), None)
+    own = [b for b in L if b['id'] == gem]; rest = [b for b in L if b['id'] != gem and next((k for k in KIND if k in b['tags']), None) == kind]; like = lambda b: b['score'] + 0.12 * len(set(b['tags']) & set(tags)); rest.sort(key=like, reverse=True); pick, asc = [], set()
+    for b in rest:
+        if b['asc'] not in asc and len(pick) < 3: pick.append(b); asc.add(b['asc'])
+    left = [b for b in rest[:60] if b not in pick]; pick += [rnd.choice(left)] if left else []
+    for b in own + pick:
+        c = json.load(open(f"{prev}/{game}/{grade}/{b['f']}.json"))['code']; S.append((b['n'], zlib.decompress(base64.urlsafe_b64decode(c + '=' * (-len(c) % 4))).decode('utf-8'), b in own))
+    for f in sorted(glob.glob(f'{HERE}/seeds/{game}.{grade}.*.xml')):
+        if kind == 'attack' or not L: S.append((f.split('.')[-2], open(f, encoding='utf-8').read(), False))
+    return S
 def one(game, pack, prices, jobs, out):
     """Một tiến trình: dựng lần lượt từng việc, mở lại bộ máy sau mỗi 6 build để nhả bộ nhớ."""
     sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
-    L = G = None; k = 0; P = json.load(open(prices))[game]; pj = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}, ensure_ascii=True)
-    dec = lambda s: s.encode('latin-1').decode('utf-8', 'replace')
+    L = G = None; k = 0; P = json.load(open(prices))[game]; pj = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}, ensure_ascii=True); prev = os.environ.get('PREV', ''); rnd = random.Random(time.time_ns())
+    dec = lambda s: s.encode('latin-1').decode('utf-8', 'replace'); enc = lambda s: s.encode('utf-8').decode('latin-1')
     for gem, grade in jobs:
         if not L or k % 6 == 0:
             L = G = None; L, G = lab(pack); G.PJ = pj; L.execute('PRICE = require("dkjson").decode(PJ); ENC = function(t) return require("dkjson").encode(t) end')
-        k += 1; t = time.time(); best = None; G.A = L.table_from({'skill': gem, 'grade': grade, 'every': 5000}); L.execute('A.price = PRICE'); r = G.FORGE.start(G.A)
+        k += 1; t = time.time(); best = None; G.K = gem; tags = json.loads(G.ENC(L.eval('(function() local r = {} for k in pairs(data.gems[K].tags or {}) do r[#r + 1] = k end table.sort(r) return r end)()')))
+        G.A = L.table_from({'skill': gem, 'grade': grade, 'every': 5000}); L.execute('A.price = PRICE; A.seeds = {}')
+        for G.SN, G.SX, G.SO in [(enc(n), enc(x), o) for n, x, o in (seeds_for(game, gem, grade, tags, G.FORGE.rules, L.eval('latestTreeVersion'), prev, rnd) if rnd.random() > 0.12 else [])]: L.execute('A.seeds[#A.seeds + 1] = { name = SN, xml = SX, own = SO }')
+        r = G.FORGE.start(G.A)
         while True:
             if r['best']: best = r['best']
             if r['error'] or r['done'] or time.time() - t > 1500: break
             r = G.FORGE.step()
         name = f"{stem(gem)}.{grade}"; info = {'id': gem, 'grade': grade, 'secs': round(time.time() - t)}
-        if best: b = json.loads(dec(G.ENC(best))); xml = b.pop('xml'); info.update(b, code=base64.b64encode(zlib.compress(xml.encode('utf-8'), 9)).decode().replace('+', '-').replace('/', '_')); G.K = gem; info['name'] = dec(L.eval('data.gems[K].name')); info['tags'] = json.loads(G.ENC(L.eval('(function() local r = {} for k in pairs(data.gems[K].tags or {}) do r[#r + 1] = k end table.sort(r) return r end)()')))
+        if best: b = json.loads(dec(G.ENC(best))); xml = b.pop('xml'); info.update(b, code=base64.b64encode(zlib.compress(xml.encode('utf-8'), 9)).decode().replace('+', '-').replace('/', '_')); info['name'] = dec(L.eval('data.gems[K].name')); info['tags'] = tags
         if r['error']: info['error'] = dec(str(r['error']))
         json.dump(info, open(f'{out}/{name}.json', 'w'), ensure_ascii=False); print(f"{info['secs']:>5}s {name:<48}", f"{best['dps'] / 1e6:10.2f}M" if best else '         -', info.get('asc', ''), info.get('error', ''), flush=True)
 def run(game, pack, prices, out, i, n, grades=','.join(GRADES), only=''):
@@ -28,7 +46,7 @@ def run(game, pack, prices, out, i, n, grades=','.join(GRADES), only=''):
 stem = lambda i: re.sub(r'[^A-Za-z0-9]+', '', i.split('/')[-1])
 def head_of(b, day, ver):
     known = sum(g.get('price') or 0 for g in b['gear'])
-    return {'id': b['id'], 'n': b['name'], 'q': b['grade'], 'dps': round(b['dps']), 'tough': round(b['tough']), 'score': round(b['score'], 3), 'cls': b['cls'], 'asc': b['asc'], 'lv': b['level'], 'life': round(b['stats'].get('Life', 0)), 'es': round(b['stats'].get('EnergyShield', 0)), 'tags': b['tags'], 'notes': b['notes'], 'main': b['gems'][0] if b['gems'] else [], 'uni': [g['name'] for g in b['gear'] if g.get('unique')], 'cost': round(known, 1), 'day': day, 'v': ver, 'r': b.get('rules', 1), 'f': stem(b['id']), **{k: b[k] for k in ('minions', 'totems', 'part') if b.get(k)}}
+    return {'id': b['id'], 'n': b['name'], 'q': b['grade'], 'dps': round(b['dps']), 'tough': round(b['tough']), 'score': round(b['score'], 3), 'cls': b['cls'], 'asc': b['asc'], 'lv': b['level'], 'life': round(b['stats'].get('Life', 0)), 'es': round(b['stats'].get('EnergyShield', 0)), 'tags': b['tags'], 'notes': b['notes'], 'main': b['gems'][0] if b['gems'] else [], 'uni': [g['name'] for g in b['gear'] if g.get('unique')], 'cost': round(known, 1), 'day': day, 'v': ver, 'r': b.get('rules', 1), 'tr': b.get('tree', ''), 'f': stem(b['id']), **{k: b[k] for k in ('minions', 'totems', 'part', 'from') if b.get(k)}}
 def merge(parts, out, web, prev=''):
     """Gộp build mới vào kho đang có. Giữ bản cũ khi bản mới không hơn, trừ khi bản cũ đã quá 5 ngày hoặc của phiên bản Path of Building trước."""
     os.makedirs(out, exist_ok=True); info = json.load(open(f'{web}/engine/info.json')); prices = json.load(open(f'{web}/prices.json')); now = int(time.time() // 86400); old = json.load(open(f'{prev}/index.json')) if prev and os.path.exists(f'{prev}/index.json') else {'games': {}}
@@ -45,7 +63,7 @@ def merge(parts, out, web, prev=''):
             keep = {i: x for (i, g), x in had.items() if g == q and os.path.exists(f"{prev}/{game}/{q}/{x['f']}.json")}; mine = {}
             for i, b in fresh.get((game, q), {}).items():
                 h = head_of(b, now, ver); o = keep.get(i)
-                if o and o['v'] == ver and o['r'] == h['r'] and now - o['day'] < 5 and h['score'] < o['score'] - 0.01: continue
+                if o and o.get('tr') in (None, '', h['tr']) and o['r'] == h['r'] and now - o['day'] < 5 and h['score'] < o['score'] - 0.01: continue
                 keep[i] = h; mine[i] = {k: b[k] for k in ('code', 'gear', 'gems', 'keys', 'ascn', 'stats', 'points') if k in b}
             if not keep: continue
             os.makedirs(f'{out}/{game}/{q}', exist_ok=True)

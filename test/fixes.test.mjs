@@ -1,5 +1,5 @@
 // Các chỗ Path of Building tính sai so với game mà gói của app đã vá (ci/engine/fixes.py), và luật của bộ dựng nhân vật (web/engine/forge.lua).
-// Kiểm bằng kết quả, nên khi bản gốc tự sửa thì test vẫn đúng. miner.xml: Burning Arrow + Locus Mine do chính app dựng ra.
+// Kiểm bằng kết quả, nên khi bản gốc tự sửa thì test vẫn đúng. Nhân vật mìn lấy từ ci/seeds: Burning Arrow + Locus Mine do chính app dựng ra.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { lua, unpack } from '../web/lua.js';
 const raw = p => readFileSync(new URL(p, import.meta.url)), W = '../web/engine/', open = async g => { const L = await lua(raw(W + 'lua.wasm'), unpack(new Uint8Array(gunzipSync(raw(`${W}${g}.pack`))))); for (const f of ['boot', 'advise', 'forge']) L.run(raw(`${W}${f}.lua`), '=' + f); return L; };
 const L = await open('poe1'), J = s => JSON.parse(L.run(`local r = (function() ${s} end)(); return require('dkjson').encode(r)`));
@@ -11,7 +11,7 @@ test('Rage chỉ tính khi vũ khí đúng loại; implicit Exarch của 3.30 đ
   assert.equal(mods('While a Pinnacle Atlas Boss is in your Presence, Gain 4 Rage on Attack Hit')[0].name, 'Condition:CanGainRage');
 });
 test('Barrage Support và Locus Mine: trừ đủ 30% fewer Projectiles, mìn không lặp theo Echoing Shrine', () => {
-  const x = JSON.parse(L.call('advise', JSON.stringify({ op: 'load', xml: raw('miner.xml').toString() }))); assert.ok(x.stats.Mana > 1000); const o = J(`local e = build.calcsTab.mainEnv.player.mainSkill; local o = build.calcsTab.mainOutput; return { mult = e.skillData.dpsMultiplier, total = o.TotalDPS, rep = o.Repeats, taken = e.enemyMod }`);
+  const x = JSON.parse(L.call('advise', JSON.stringify({ op: 'load', xml: raw('../ci/seeds/poe1.max.Burning%20Arrow.xml').toString() }))); assert.ok(x.stats.Mana > 1000); const o = J(`local e = build.calcsTab.mainEnv.player.mainSkill; local o = build.calcsTab.mainOutput; return { mult = e.skillData.dpsMultiplier, total = o.TotalDPS, rep = o.Repeats, taken = e.enemyMod }`);
   const n = J(`local e = build.calcsTab.mainEnv.player.mainSkill; return { base = e.skillModList:Sum('BASE', e.skillCfg, 'ProjectileCount'), more = e.skillModList:More(e.skillCfg, 'ProjectileCount') }`); assert.ok(n.more < 0.75); assert.equal(o.mult, Math.floor(n.base * n.more + 1e-4)); assert.equal(o.rep, 1); assert.ok(o.total > 1.05e9 && o.total < 1.12e9, `${o.total}`);
 });
 test('bộ dựng: base Energy Shield không nhận craft Evasion, mỗi dòng đều có tỉ lệ ra, không trùng nhóm khi ghép', () => {

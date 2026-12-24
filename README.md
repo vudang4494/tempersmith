@@ -26,6 +26,16 @@ Checked: 1,440 numbers on ten Hardcore characters of both games are identical to
 
 ![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.png)
 
+## Build from scratch
+
+No character yet, or just died? Pick a game and a goal and choose a skill. The app shows a complete character: ascendancy, passive tree, gems, Uniques with prices, every modifier on every rare, jewels, flasks, resistances and the biggest hit it survives. One button opens it as your character, so the planner, the forge and the tree page work on it.
+
+- **Nobody wrote these builds.** `web/engine/forge.lua` drives Path of Building itself: it compares weapons, tries every support, fits rares from modifiers that can really appear on that base, equips every Unique on sale, compares ascendancies by growing their trees, and then goes over everything again. A typical build takes 20,000 to 45,000 calculations.
+- **Three goals.** Early maps: level 85, cheap Uniques, rares with four good low-tier lines. Hardcore: level 94, tough enough first, five good lines below the top tiers, nothing that hurts you. All damage: level 98 with perfect rolls and no budget, the most the app has found for that skill.
+- **Always there.** GitHub machines rebuild the library in turns every four hours with new prices and new Path of Building releases (`ci/forge.py`, `.github/workflows/builds.yml`). The app only downloads the result.
+- **Your way.** Prefer another ascendancy? The same code runs on your computer and shows the best version so far while it works. About 5 to 10 minutes.
+- **What it refuses to count.** Rage from sources that are not steady, Charges without a source, "maximum stacks" modes, Uniques that only work part of the time, skills that cost more Life or Mana than the character can keep up. Where Path of Building itself was too generous, the packaged engine is patched (`ci/engine/fixes.py`) and `test/fixes.test.mjs` checks the result.
+
 **It keeps up by itself.** A job looks for new releases of both Path of Building projects every six hours, rebuilds engine, tree, modifiers, gems and monsters from their source, recalculates the reference numbers with the original program and publishes only when every test passes (`.github/workflows/pob.yml`). The app then fetches the package, checks its SHA-256 and uses it without reinstalling.
 
 ## In game
@@ -174,7 +184,7 @@ node ci/follow.mjs build                # all of the above plus engine and refer
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/new-ui.js` the build library, `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 

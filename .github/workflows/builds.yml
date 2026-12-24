@@ -1,5 +1,5 @@
 # Kho build: máy chủ tự dựng nhân vật từ số 0 cho mọi skill của hai game bằng web/engine/forge.lua, rồi đăng lên nhánh "builds". App tải nhánh đó.
-# 4 giờ một lần dựng lại một phần mười hai kho với giá mới nhất, nên hai ngày là cả kho được làm mới. Path of Building ra bản mới thì chạy tay một lần cho cả kho.
+# 4 giờ một lần dựng lại một phần mười hai kho với giá mới nhất, nên hai ngày là cả kho được làm mới. Mỗi skill học từ các build tốt nhất đang có trong kho, nên kho mạnh dần lên. Path of Building ra bản mới thì chạy tay một lần cho cả kho.
 name: Builds from scratch
 on:
   schedule:
@@ -8,6 +8,7 @@ on:
     inputs:
       grades: { description: "hard,start,max", default: "hard,start,max" }
       jobs: { description: "Số máy cho mỗi game", default: "9" }
+      games: { description: "poe1 poe2", default: "poe1 poe2" }
       only: { description: "Chỉ các skill này, cách nhau bằng dấu chấm phẩy", default: "" }
 permissions:
   contents: write
@@ -18,14 +19,14 @@ jobs:
     outputs: { m: "${{ steps.m.outputs.m }}" }
     steps:
       - id: m
-        env: { JOBS: "${{ inputs.jobs }}", EVENT: "${{ github.event_name }}" }
+        env: { JOBS: "${{ inputs.jobs }}", GAMES: "${{ inputs.games }}", EVENT: "${{ github.event_name }}" }
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json, os, time
           if os.environ['EVENT'] == 'schedule':
               k = int(time.time() // 14400) % 12; m = [{'game': 'poe1', 'i': k + 12 * j, 'n': 48} for j in range(4)] + [{'game': 'poe2', 'i': k + 12 * j, 'n': 24} for j in range(2)]
           else:
-              n = max(1, min(10, int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in ('poe1', 'poe2') for i in range(n)]
+              G = [g for g in ('poe1', 'poe2') if g in os.environ['GAMES']]; n = max(1, min(20 // len(G), int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in G for i in range(n)]
           print('m=' + json.dumps(m))
           PY
   forge:
@@ -44,8 +45,9 @@ jobs:
           pip install --quiet lupa==2.9
           bash ci/latest.sh
           python3 ci/engine/unpack.py web/engine/${{ matrix.x.game }}.pack /tmp/pob
+          git fetch -q --depth 1 origin builds && mkdir -p /tmp/prev && git archive FETCH_HEAD | tar -x -C /tmp/prev || echo "chưa có kho, dựng từ đầu"
       - name: Build characters
-        env: { GRADES: "${{ inputs.grades || 'hard,start,max' }}", ONLY: "${{ inputs.only }}" }
+        env: { GRADES: "${{ inputs.grades || 'hard,start,max' }}", ONLY: "${{ inputs.only }}", PREV: /tmp/prev }
         run: python3 ci/forge.py run ${{ matrix.x.game }} /tmp/pob web/prices.json "/tmp/out/${{ matrix.x.game }}" ${{ matrix.x.i }} ${{ matrix.x.n }} "$GRADES" "$ONLY"
       - uses: actions/upload-artifact@v4
         if: always()
