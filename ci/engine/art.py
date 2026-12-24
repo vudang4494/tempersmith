@@ -3,7 +3,7 @@
 # Ra: tree-<game>-N.webp và tree-<game>.json (ô hình nào nằm ở đâu). pack.py dùng hàm sizes() để ghi kích thước gốc vào gói.
 import glob, hashlib, json, os, re, struct, sys
 from PIL import Image
-PAGE, PAD = 4096, 4
+PAGE, PAD, LOOP = 4096, 4, 16
 def files(src): return sorted(f[len(src) + 1:] for d in ('TreeData/*', 'TreeData/legion/*', 'Assets/*ing*', f'TreeData/{version(src)}/*') for f in glob.glob(f'{src}/{d}') if re.search(r'\.(png|jpg|webp|zst)$', f))
 def version(src): return re.findall(r'"(\w+)"', re.search(r'treeVersionList\s*=\s*\{(.*?)\}', open(f'{src}/GameVersions.lua', encoding='latin-1').read(), re.S).group(1))[-1]
 def stream(path): import zstandard; return zstandard.ZstdDecompressor().stream_reader(open(path, 'rb'))
@@ -31,7 +31,7 @@ def dds(path, want): # từng lớp của ảnh nhiều lớp
 def shrink(im, m): k = m / max(im.size) if m else 1; return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) if k < 1 else im
 
 def main(game, src, uses, out):
-    have, by, cells, seen = set(files(src)), {}, {}, {}
+    have, by, cells, seen, loop = set(files(src)), {}, {}, {}, {}
     for n, layer, *r in json.load(open(uses)):
         if n in have: by.setdefault(n, []).append((layer, r))
     # Hai file cùng nội dung (icon sáng và icon mờ của PoE2): Path of Building lấy file nào tuỳ thứ tự duyệt bảng, nên ghi ô hình cho cả hai
@@ -50,8 +50,11 @@ def main(game, src, uses, out):
         if n.endswith('.zst') and 'ascendancy-background' not in n: L = [(i, [0, 0, 1, 1]) for i in range(len(ims))]
         # Đường nối cắt nhiều góc khác nhau từ một hình: giữ cả hình. Tấm gồm nhiều hình nhỏ thì cắt từng ô.
         whole = not re.search(r'(?:skills|mastery|ascendancy|bloodline|frame|group-background|legion|tattoo|line)[\w-]*-3\.|legion-', n)
+        tiled = any(min(q[1]) < -0.01 or max(q[1]) > 1.01 for q in L) # hình lát gạch: chừa viền là chính nó lặp lại
         for layer, r in ([(i, [0, 0, 1, 1]) for i in sorted({q[0] for q in L})] if whole else L):
-            im = ims[layer]; box = [round(r[0] * im.width), round(r[1] * im.height), round(r[2] * im.width), round(r[3] * im.height)]; im = shrink(im.crop(box) if not whole else im, most(n)); key = hashlib.sha1(im.tobytes() + str(im.size).encode()).hexdigest(); seen.setdefault(key, im); cells.setdefault(n, []).append((layer, r, key))
+            im = ims[layer]; box = [round(r[0] * im.width), round(r[1] * im.height), round(r[2] * im.width), round(r[3] * im.height)]; im = shrink(im.crop(box) if not whole else im, most(n)); pad = LOOP if tiled else 0
+            if pad: big = Image.new('RGBA', (im.width + 2 * pad, im.height + 2 * pad)); [big.paste(im, (pad + i * im.width, pad + j * im.height)) for i in range(-(-pad // im.width) * -1, -(-pad // im.width) + 1) for j in range(-(-pad // im.height) * -1, -(-pad // im.height) + 1)]; im = big
+            key = hashlib.sha1(im.tobytes() + str(im.size).encode()).hexdigest(); seen.setdefault(key, im); loop[key] = pad; cells.setdefault(n, []).append((layer, r, key))
     pages, where = [], {} # xếp từ cao xuống thấp, mỗi hình vào chỗ hở thấp nhất còn vừa (skyline)
     for key, im in sorted(seen.items(), key=lambda q: (-q[1].height, -q[1].width, q[0])):
         w, h = im.width + 2 * PAD, im.height + 2 * PAD; assert w <= PAGE and h <= PAGE, im.size; spot = None
@@ -67,7 +70,7 @@ def main(game, src, uses, out):
         i, x, y = spot; p, sky = pages[i]; end = x + w; tail = next((q[1] for q in reversed(sky) if q[0] <= end), 0); sky[:] = sorted([q for q in sky if not x <= q[0] < end and q[0] != end] + [(x, y + h)] + ([(end, tail)] if end < PAGE else []))
         a, b = x + PAD, y + PAD # viền kéo dài, để thu nhỏ không lem sang hình bên cạnh
         p.paste(im.crop((0, 0, 1, im.height)).resize((PAD, im.height)), (x, b)); p.paste(im.crop((im.width - 1, 0, im.width, im.height)).resize((PAD, im.height)), (a + im.width, b)); p.paste(im.crop((0, 0, im.width, 1)).resize((im.width, PAD)), (a, y)); p.paste(im.crop((0, im.height - 1, im.width, im.height)).resize((im.width, PAD)), (a, b + im.height))
-        p.paste(im, (a, b)); where[key] = (i, a, b, im.width, im.height)
+        p.paste(im, (a, b)); k = loop[key]; where[key] = (i, a + k, b + k, im.width - 2 * k, im.height - 2 * k)
     os.makedirs(out, exist_ok=True); [os.remove(f) for f in glob.glob(f'{out}/tree-{game}*')]; P = []
     for i, (p, sky) in enumerate(pages): p = p.crop((0, 0, PAGE, min(PAGE, max(q[1] for q in sky)))); f = f'tree-{game}-{i}.webp'; p.save(f'{out}/{f}', quality=84, alpha_quality=92, method=5); P.append([f, p.width, p.height]); print(f, p.size, os.path.getsize(f'{out}/{f}') // 1024, 'KB')
     json.dump({'version': version(src), 'pages': P, 'at': {n: [[layer, *r, *where[k]] for layer, r, k in L] for n, L in cells.items()}}, open(f'{out}/tree-{game}.json', 'w'), separators=(',', ':')); print(len(cells), 'file,', len(seen), 'ô')

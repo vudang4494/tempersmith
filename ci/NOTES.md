@@ -14,6 +14,7 @@
 - Uniques without sockets, or that turn socketed gems into traps, totems, Blasphemy or Cast on Death, are kept apart from real upgrades.
 - Characters with no damaging skill were ranked by their unarmed attack. Only toughness is compared now, and the app says so.
 - A step that could not be applied left the character changed.
+- 0.11.1: no more faint lines between background tiles when the tree is zoomed out.
 
 **Checked**
 - 630 Uniques put on ten Hardcore characters in the original Path of Building: every number identical.
