@@ -1,3 +1,4 @@
+# Tối đa 16 máy cùng lúc (GitHub cho 20), để việc lấy giá mỗi giờ và việc phát hành không phải chờ.
 # Kho build: máy chủ tự dựng nhân vật từ số 0 cho mọi skill của hai game bằng web/engine/forge.lua, rồi đăng lên nhánh "builds". App tải nhánh đó.
 # 4 giờ một lần dựng lại một phần mười hai kho với giá mới nhất, nên hai ngày là cả kho được làm mới. Mỗi skill học từ các build tốt nhất đang có trong kho, nên kho mạnh dần lên. Path of Building ra bản mới thì chạy tay một lần cho cả kho.
 name: Builds from scratch
@@ -28,7 +29,7 @@ jobs:
           if os.environ['EVENT'] == 'schedule':
               k = int(time.time() // 14400) % 12; m = [{'game': 'poe1', 'i': k + 12 * j, 'n': 48} for j in range(4)] + [{'game': 'poe2', 'i': k + 12 * j, 'n': 24} for j in range(2)]
           else:
-              G = [g for g in ('poe1', 'poe2') if g in os.environ['GAMES']]; n = max(1, min(20 // len(G), int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in G for i in range(n)]
+              G = [g for g in ('poe1', 'poe2') if g in os.environ['GAMES']]; n = max(1, min(16 // len(G), int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in G for i in range(n)]
           print('m=' + json.dumps(m))
           PY
   forge:
