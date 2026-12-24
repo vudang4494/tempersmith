@@ -94,8 +94,11 @@ end
 function API.load(a)
   MADE = {}; MUTE = false; collectgarbage()
   local xml, was = modern(a.xml); loadBuildFromXML(xml, 'x'); if not build.calcsTab.mainOutput then error('Path of Building không đọc được mã này. Hãy lấy mã mới từ Path of Building bản mới nhất hoặc poe.ninja.') end
-  local given, G = build.mainSocketGroup, groups(); local best = 0; for _, g in ipairs(G) do if g.dps > best then best = g.dps; build.mainSocketGroup = g.i; given = g.i end end
-  MUTE = best <= 0; if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
+  local given, G = build.mainSocketGroup, groups()
+  -- Skill chính: tin nhóm gem mà mã đã ghi, miễn nó có damage đáng kể. Không thì lấy nhóm mạnh nhất, nhóm ít support bị hạ xuống vì thường chỉ là đòn đánh thường của vũ khí.
+  local best, top, said = 0, 0, 0; for _, g in ipairs(G) do if g.dps > top then top = g.dps end; if g.i == given then said = g.dps end end
+  if said < 0.2 * top or said <= 0 then for _, g in ipairs(G) do local n = 0; for _, x in ipairs(g.gems) do if x.support then n = n + 1 end end; local v = g.dps * (0.3 + 0.14 * math.min(5, n)); if v > best then best = v; given = g.i end end end; build.mainSocketGroup = given
+  MUTE = top <= 0; if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
   local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end

@@ -15,11 +15,16 @@ POE1 = [
 ]
 # Các dòng trên đã được đọc sẵn trong bộ nhớ đệm: bỏ đi để Path of Building đọc lại bằng luật đã vá
 STALE = re.compile(r'^c\["(?:Chaos Resistance of Enemies within|(?:While a (?:Unique Enemy|Pinnacle Atlas Boss) is in your Presence, )?Gain \d+ Rage on (?:Hit with Axes|Melee|Attack Hit))')
+# Khoảng 100 skill mỗi game (Sunder, bẫy, mìn, Blade Vortex, Comet) chỉ hiện damage trung bình một đòn thay cho DPS. So hai món đồ bằng số đó thì tốc độ đánh,
+# số lần bắn, đánh bằng hai vũ khí đều thành vô ích. Tính DPS như các skill khác, đúng cách mục Full DPS của Path of Building đang làm.
+BOTH_GAMES = [('Modules/CalcOffence.lua', '\tif skillData.showAverage then\n\t\tskillFlags.showAverage = true\n\telse', '\tskillData.showAverage = false\n\tif skillData.showAverage then\n\t\tskillFlags.showAverage = true\n\telse', 'DPS cho skill chỉ hiện damage trung bình'),
+    ('Modules/CalcOffence.lua', '\tfor _, value in ipairs(skillModList:List(skillCfg, "SkillData")) do\n\t\tif value.merge == "MAX" then', '\tfor _, value in ipairs(skillModList:List(skillCfg, "SkillData")) do\n\t\tif value.key == "showAverage" then\n\t\t\tskillData.perUse = value.value\n\t\telseif value.merge == "MAX" then', 'DPS cho skill chỉ hiện damage trung bình, lượt đọc thứ hai'),
+    # Không biết bao lâu đánh một lần (Herald nổ khi giết quái): giữ số trung bình, còn hơn là 0
+    ('Modules/CalcOffence.lua', '\tlocal baseDPS = output[(skillData.showAverage and "AverageDamage") or "TotalDPS"]', '\tlocal baseDPS = output[(skillData.showAverage and "AverageDamage") or "TotalDPS"]\n\tif skillData.perUse and (baseDPS or 0) <= 0 then baseDPS = output.AverageDamage end', 'skill không có nhịp đánh')]
 def fix(game, f, src):
-    if game != 'poe1': return src
-    for path, old, new, why in POE1:
+    for path, old, new, why in BOTH_GAMES + (POE1 if game == 'poe1' else []):
         if path != f or new in src: continue
         if src.count(old) == 1: src = src.replace(old, new)
         else: print('bản vá không còn khớp:', why)
-    if f == 'Data/ModCache.lua': L = src.split('\n'); K = [l for l in L if not STALE.match(l)]; print('bỏ', len(L) - len(K), 'dòng đọc sẵn'); src = '\n'.join(K)
+    if game == 'poe1' and f == 'Data/ModCache.lua': L = src.split('\n'); K = [l for l in L if not STALE.match(l)]; print('bỏ', len(L) - len(K), 'dòng đọc sẵn'); src = '\n'.join(K)
     return src

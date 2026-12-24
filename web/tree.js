@@ -30,7 +30,7 @@ export async function survey(ask, base, { far = 6, tick = () => {} } = {}) {
     if (q.on) { if ('sNM'.includes(q.k) && !q.set && !on.has(key(q))) { on.set(key(q), null); jobs.push({ m: on, k: key(q), q, call: { drop: [q.i] } }); } if (q.k !== 'M') continue; }
     const put = (sd, call, deaf = []) => { const k = sd.join('|'), skip = sd.map((x, i) => conditional(x) || deaf.includes(i + 1) ? i + 1 : 0).filter(Boolean); if (off.has(k)) return; off.set(k, null); if (skip.length === sd.length || skip.some(i => RISK.test(sd[i - 1]))) return; jobs.push({ m: off, k, skip, call: { add: [{ ...call, skip }] } }); };
     if (q.k === 'M') { if (q.fx) for (const f of q.fx) put(f.sd, { id: q.i, effect: f.e }); } else if (q.attr) { for (const o of q.opt || []) put(o.sd, { id: q.i, attr: o.o }); } else if (!q.granted && 'sN'.includes(q.k)) put(q.sd, { id: q.i }, q.deaf); }
-  let done = 0; for (const side of [true, false]) { const J = jobs.filter(j => (j.m === on) === side); for (let i = 0; i < J.length; i += 6) { const B = J.slice(i, i + 6), R = await ask('passives', { side, list: B.map(j => j.call) });
+  let done = 0; const wide = 6 * (ask.n || 1); for (const side of [true, false]) { const J = jobs.filter(j => (j.m === on) === side); for (let i = 0; i < J.length; i += wide) { const B = J.slice(i, i + wide), R = await ask('passives', { side, list: B.map(j => j.call) });
     B.forEach((j, n) => { done++; const r = R[n]; if (r.error) return; const c = parts(r, base, T); if (side) { c.side = sideOf(r.side); c.pen = penalty(c.side); c.guard = guard(j.q, r, c, base); } else c.skip = j.skip; c.bad = broken(r, base); j.m.set(j.k, c); }); if (tick(done, jobs.length) === false) return null; } }
   return { T, on, off };
 }

@@ -1,14 +1,17 @@
 // Trang Dựng từ số 0: lọc, xếp, gom món giống nhau, và kho build gom mảnh cho bản web.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 globalThis.window ??= {}; globalThis.document ??= { documentElement: { dataset: {} }, addEventListener() {} }; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
-const { counts, large, models, pack, shown, wanted } = await import('../web/new-ui.js'), { shard } = await import('../web/build-data.js'), { S } = await import('../web/common.js'); S.lang = 'vi';
+const { counts, large, models, pack, picks, shown } = await import('../web/new-ui.js'), { shard } = await import('../web/build-data.js'), { S } = await import('../web/common.js'); S.lang = 'vi';
 const b = (n, asc, dps, x = {}) => ({ n, asc, cls: 'Witch', dps, tough: 1e4, score: Math.log(dps), cost: 5, tags: ['spell'], uni: [], main: [n], notes: [], ...x });
 const L = [b('Spark', 'Hierophant', 4e6, { uni: ['Void Battery'] }), b('Fireball', 'Elementalist', 2e6, { cost: 0, uni: ['Void Battery', 'Void Battery'] }), b('Cyclone', 'Slayer', 1e6, { tags: ['attack', 'melee'], tough: 9e4 }), b('Spark', 'Inquisitor', 1e5, { mine: true })], V = { find: '', style: '', asc: '', sort: 'score' };
 test('tìm theo skill, ascendancy hay Unique; bản tự dựng luôn đứng đầu', () => {
   assert.deepEqual(shown(L, V).map(x => x.asc), ['Inquisitor', 'Hierophant', 'Elementalist', 'Slayer']); assert.deepEqual(shown(L, { ...V, find: 'spark hiero' }).map(x => x.asc), ['Hierophant']); assert.equal(shown(L, { ...V, find: 'void battery' }).length, 2);
   assert.deepEqual(shown(L, { ...V, style: 'melee' }).map(x => x.n), ['Cyclone']); assert.equal(shown(L, { ...V, sort: 'tough' })[1].n, 'Cyclone'); assert.equal(shown(L, { ...V, sort: 'cost' })[1].n, 'Fireball');
 });
-test('Unique nhiều build dùng: đếm theo build, không đếm hai lần trong một build', () => assert.deepEqual(wanted(L), [['Void Battery', 2]]));
+test('gợi ý: vài build, mỗi build một lý do, không trùng skill hay ascendancy', () => {
+  const N = ['Arc', 'Spark', 'Bane', 'Cyclone', 'Cleave', 'Raise Zombie', 'Holy Flame Totem', 'Ice Nova', 'Ice Nova of Frostbolts'], A = ['Hierophant', 'Inquisitor', 'Occultist', 'Slayer', 'Champion', 'Necromancer', 'Chieftain', 'Elementalist', 'Assassin'], M = N.map((n, i) => b(n, A[i], (9 - i) * 1e6, { score: 30 - i, tough: 1e4 + i * 2000, tags: i === 5 ? ['minion', 'spell'] : i === 6 ? ['totem', 'spell'] : i === 3 || i === 4 ? ['attack'] : ['spell'], uni: i % 2 ? ['Headhunter'] : [], ...(i === 5 && { minions: 8 }) }));
+  const P = picks(M); assert.ok(P.length >= 5 && P.length <= 7); assert.equal(P[0].b.n, 'Arc'); assert.equal(P.find(p => p.why === 'minion').b.n, 'Raise Zombie'); assert.equal(new Set(P.map(p => p.b.asc)).size, P.length); assert.equal(new Set(P.map(p => p.b.n.split(' of ')[0])).size, P.length); assert.deepEqual(picks([]), []);
+});
 test('jewel giống hệt nhau gom lại, vũ khí đứng đầu', () => {
   const J = s => ({ slot: s, name: 'Rare Jewel', base: 'Crimson Jewel', lines: ['a'] }), G = pack([{ slot: 'Belt', name: 'x', base: 'y', lines: [] }, J('Jewel 1'), J('Jewel 2'), { slot: 'Weapon 1', name: 'w', base: 'w', lines: [] }, { slot: 'Flask 1', name: 'f', base: 'f', lines: [] }]);
   assert.deepEqual(G.map(x => [x.slot, x.n]), [['Weapon 1', 1], ['Belt', 1], ['Jewel 1', 2], ['Flask 1', 1]]);

@@ -27,3 +27,8 @@ test('bộ dựng: hạng Hardcore tránh món và support tự hại; Rage khô
 test('PoE2: lấy đủ phần thưởng campaign, 110 Spirit, không tính vào điểm passive', async () => {
   const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Comet' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); local n = 0; for _, q in pairs(build.spec.allocNodes) do if q.isQuestReward then n = n + 1 end end; return require('dkjson').encode({ err = s.error, n = n, spirit = build.calcsTab.mainOutput.Spirit, used = (build.spec:CountAllocNodes()) })`)); assert.equal(r.err, undefined); assert.equal(r.n, 19); assert.equal(r.used, 0); assert.ok(r.spirit >= 110, `${r.spirit}`);
 });
+test('skill chỉ hiện damage trung bình (Sunder): app đo DPS, nên tốc độ đánh và vũ khí thứ hai có giá trị', async () => {
+  const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Sunder' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); build.calcsTab:BuildOutput(); local o, e = build.calcsTab.mainOutput, build.calcsTab.mainEnv.player.mainSkill
+    return require('dkjson').encode({ err = s.error, per = e.skillData.perUse and true or false, avg = e.skillData.showAverage or false, all = o.CombinedDPS, hit = o.AverageDamage, total = o.TotalDPS })`));
+  assert.equal(r.err, undefined); assert.ok(r.per); assert.equal(r.avg, false); assert.ok(r.total > 0 && r.all >= r.total * 0.999, JSON.stringify(r)); assert.ok(Math.abs(r.all / r.hit - 1) > 0.05, 'vẫn đang lấy damage một đòn');
+});

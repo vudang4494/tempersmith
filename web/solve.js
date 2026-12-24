@@ -198,26 +198,32 @@ export class Force {
     const pack = L => { const M = new Map(); for (const [z, p] of L) { if (p <= 0) continue; const j = put(z); M.set(j, (M.get(j) || 0) + p); } return { to: Int32Array.from(M.keys()), p: Float64Array.from(M.values()) }; }, same = new Map(); // kiểu đập lại cho cùng một kết quả ở mọi tình trạng: chỉ đổi ra mã số một lần
     for (let i = 0; i < S.length; i++) this.A[i] = i === this.end ? [] : (this.poe2 ? this.actions2(S[i]) : this.actions1(S[i])).map(a => { let v = a.hub && same.get(a.hub); if (!v) { v = pack(a.L); if (a.hub) same.set(a.hub, v); } return { ...a, L: undefined, ...v }; });
   }
+  /** Mọi thao tác trải thành mảng số liền nhau: vòng lặp dưới chạy hàng chục triệu lượt, duyệt đối tượng thì chậm gấp mấy lần. */
+  flat() {
+    const { A } = this, n = A.length, first = new Int32Array(n + 1); let na = 0, nt = 0; for (let i = 0; i < n; i++) { first[i] = na; na += A[i].length; for (const a of A[i]) nt += a.to.length; } first[n] = na;
+    const cost = new Float64Array(na), from = new Int32Array(na + 1), to = new Int32Array(nt), p = new Float64Array(nt); let k = 0, t = 0; for (const L of A) for (const a of L) { cost[k] = a.cost; from[k++] = t; to.set(a.to, t); p.set(a.p, t); t += a.to.length; } from[na] = nt; return { first, cost, from, to, p };
+  }
   /** Chính sách tốt nhất. Trả về null nếu không có cách nào tới đích. */
   solve() {
-    if (this.clash) return null; const n = this.S.length, { A, start, end } = this, D = new Float64Array(n).fill(Infinity), pol = new Int32Array(n).fill(-1); D[end] = 0;
-    for (let go = true; go;) { go = false; for (let i = 0; i < n; i++) A[i].forEach((a, k) => { let m = Infinity; for (const j of a.to) m = Math.min(m, D[j]); if (m + 1 < D[i]) { D[i] = m + 1; pol[i] = k; go = true; } }); }
+    if (this.clash) return null; const n = this.S.length, { start, end } = this, { first, cost, from, to, p } = this.flat(), D = new Float64Array(n).fill(Infinity), pol = new Int32Array(n).fill(-1); D[end] = 0;
+    for (let go = true; go;) { go = false; for (let i = 0; i < n; i++) for (let k = first[i]; k < first[i + 1]; k++) { let m = Infinity; for (let x = from[k], e = from[k + 1]; x < e; x++) { const d = D[to[x]]; if (d < m) m = d; } if (m + 1 < D[i]) { D[i] = m + 1; pol[i] = k - first[i]; go = true; } } }
     if (!Number.isFinite(D[start])) return null; const live = []; for (let i = 0; i < n; i++) if (Number.isFinite(D[i]) && i !== end) live.push(i); live.reverse(); // base trắng để sau cùng: mọi tình trạng đều quay về nó, khử nó trước thì ma trận đặc ngay
-    const at = new Int32Array(n).fill(-1); live.forEach((i, k) => { at[i] = k; }); let V;
+    const at = new Int32Array(n).fill(-1), room = new Float64Array(live.length ** 2); live.forEach((i, k) => { at[i] = k; }); let V;
     for (let it = 0; it < 60; it++) {
-      V = this.value(live, at, pol, false); let changed = false;
-      for (const i of live) { let best = V[i], b = pol[i]; A[i].forEach((a, k) => { if (k === pol[i]) return; let v = a.cost; for (let x = 0; x < a.to.length; x++) { const j = a.to[x]; v += a.p[x] * (j === end ? 0 : V[j]); } if (v < best - 1e-7 * Math.abs(best) - 1e-9) { best = v; b = k; } }); if (b !== pol[i]) { pol[i] = b; changed = true; } }
+      V = this.value(live, at, pol, false, room); V[end] = 0; let changed = false;
+      for (const i of live) { const f = first[i], had = f + pol[i]; let best = V[i], b = had; for (let k = f, z = first[i + 1]; k < z; k++) { if (k === had) continue; let v = cost[k]; for (let x = from[k], e = from[k + 1]; x < e; x++) v += p[x] * V[to[x]]; if (v < best - 1e-7 * Math.abs(best) - 1e-9) { best = v; b = k; } } if (b !== had) { pol[i] = b - f; changed = true; } }
       if (!changed) break;
     }
-    const visits = this.value(live, at, pol, true); return { cost: V[start], V, pol, visits, live };
+    const me = this; let visits = null; return { cost: V[start], V, pol, live, get visits() { return visits ??= me.value(live, at, pol, true); } }; // số lần đi qua chỉ cần khi viết ra từng bước
   }
   /** Giải hệ tuyến tính của một chính sách. flip = false: chi phí còn lại từ mỗi tình trạng. flip = true: số lần đi qua mỗi tình trạng. */
-  value(live, at, pol, flip) {
-    const m = live.length, M = new Float64Array(m * m), b = new Float64Array(m), { A, end, start } = this;
+  value(live, at, pol, flip, M = new Float64Array(live.length ** 2)) {
+    const m = live.length, b = new Float64Array(m), has = new Int32Array(m), { A, end, start } = this; M.fill(0);
     live.forEach((i, r) => { M[r * m + r] += 1; const a = A[i][pol[i]]; for (let x = 0; x < a.to.length; x++) { const j = a.to[x]; if (j === end) continue; const c = at[j]; if (c < 0) continue; if (flip) M[c * m + r] -= a.p[x]; else M[r * m + c] -= a.p[x]; } if (!flip) b[r] = a.cost; }); if (flip) b[at[start]] = 1;
     for (let k = 0; k < m; k++) { let q = k, w = Math.abs(M[k * m + k]); for (let r = k + 1; r < m; r++) { const v = Math.abs(M[r * m + k]); if (v > w) { w = v; q = r; } } if (q !== k) { for (let c = k; c < m; c++) { const t = M[k * m + c]; M[k * m + c] = M[q * m + c]; M[q * m + c] = t; } const t = b[k]; b[k] = b[q]; b[q] = t; }
-      const d = M[k * m + k]; for (let r = k + 1; r < m; r++) { const f = M[r * m + k] / d; if (!f) continue; for (let c = k + 1; c < m; c++) { const v = M[k * m + c]; if (v) M[r * m + c] -= f * v; } b[r] -= f * b[k]; } }
-    for (let k = m - 1; k >= 0; k--) { let v = b[k]; for (let c = k + 1; c < m; c++) v -= M[k * m + c] * b[c]; b[k] = v / M[k * m + k]; }
+      const top = k * m, d = M[top + k]; let z = 0; for (let c = k + 1; c < m; c++) if (M[top + c] !== 0) has[z++] = c; // hàng trụ phần lớn là số 0: chỉ đi qua các cột có số
+      for (let r = k + 1; r < m; r++) { const row = r * m, v = M[row + k]; if (v === 0) continue; const f = v / d; for (let x = 0; x < z; x++) { const c = has[x]; M[row + c] -= f * M[top + c]; } b[r] -= f * b[k]; } }
+    for (let k = m - 1; k >= 0; k--) { let v = b[k]; const row = k * m; for (let c = k + 1; c < m; c++) v -= M[row + c] * b[c]; b[k] = v / M[row + k]; }
     const out = new Float64Array(this.S.length); live.forEach((i, r) => { out[i] = b[r]; }); return out;
   }
   /** Làm thử theo chính sách: chi phí thường gặp và chi phí của 9 trên 10 người. from: bắt đầu từ tình trạng nào, mặc định là base trắng. */

@@ -3,7 +3,7 @@ import { G, HOST, S, api, market, priceSnap, save } from './common.js';
 import { swapsOf } from './unique.js';
 
 export const E = { at: 'off', load: null, scan: null, error: null, info: null, key: null };
-let W = null, n = 0, idle = 0, paint = () => {}; const wait = new Map(), REST = 12 * 60e3;
+let W = null, n = 0, idle = 0, paint = () => {}; const wait = new Map(), REST = HOST ? 4 * 60e3 : 12 * 60e3; // bản Windows mở lại bộ máy chỉ mất khoảng một giây nhờ ảnh đã lưu, nên trả RAM cho game sớm
 export const onEngine = f => { paint = f; };
 export const GAMES = new Set(['poe2', 'poe1']); let known = null;
 /** Game nào đã có bộ máy đóng gói sẵn. */
@@ -21,23 +21,23 @@ function worker() {
 }
 export function stop() { W?.terminate(); W = null; for (const p of wait.values()) p.no(new Error('đã dừng')); wait.clear(); Object.assign(E, { at: 'off', load: null, scan: null, info: null, key: null, opening: null, tree: null, uniq: null, map: null }); }
 const send = (op, a = {}) => new Promise((ok, no) => { const id = ++n; wait.set(id, { ok, no }); worker().postMessage({ id, op, ...a }); clearTimeout(idle); idle = setTimeout(() => { if (!wait.size) stop(); }, REST); });
-const keyOf = ch => `${ch.id}|${ch.code?.length}|${ch.code?.slice(-40)}`;
+const keyOf = ch => `${ch.id}|${ch.code?.length}${ch.rev ? `.${ch.rev}` : ''}|${ch.code?.slice(-40)}`;
 /** Bộ máy đang giữ đúng bản mã này của nhân vật, không phải bản dán lần trước. */
 export const holds = ch => E.key === keyOf(ch);
-/** Mở bộ máy cho nhân vật này, nếu chưa mở. */
+/** Mở bộ máy cho nhân vật này, nếu chưa mở. `picked`: người chơi tự chọn skill đo damage; không thì bộ máy tự tìm lại mỗi lần mở. */
 export function open(ch) {
   const key = keyOf(ch); if (E.key === key && E.opening) return E.opening; Object.assign(E, { at: 'loading', error: null, info: null, scan: null, tree: null, uniq: null, map: null, key });
-  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.mainSkill }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; if (!ch.mainSkill) ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
+  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.picked ? ch.mainSkill : undefined, host: HOST }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
 }
 /** Mở xong mà người chơi đã chuyển sang nhân vật khác thì thôi: lệnh gửi muộn sẽ đụng vào nhân vật mới. */
 const here = async ch => { await open(ch); if (!holds(ch)) throw new Error('đã chuyển sang nhân vật khác'); };
 export const tryItems = async (ch, list) => { await here(ch); return send('try', { list }); };
 export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (gear) E.info.gear = gear; if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
 export const checkPlan = async (ch, steps, list, taste, said) => { await here(ch); return send('check', { steps: steps.map(({ kind, slot, socket, name, place, dmg, tough, try: t }) => ({ kind, slot, socket, name, place, dmg, tough, try: t })), list, taste, said }); };
-export async function setMain(ch, i) { await here(ch); E.info.stats = await send('main', { i }); E.info.main = i; ch.mainSkill = E.info.skills.find(s => s.i === i)?.name; delete S.plans?.[ch.id]; E.scan = null; save(); return E.info; }
+export async function setMain(ch, i) { await here(ch); E.info.stats = await send('main', { i }); E.info.main = i; ch.picked = true; ch.mainSkill = E.info.skills.find(s => s.i === i)?.name; delete S.plans?.[ch.id]; E.scan = null; save(); return E.info; }
 /** Kết quả quét đã lưu còn dùng được không: cùng nhân vật, cùng skill, cùng lần cập nhật giá. */
 /* Số cuối: đổi khi cách tính tiền hay cách xếp kế hoạch đổi, để kế hoạch cũ được quét lại */
-export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).date}|2 ${pobVersion(ch.game)}`;
+export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).date}|3 ${pobVersion(ch.game)}`;
 export const saved = ch => { const p = S.plans?.[ch.id]; return p && p.key === planKey(ch) ? p : null; };
 export const stale = ch => { const p = S.plans?.[ch.id]; return p && p.key.split('|').slice(0, 4).join('|') === planKey(ch).split('|').slice(0, 4).join('|') ? p : null; };
 let scanning = null;
@@ -74,6 +74,6 @@ export async function replant(ch, step) { await tryAll(ch, [step], true); ch.don
 /** Dựng nhân vật từ số 0 trong một worker riêng, không đụng tới nhân vật đang mở. on nhận từng bước, kèm bản tốt hơn mỗi khi có. Trả về { done, stop }. */
 export function forge(a, on) {
   const w = new Worker(new URL('engine-worker.js', import.meta.url), { type: 'module' }); let end; const done = new Promise((ok, no) => { end = (e, v) => { w.terminate(); e ? no(e) : ok(v); };
-    w.onmessage = ({ data }) => { if (data.id) end(data.err && new Error(data.err.replace(/^\w+:\d+: /, '')), data.ok); else if (data.ev === 'forge' || data.ev === 'load') on(data); }; w.onerror = e => end(new Error(e.message || 'Bộ máy Path of Building bị lỗi')); w.postMessage({ id: 1, op: 'forge', ...a }); });
+    w.onmessage = ({ data }) => { if (data.id) end(data.err && new Error(data.err.replace(/^\w+:\d+: /, '')), data.ok); else if (data.ev === 'forge' || data.ev === 'load') on(data); }; w.onerror = e => end(new Error(e.message || 'Bộ máy Path of Building bị lỗi')); w.postMessage({ id: 1, op: 'forge', host: HOST, ...a }); });
   return { done, stop: () => end(null, null) };
 }
