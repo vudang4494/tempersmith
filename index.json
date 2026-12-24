@@ -1,0 +1,74 @@
+{
+ "api": 4,
+ "built": "2026-12-24T15:39:18.102Z",
+ "poe1": {
+  "version": "2.69.1",
+  "commit": "55021d3",
+  "date": "2026-12-05",
+  "files": {
+   "engine/poe1.pack": {
+    "size": 4755351,
+    "sha256": "8ca668e7e4f8cd766a2aef9af9cf4362e9c25358f1fe20b89d7cc7ed6c987a68"
+   },
+   "data/poe1.json": {
+    "size": 1634980,
+    "sha256": "53edaac49979c2874d0f3dfbc44c7192d3ec81f3d907380b641784dc6094a5f1"
+   },
+   "gems/poe1.json": {
+    "size": 593453,
+    "sha256": "ad46e2a4ad98097767f427a8c2ca3ebe084f471510b8bdb02e02888ed7459f34"
+   },
+   "areas/poe1.json": {
+    "size": 143228,
+    "sha256": "c2195356de18529b38483adfbb5b5c0e424b78b4a67a944416fb9b13504806b5"
+   },
+   "tree/tree-poe1.json": {
+    "size": 126905,
+    "sha256": "0f5b4ac8bbf7141aca6d7f037207eff84a2915cb9e62ba1bda1a4a2077541b20"
+   },
+   "tree/tree-poe1-0.webp": {
+    "size": 2041586,
+    "sha256": "8a8c0807691afc26a36a87b3b14f6f862d21a51514ae06bf1162da895a6fbf4b"
+   },
+   "tree/tree-poe1-1.webp": {
+    "size": 2957530,
+    "sha256": "8d402808a9fb69095755a8c5d63d94e9abf55e4d574787637f2eb85eabd829a5"
+   }
+  }
+ },
+ "poe2": {
+  "version": "0.28.1",
+  "commit": "60e8e7c",
+  "date": "2026-12-24",
+  "files": {
+   "engine/poe2.pack": {
+    "size": 4806759,
+    "sha256": "7002b87c7dd0181c1592f5834e4307c374eee68d2f8f5b22300b0488f1752649"
+   },
+   "data/poe2.json": {
+    "size": 1057462,
+    "sha256": "b66b5dbdbfa9ce7df2e90aa609f9e49352f7cb5416ce038b51f6212578bf10d1"
+   },
+   "gems/poe2.json": {
+    "size": 765179,
+    "sha256": "e624d07a4df469d2b4028fad9b5fbb9058d00cf18260104165af681c612b7073"
+   },
+   "areas/poe2.json": {
+    "size": 58866,
+    "sha256": "09c690eae9d14188cfcd1cb7da67d4e4786ac9ae6912f0655efb93b426cc1fa3"
+   },
+   "tree/tree-poe2.json": {
+    "size": 55609,
+    "sha256": "9ec1b2ca0c13ad581b69f06ed380f1eb9c1eabf57f07af0bdb7980928ec9ad23"
+   },
+   "tree/tree-poe2-0.webp": {
+    "size": 1735154,
+    "sha256": "d2ea9f9603d100086c384a8538e2576e285b50b61400110d1d0fe76b489d4a23"
+   },
+   "tree/tree-poe2-1.webp": {
+    "size": 3899944,
+    "sha256": "bf63a3bf0fbe7f8e607c092e7e6972371e5bc387f4eb1013052aa98ef1cc2341"
+   }
+  }
+ }
+}
