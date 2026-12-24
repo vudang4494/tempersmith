@@ -15,7 +15,7 @@ async function check() {
 async function build() {
   const work = mkdtempSync(join(tmpdir(), 'pob-'));
   for (const g of Object.keys(REPO)) {
-    let src = process.env[`${g.toUpperCase()}_SRC`]; if (!src) { src = join(work, g); run('git', ['clone', '--quiet', '--depth', '1', '--branch', `v${await latest(g)}`, url(g), src]); }
+    let src = process.env[`${g.toUpperCase()}_SRC`]; if (!src) { src = join(work, g); run('git', ['clone', '--quiet', '--depth', '1', '--branch', 'master', url(g), src]); } // lấy đúng nhánh vừa đọc số phiên bản: thẻ git có khi gắn trễ vài giờ (0.28.1)
     const to = join(work, `${g}-lua`); run('python3', ['ci/engine/pack.py', `${src}/src`, to, 'auto']); run('node', ['ci/engine/pack.mjs', to, `web/engine/${g}.pack`, SKIP[g]]); run('node', ['ci/engine/uses.mjs', g, `web/engine/${g}.pack`, `test/${g === 'poe1' ? 'elementalist' : 'witch'}.xml`, join(work, `uses-${g}.json`)]); run('python3', ['ci/engine/art.py', g, src, join(work, `uses-${g}.json`), 'web/tree']);
     for (const f of ['test/make-data.mjs', 'ci/make-gems.mjs', 'ci/make-areas.mjs']) run('node', [f, `${g}=${src}`]); run('python3', ['ci/engine/ref.py', g, src]);
   }
