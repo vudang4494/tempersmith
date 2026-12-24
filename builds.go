@@ -1,0 +1,61 @@
+package main
+
+// Kho build: nhánh "builds" của kho mã giữ các nhân vật do máy chủ tự dựng từ số 0 (ci/forge.py, .github/workflows/builds.yml).
+// App tải mục lục và từng build khi người dùng mở, giữ một bản trên máy để lúc mất mạng vẫn xem được.
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+)
+
+var (
+	buildBase = "https://raw.githubusercontent.com/vudang4494/tempersmith/builds/"
+	buildName = regexp.MustCompile(`^(?:index|poe[12]/(?:hard|start|max)/[A-Za-z0-9]{1,80})\.json$`)
+)
+
+func (a *app) library(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if !buildName.MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+	keep := filepath.Join(a.dir, "builds", filepath.FromSlash(name))
+	b, err := libraryGet(r, name)
+	if err == nil {
+		if os.MkdirAll(filepath.Dir(keep), 0o700) == nil {
+			_ = os.WriteFile(keep, b, 0o600) // không ghi được thì lần sau tải lại
+		}
+	} else if b, _ = os.ReadFile(keep); !json.Valid(b) {
+		http.Error(w, "không tải được kho build: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+func libraryGet(r *http.Request, name string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, buildBase+name, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/"+repo+")")
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub trả mã %s", res.Status)
+	}
+	b, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
+	if err == nil && !json.Valid(b) {
+		err = errors.New("file tải về bị hỏng")
+	}
+	return b, err
+}

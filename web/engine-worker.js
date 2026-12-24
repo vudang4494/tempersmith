@@ -3,7 +3,7 @@ import { Game } from './core.js';
 import { lua, unpack } from './lua.js';
 import { broken, chores, gain, inside, manaCurve, measure, renew, supports } from './plan.js';
 import { chores1, filled } from './plan-poe1.js';
-import { decode } from './pob.js';
+import { decode, encode } from './pob.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
 import { ahead, best, brief, idle, survey } from './tree.js';
@@ -61,6 +61,11 @@ const OPS = {
   },
   /** Hình cả cây để vẽ. */
   async map() { const T = await ask('tree', { far: 0 }); return { start: T.start, nodes: T.nodes.map(q => [q.i, q.x, q.y, q.k, q.on ? q.set ? 2 : 1 : 0, q.to]) }; },
+  /** Dựng một nhân vật từ số 0 bằng forge.lua. Chạy trong worker riêng, báo dần từng bản tốt hơn. */
+  async forge({ game, ...a }) {
+    const my = ++turn, step = async x => { await breathe(); return JSON.parse(L.call('forge', JSON.stringify(x))); }; await boot(game, () => my === turn); L.run(await text(`engine/forge${(await fetch(at('engine/info.json')).then(r => r.json())).lua || '.lua'}`), '=forge');
+    let best = null; for (let r = await step({ op: 'start', every: 60, ...a }); ; r = await step({ op: 'step' })) { if (r.best) { best = r.best; best.code = await encode(best.xml); delete best.xml; } say({ ev: 'forge', at: r.at, i: r.i, n: r.n, what: r.what, evals: r.evals, ...(r.best && { best }) }); if (r.error) throw new Error(r.error); if (r.done) return best; }
+  },
   async renew({ game, P, taste, slot, keepBase }) { const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); return renew(ask, info, data, game === 'poe1' ? filled(P) : P, slot, data.byName.get(info.gear[slot].base)?.c, base, { taste, keepBase }); },
 };
 onmessage = async ({ data: { id, op, ...a } }) => { try { say({ id, ok: await OPS[op](a) }); } catch (e) { say({ id, err: String(e?.message || e).split('\nstack traceback')[0].slice(0, 400) }); } };

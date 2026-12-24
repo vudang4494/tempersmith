@@ -155,3 +155,6 @@ export function buildData(game, files, meta) {
   if (d.mods.length < 500 || d.bases.length < 300 || d.essences.length < 20) throw new Error('Dữ liệu tải về thiếu, giữ bản cũ');
   return { meta: { game, ...meta, built: new Date().toISOString() }, ...d };
 }
+
+/** Bản chạy trong trình duyệt gom kho build thành 16 mảnh mỗi hạng; build này nằm ở mảnh nào. */
+export const shard = f => [...f].reduce((a, c) => a + c.charCodeAt(0), 0) % 16;

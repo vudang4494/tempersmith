@@ -11,12 +11,24 @@ local TICK, N = 0, 0
 -- Nhường lại cho app sau mỗi lượt tính, để thanh tiến độ chạy và người chơi dừng được
 local function breathe() N = N + 1; TICK = TICK + 1; if TICK >= (C.every or 40) and coroutine.running() then TICK = 0; coroutine.yield() end end
 
+-- ---------- Rage ----------
+-- Path of Building coi mọi nguồn Rage là đủ để giữ Rage tối đa. Ở đây chỉ nhận nguồn mà skill đang dùng nạp được liên tục.
+local GONE = {}
+local function steady(l) l = l:lower(); local e = C and C.skill; if not e then return true end
+  if l:find('when you lose') or l:find('kill') or l:find('warcry') or l:find('hit by') or l:find('retaliat') or l:find('block') or l:find('stun') or l:find('heavy') then return false end
+  if l:find('melee') then return has(e, SkillType.Melee) end; if l:find('attack') or l:find('weapon') or l:find('axes') or l:find('swords') then return has(e, SkillType.Attack) end; return true end
+local function fake(m) return type(m) == 'table' and m.name == 'Condition:CanGainRage' end
+local PARSE = modLib.parseMod
+modLib.parseMod = function(l, ...) local L, x = PARSE(l, ...); if type(L) == 'table' and type(l) == 'string' and l:find('[Rr]age') and not steady(l) then local R = {}; for _, m in ipairs(L) do if not fake(m) then R[#R + 1] = m end end; return R, x end; return L, x end
+local function rageRule() for _, g in ipairs(GONE) do table.insert(g[1], g[2]) end; GONE = {}; local T = build.spec.tree
+  for _, set in ipairs({ T.nodes, T.masteryEffects or {}, build.spec.nodes }) do for _, n in pairs(set) do local L = rawget(n, 'modList'); if L then local bad, ok; for _, l in ipairs(n.sd or {}) do if l:find('[Rr]age') then if steady(l) then ok = true else bad = true end end end; if bad and not ok then for i = #L, 1, -1 do if fake(L[i]) then GONE[#GONE + 1] = { L, table.remove(L, i) } end end end end end end end
+
 -- ---------- Ba hạng ----------
 -- start: vừa vào endgame, đồ rẻ. hard: chơi Hardcore lâu dài. max: trần damage, đồ roll đẹp nhất.
 local GRADE = {
-  start = { lvl = 85, wT = 0.9, roll = 0.5, tier = 0.78, affix = 4, uniq = { 30, 12 }, clean = true, flask = 3, awk = false, infl = false, jewel = 3 },
-  hard = { lvl = 94, wT = 1.0, roll = 0.5, tier = 1, affix = 6, uniq = { 760, 400 }, clean = true, flask = 4, awk = false, infl = false, jewel = 4 },
-  max = { lvl = 98, wT = 0.15, roll = 1, tier = 1, affix = 6, uniq = nil, clean = false, flask = 5, awk = true, infl = true, jewel = 4 },
+  start = { need = 0.6, lvl = 85, wT = 0.9, roll = 0.5, tier = 0.78, affix = 4, uniq = { 30, 12 }, clean = true, flask = 3, awk = false, infl = false, jewel = 3 },
+  hard = { need = 1, lvl = 94, wT = 1.0, roll = 0.5, tier = 0.88, affix = 5, uniq = { 760, 400 }, clean = true, flask = 4, awk = false, infl = false, jewel = 4 },
+  max = { need = 1, lvl = 98, wT = 0.15, roll = 1, tier = 1, affix = 6, uniq = nil, clean = false, flask = 5, awk = true, infl = true, jewel = 4 },
 }
 
 -- Gem người chơi cắt hoặc nhặt được, không phải skill do ascendancy hay món đồ cho
@@ -30,6 +42,10 @@ local function sync() build.buildFlag = true; runCallback('OnFrame'); reset() en
 local HIT = { 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }
 -- Độ trâu: trung bình nhân của đòn to nhất chịu được theo từng loại, thêm một phần Effective HP để tính cả né, block
 local function tough(o) local t = 0; for _, k in ipairs(HIT) do t = t + math.log(math.max(1, math.min(90000, num(o[k .. 'MaximumHitTaken'])))) end; return 0.75 * t / 5 + 0.25 * math.log(math.max(1, math.min(1e6, num(o.TotalEHP)))) end
+-- Mức đòn một nhân vật Hardcore cần chịu được (đòn báo trước của boss pinnacle kèm mod map). Dưới mức này thì trâu thêm bao nhiêu đáng bấy nhiêu, quá mức thì phần dư chỉ tính ba phần mười.
+local GOAL = { Physical = 11000, Fire = 25000, Cold = 25000, Lightning = 25000, Chaos = 16000, EHP = 150000 }
+local function soft(x, g) g = g * C.g.need; if x <= g then return math.log(math.max(1, x)) end; return math.log(g) + 0.3 * math.log(x / g) end
+local function safe(o) local t = 0; for _, k in ipairs(HIT) do t = t + soft(num(o[k .. 'MaximumHitTaken']), GOAL[k]) end; return 0.75 * t / 5 + 0.25 * soft(num(o.TotalEHP), GOAL.EHP) end
 -- Damage thật lên một boss. Totem và minion nhân số con; không tính Culling Strike vì đó không phải damage.
 local function damage(o)
   local d = (num(o.CombinedDPS) - num(o.CullingDPS)) * (C.totem and math.max(1, num(o.ActiveTotemLimit)) or 1)
@@ -37,7 +53,7 @@ local function damage(o)
   return d
 end
 local function score(o)
-  local d = damage(o); if d <= 0 then d = 1e-3 end; local s = math.log(d) + C.g.wT * tough(o)
+  local d = damage(o); if d <= 0 then d = 1e-3 end; local s = math.log(d) + C.g.wT * safe(o)
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning' }) do local m = num(o[e .. 'Resist']); if m < 75 then s = s - (C.clean and 0.02 or 0.012) * (75 - m) end end
   if num(o.Life) > 1 and num(o.ChaosResist) < C.chaos then s = s - 0.003 * (C.chaos - num(o.ChaosResist)) end
   for _, a in ipairs({ 'Str', 'Dex', 'Int' }) do local need = num(o['Req' .. a]) - num(o[a]); if need > 0 then s = s - 0.05 - 0.004 * need end end
@@ -125,7 +141,10 @@ local function bases(slot, type, k)
 end
 -- ---------- Unique ----------
 -- Lợi ích chỉ có một phần thời gian mà Path of Building tính như lúc nào cũng có
-local PARTLY = { ['Bound Fate'] = true, ['Replica Bound Fate'] = true, ['Replica Bound Fates'] = true }
+local PARTLY = { ['Bound Fate'] = true, ['Replica Bound Fate'] = true, ['Replica Bound Fates'] = true, ['Chains of Emancipation'] = true }
+-- Dòng tự hại: nhân vật Hardcore và nhân vật mới vào endgame không mặc món có dòng này (cùng luật với HARM trong web/unique.js)
+local HARM = { 'take [%d%.]+ [%a ]-damage per second', 'damage taken per second', '^you lose [%d%.]+%%? .*life', '^lose [%d%.]+%%? .*life', '^lose [%d%.]+%%? .*energy shield', 'sacrifice [%d%.]+%%? .*life', 'take [%d%.]+%% of .*life as', 'dealing you ', 'reflects? .* to you', 'can chill you$', 'can ignite you$', 'can shock you$', 'can freeze you$', 'can poison you$', '^you are cursed', '^you are shocked', '^you are ignited', '^you are poisoned', '^you are blind', '^hits against you are always', 'increased [%a ]-damage taken', '^cannot use life flasks', "^can't use life flasks", 'less life flask recovery', 'life recovery other than flasks cannot', 'lose all endurance charges when hit', 'your hits .* inflict .* on you', '^you have no life regeneration' }
+local function hurts(u) if u.hurt == nil then u.hurt = false; for _, m in ipairs(u.probe.explicitModLines) do local l = m.line:lower():gsub('%(%-?[%d%.]+%-(%-?[%d%.]+)%)', '%1'); for _, p in ipairs(HARM) do if l:find(p) and not l:find('cannot') and not l:find('enem') and not l:find('minion') and not l:find('per second') == not p:find('per second') then u.hurt = m.line end end; if l:find('^cannot use life') then u.hurt = m.line end; if l:find('inflicts? .* on you[^r]') or l:find('inflicts? .* on you$') then if not l:find('cannot') then u.hurt = m.line end end end end; return u.hurt end
 local STOCK
 local function stock()
   if STOCK then return STOCK end; STOCK = {}; local seen = {}
@@ -143,7 +162,7 @@ local function uq(u, v, r) local it = new('Item'):Item(u.raw, 'UNIQUE', true); s
 local function roll(slot, it) local best = test(slot, it); if C.g.roll < 1 then return best end; for _, g in ipairs({ 'implicitModLines', 'explicitModLines' }) do for i = 1, #it[g] do local m = it[g][i]; if m and m.range then local was = m.range; m.range = was > 0.5 and 0 or 1; it:BuildAndParseRaw(); local s = test(slot, it); if s > best + 1e-9 then best = s else if it[g][i] then it[g][i].range = was end; it:BuildAndParseRaw() end end end end; return best end
 local function uniques(slot, n, filt)
   local R, G = {}, C.seen[slot]; local near = G and #G > 0 and C.round > 1
-  for _, u in ipairs(stock()) do if u.lvl <= C.g.lvl and (not filt or filt(u)) and (not near or G[u.id]) and build.itemsTab:IsItemValidForSlot(u.probe, slot) then
+  for _, u in ipairs(stock()) do if u.lvl <= C.g.lvl and (C.grade == 'max' or not hurts(u)) and (not filt or filt(u)) and (not near or G[u.id]) and build.itemsTab:IsItemValidForSlot(u.probe, slot) then
     if not (u.one and C.held[u.id] and C.held[u.id] ~= slot) then for _, v in ipairs(u.V) do local p = price(u, v); if not C.g.uniq or p and p <= C.g.uniq[TWO and 2 or 1] then local it = uq(u, v, C.g.roll); local s = test(slot, it); R[#R + 1] = { s = s, it = it, u = u, v = v, p = p } end end end end end
   table.sort(R, function(x, y) if x.s ~= y.s then return x.s > y.s end; return x.u.id < y.u.id end); if not near then G = {}; for i = 1, math.min(18, #R) do G[i] = true; G[R[i].u.id] = true end; C.seen[slot] = G end
   local top; for i = 1, math.min(n or 3, #R) do R[i].it = make(R[i].it:BuildRaw()) or R[i].it; R[i].s = roll(slot, R[i].it); if not top or R[i].s > top.s then top = R[i] end end; return top, R
@@ -183,12 +202,16 @@ local function traits() -- đọc lại skill chính đang là gì: totem, mìn,
   local s = build.calcsTab.mainEnv and build.calcsTab.mainEnv.player.mainSkill; if not s then return end; local f, sd = s.skillFlags or {}, s.skillData or {}
   C.totem = f.totem and not sd.totemFireOnce and not (s.activeEffect.grantedEffect.id or ''):find('ExplosiveArrow') or false; C.mine = f.mine or false; C.trap = f.trap or false; local md = s.minion and s.minion.minionData; C.limit = md and md.limit or nil
 end
+-- Support làm mình mất máu mỗi lần dùng skill: không dùng cho Hardcore
+local function bleeds(e) local function bad(L) for _, x in ipairs(L or {}) do local n = type(x) == 'table' and x[1] or x; if type(n) == 'string' and (n:find('^sacrifice_%%') or n:find('sacrifice_sacrifice') or n:find('skills_sacrifice') or n:find('self_damage') or n:find('lose_[x%%]+_of_.*life') or n:find('^gain_corrupted_blood') or n:find('life_cost_per_supported')) then return true end end return false end
+  if bad(e.stats) or bad(e.constantStats) then return true end; for _, q in ipairs(e.statSets or {}) do if bad(q.stats) or bad(q.constantStats) then return true end end; return false end
+F.bleeds = bleeds
 local function links(n, native)
   local g = build.skillsTab.socketGroupList[1]; local st = build.skillsTab; local L = {}; local function setL(L) for i = #g.gemList, 2, -1 do g.gemList[i] = nil end; for i, x in ipairs(L) do g.gemList[i + 1] = gem(x.id, x.lv, not TWO and 20 or 0) end; st:ProcessSocketGroup(g) end
   local function val(L) setL(L); return eval() end
   setL({}); sync(); local act = active(); if not act then return end; local fl = act.skillFlags or {}; local own = fl.totem and 'SummonsTotem' or fl.mine and 'RemoteMined' or fl.trap and 'Trapped' or fl.brand and 'Brand' or nil
   local K = {}; for _, s in ipairs(supports()) do local min = act.minion and act.minion.activeSkillList and act.minion.activeSkillList[1]
-    if (C.g.awk or not s.rich) and not (s.turn and (native or own or s.turn == 'Triggered' or s.turn == 'Brand')) and (calcLib.canGrantedEffectSupportActiveSkill(s.e, act) or min and calcLib.canGrantedEffectSupportActiveSkill(s.e, min)) then K[#K + 1] = s end end
+    if (C.g.awk or not s.rich) and (C.grade == 'max' or not bleeds(s.e)) and not (s.turn and (native or own or s.turn == 'Triggered' or s.turn == 'Brand')) and (calcLib.canGrantedEffectSupportActiveSkill(s.e, act) or min and calcLib.canGrantedEffectSupportActiveSkill(s.e, min)) then K[#K + 1] = s end end
   local function free(L, s, skip) for i, x in ipairs(L) do if i ~= skip and clash(x, s) then return false end end; return true end
   local function full(L) val(L); sync(); traits() end
   if not native and not own then -- thử đổi sang mìn, bẫy hay totem trước, vì các support sau phụ thuộc vào nó
@@ -219,7 +242,7 @@ end
 -- ---------- Cây passive ----------
 -- Điểm mà Path of Building tính như giảm damage hẳn, trong khi damage chỉ đến chậm hơn
 local LATER = { ['Phased Form'] = true }
-local function good(n) return not LATER[n.dn] and n.type ~= 'ClassStart' and n.type ~= 'AscendClassStart' and not n.variantRequirement and not n.unlockConstraint and not n.isProxy end
+local function good(n) return not LATER[n.dn] and not n.isQuestReward and n.type ~= 'ClassStart' and n.type ~= 'AscendClassStart' and not n.variantRequirement and not n.unlockConstraint and not n.isProxy end
 local function over(ids) local add = {}; for _, id in ipairs(ids) do add[build.spec.nodes[id]] = true end; return { addNodes = add } end
 local function ghost(id, eff) local n, e = build.spec.nodes[id], build.spec.tree.masteryEffects[eff]; if not e.mods then build.spec.tree:ProcessStats(e) end; return { addNodes = { [setmetatable({ modList = e.modList, sd = e.sd, mods = e.mods, alloc = true }, { __index = n })] = true } } end
 local function points() local u, a, b = build.spec:CountAllocNodes(); return u, a + num(b) end
@@ -243,7 +266,11 @@ local function ascend(pts) sync(); while true do local _, used = points(); local
     for id, n in pairs(build.spec.nodes) do if n.ascendancyName and not n.alloc and good(n) and n.path and #n.path > 0 then local ids, cost = {}, 0; for _, p in ipairs(n.path) do ids[#ids + 1] = p.id; if not p.isMultipleChoiceOption then cost = cost + 1 end end; if cost > 0 and cost <= left then local v = (eval(over(ids)) - base) / cost; if v > bv or v == bv and id < bi then bv, bi = v, id end end end end
     if not bi then break end; take(bi); sync() end end
 local function bare() for id, v in pairs(build.spec.jewels) do local s = build.itemsTab.slots['Jewel ' .. id]; if s and v ~= 0 then local it = worn('Jewel ' .. id); s:SetSelItemId(0); drop(it) end end end
-local function wipe() bare(); build.spec:ResetNodes(); build.spec:BuildAllDependsAndPaths(); sync() end
+-- Phần thưởng campaign của PoE2 (Spirit, kháng, Life) nằm trên cây dưới dạng điểm miễn phí: lấy hết. Tattoo thì lấy bản cho kháng.
+local GIFT = { ['Tattoo of Tasalio'] = 2, ['Tattoo of Tawhoa'] = 2, ['Tattoo of Ngamahu'] = 2, ['Venom Draught'] = 2 }
+local function gifts() if not TWO then return end; local S = build.spec; local L = {}; for id, n in pairs(S.nodes) do if n.isQuestReward and not n.alloc then L[#L + 1] = id end end; table.sort(L)
+  for _, id in ipairs(L) do local n = S.nodes[id]; if n.isMultipleChoiceVariant then local o = n.options[GIFT[n.dn] or 1]; S:SwitchVariantNode(id, o.effectId) end; S:AllocNode(S.nodes[id]) end; S:BuildAllDependsAndPaths() end
+local function wipe() bare(); build.spec:ResetNodes(); build.spec:BuildAllDependsAndPaths(); gifts(); sync() end
 local function seat(c, a) build.spec:SelectClass(c); build.spec:SelectAscendClass(a); wipe() end
 -- Ascendancy nào hợp nhất: cộng các notable lợi nhất lấy được bằng 8 điểm, đo ngay trên bộ đồ đang mặc
 local function rank()
@@ -317,7 +344,10 @@ local function gear(first) local L = {}; for i, t in ipairs(C.kit) do L[#L + 1] 
 local function spirit() -- minion giữ Spirit (PoE2): dùng nhiều con nhất mà Spirit cho phép
   if not (TWO and C.isMinion) then return end; local g = build.skillsTab.socketGroupList[1].gemList[1]; if not has(g.gemData.grantedEffect, SkillType.Persistent) then return end; local best = 1; for n = 1, 24 do g.count = n; sync(); if num(now().SpiritUnreserved) < 0 then break end; best = n end; g.count = best; C.count = true; C.minions = best; sync() end
 local function text(it) local L = {}; for _, g in ipairs({ it.enchantModLines or {}, it.runeModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do for _, m in ipairs(g) do if it:CheckModLineVariant(m) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line end end end; return L end
-function F.view() local o = now(); local s, d = score(o); local r = { dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
+F.hurts = function() local r = {}; for _, u in ipairs(stock()) do if hurts(u) then r[#r + 1] = u.name .. ': ' .. hurts(u) end end; return r end
+-- Tăng số này mỗi khi sửa luật: kho build bỏ bản cũ dù bản cũ có điểm cao hơn
+F.rules = 3
+function F.view() local o = now(); local s, d = score(o); local r = { rules = F.rules, dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
   for _, k in ipairs({ 'Life', 'EnergyShield', 'Mana', 'Armour', 'Evasion', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'TotalEHP', 'EffectiveBlockChance', 'SpellSuppressionChance', 'ManaUnreserved', 'ManaCost', 'SpiritUnreserved', 'Speed', 'CritChance', 'CritMultiplier' }) do if o[k] then r.stats[k] = num(o[k]) end end; r.tough = math.exp(tough(o))
   for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and (not nm:find('^Jewel') or build.spec.allocNodes[tonumber(nm:match('%d+')) or 0]) then local id = it.rarity == 'UNIQUE' and (it.title or '') .. ', ' .. it.baseName or nil; r.gear[#r.gear + 1] = { slot = nm, name = it.title or it.name or it.baseName, base = it.baseName, unique = id, price = id and C.price and C.price.u and C.price.u[id] and (type(C.price.u[id]) == 'table' and C.price.u[id][1] or C.price.u[id]) or nil, lines = text(it) } end end; table.sort(r.gear, function(a, b) return a.slot < b.slot end)
   for i, g in ipairs(build.skillsTab.socketGroupList) do local L = {}; for _, x in ipairs(g.source and {} or g.gemList) do L[#L + 1] = x.nameSpec end; if #L > 0 then r.gems[#r.gems + 1] = L end end
@@ -325,7 +355,7 @@ function F.view() local o = now(); local s, d = score(o); local r = { dps = d, s
   local cfg = build.configTab.input; for k, c in pairs(CH) do if cfg[c[1]] then r.notes[#r.notes + 1] = k:lower() end end; if C.wit then r.notes[#r.notes + 1] = 'wither' end; if C.mine then r.notes[#r.notes + 1] = 'mine' end; if C.totem then r.notes[#r.notes + 1] = 'totem'; r.totems = num(o.ActiveTotemLimit) end; if C.count then r.minions = C.minions elseif C.limit then r.minions = math.min(30, math.max(1, num(o[C.limit]))) end; if o.Rage and o.Rage > 0 then r.notes[#r.notes + 1] = 'rage' end; table.sort(r.notes); return r end
 function F.xml() return build:SaveDB('x') end
 local function run(a)
-  local d = data.gems[a.skill]; if not d then error('không có skill này') end; local e = d.grantedEffect; C.effect = e.id; BUFF = nil; blank(a.skill, C.g.lvl); calcs = build.calcsTab.calcs; reset(); traits()
+  local d = data.gems[a.skill]; if not d then error('không có skill này') end; local e = d.grantedEffect; C.effect = e.id; C.skill = e; BUFF = nil; blank(a.skill, C.g.lvl); rageRule(); gifts(); calcs = build.calcsTab.calcs; reset(); traits()
   C.isMinion = has(e, SkillType.Minion) or has(e, SkillType.CreatesMinion) or e.minionList and #e.minionList > 0 or false; local G1 = build.skillsTab.socketGroupList[1]; local part = PART[d.name]; if part then G1.gemList[1].skillPart = part; G1.gemList[1].skillPartCalcs = part; sync() end
   C.tell('weapon', 0, 1); local K = kits(e); local best; if #K > 1 then for i, k in ipairs(K) do arm(k); local v = eval(); if e.parts and not part and not best then local top, at = -99, 1; for p = 1, #e.parts do if fair(e.parts[p].name) then G1.gemList[1].skillPart = p; sync(); local s = eval(); if s > top then top, at = s, p end end end; G1.gemList[1].skillPart = at; sync(); v = eval() end; if not best or v > best[1] then best = { v, k } end; C.tell('weapon', i, #K) end; C.kit = best[2] else C.kit = K[1] or {} end
   arm(C.kit); C.round = 1; if damage(now()) <= 0 then links(TWO and 5 or 5, true); if damage(now()) <= 0 then error('Path of Building không tính được damage của skill này') end end
@@ -336,6 +366,8 @@ local function run(a)
   if #try > 1 then seat(win[2].c, win[2].a); ascend(8) end; grow(C.pts, 8); jewels(); C.milestone(); C.seen = {}
   C.tell('auras', 0, 1); auras(TWO and 4 or C.grade == 'start' and 3 or 6); wither(); links(nl, native); flasks(); charges(); C.milestone()
   for rd = 2, C.rounds do C.round = rd; C.tell('round', rd, C.rounds); gear(); spirit(); anoint(); charges(); wipe(); seat(win[2].c, win[2].a); ascend(8); grow(C.pts, 8); if rd == C.rounds then prune(5); grow(C.pts, 8) end; jewels(); links(nl, native); auras(TWO and 4 or C.grade == 'start' and 3 or 6); wither(); flasks(); charges(); C.milestone() end
+  -- Lượt cuối: cây và aura đã chốt, chỉnh lại từng món cho khớp (ví dụ đã lấy Chaos Inoculation thì bỏ dòng Life)
+  C.round = C.rounds + 1; C.tell('round', C.rounds, C.rounds); gear(); jewels(); links(nl, native); charges(); C.milestone()
   C.tell('done', 1, 1); return true
 end
 --- a: { skill, grade, asc, rounds, tries, price = { u, p }, every }
@@ -347,4 +379,6 @@ function F.start(a)
 end
 -- Chạy một đoạn. Trả về đang làm gì, và bản dựng tốt nhất mỗi khi có bản mới.
 function F.step() if not C or not C.co then return { off = true } end; local ok, e = coroutine.resume(C.co); local r = { at = C.said.at, i = C.said.i, n = C.said.n, what = C.said.what, evals = N }; if not ok then C.co = nil; r.error = tostring(e):gsub('^.-:%d+: ', ''); r.trace = tostring(e) elseif coroutine.status(C.co) == 'dead' then r.done = true; C.co = nil end; if C.fresh then C.fresh = nil; r.best = C.best end; return r end
+-- Cửa cho JavaScript: vào và ra đều là JSON
+function forge(s) local J = require('dkjson'); local a = J.decode(s); local r = a.op == 'start' and F.start(a) or F.step(); r.trace = nil; return J.encode(r) end
 return 'ok'

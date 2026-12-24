@@ -10,6 +10,7 @@ import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { huntPage, onFound } from './hunt-ui.js';
 import { mePage } from './me-ui.js';
+import { newPage } from './new-ui.js';
 import { E, onEngine, pobVersion, ready } from './engine.js';
 import { serve, summary, wear, wearCard } from './wear.js';
 import { keyName } from './keys.js';
@@ -34,7 +35,7 @@ const moreTabs = () => MORE.includes(page) ? [h('nav', { className: 'sub', 'aria
 function top() {
   const ch = char(), old = Date.now() - priceTime(ch.game) > 12 * 36e5, nav = (p, label, f) => h('button', { 'aria-current': page === p ? 'page' : null, onclick: f || (() => go(p)) }, label);
   return [h('button', { className: 'brand', onclick: () => { copied = null; go('me'); } }, 'Tempersmith'),
-    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('me', T('Nhân vật', 'Character')), nav('item', T('Soi đồ', 'Item')), nav('force', T('Lò rèn', 'Forge')), nav('live', T('Sống sót', 'Survival')), h('button', { 'aria-current': MORE.includes(page) ? 'page' : null, onclick: () => go(lastMore) }, T('Tra cứu', 'Reference'))),
+    h('nav', { 'aria-label': T('Các phần của app', 'Sections') }, nav('me', T('Nhân vật', 'Character')), nav('new', T('Dựng mới', 'New build')), nav('item', T('Soi đồ', 'Item')), nav('force', T('Lò rèn', 'Forge')), nav('live', T('Sống sót', 'Survival')), h('button', { 'aria-current': MORE.includes(page) ? 'page' : null, onclick: () => go(lastMore) }, T('Tra cứu', 'Reference'))),
     newer && h('button', { className: 'quiet warn', onclick: () => api('open', { method: 'POST', body: 'release' }) }, T(`Có bản mới ${newer}`, `New version ${newer}`)),
     h('select', { 'aria-label': T('Nhân vật', 'Character'), onchange: e => { if (e.target.value === '+') { go('chars'); return; } S.cur = e.target.value; copied = null; S.slot = null; if (page === 'slot') page = 'item'; persist(); } }, S.chars.map(c => h('option', { value: c.id, selected: c === ch }, `${c.name}, ${c.game === 'poe2' ? 'PoE2' : 'PoE1'}`)), h('option', { value: '+' }, T('Thêm, quản lý nhân vật…', 'Add or manage characters…'))),
     h('button', { className: 'quiet', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; document.documentElement.lang = S.lang; persist(); } }, S.lang === 'vi' ? 'English' : 'Tiếng Việt'),
@@ -51,9 +52,9 @@ function side() {
       h('p', { className: 'dim tip' }, T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || MORE.includes(page) || page === 'force' || page === 'me'; document.body.className = START() ? 'at-start' : page === 'force' ? 'wide at-forge' : page === 'me' ? 'wide at-me' : wide ? 'wide' : '';
+  const wide = START() || MORE.includes(page) || page === 'force' || page === 'me' || page === 'new'; document.body.className = START() ? 'at-start' : page === 'force' ? 'wide at-forge' : page === 'me' ? 'wide at-me' : wide ? 'wide' : '';
   $('top').replaceChildren(...top().filter(Boolean)); $('side').replaceChildren(...(wide ? [] : side()));
-  const kids = [{ me: () => mePage(meTools), item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, chars: () => rosterPage({ redraw: m => { message = m || ''; copied = null; refresh(); keep(); }, go: (p, m) => { copied = null; S.slot = null; refresh(); persist(); go(p); if (m) { message = m; render(); } }, add }), settings: settingsPage }[page]()].flat(9).filter(Boolean);
+  const kids = [{ me: () => mePage(meTools), new: () => newPage({ go: (p, m) => { go(p); if (m) { message = m; keep(); } }, say: m => { message = m; keep(); } }, char().game), item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, chars: () => rosterPage({ redraw: m => { message = m || ''; copied = null; refresh(); keep(); }, go: (p, m) => { copied = null; S.slot = null; refresh(); persist(); go(p); if (m) { message = m; render(); } }, add }), settings: settingsPage }[page]()].flat(9).filter(Boolean);
   $('view').replaceChildren(...moreTabs(), ...(S.ask ? [askBar()] : []), ...(HOST && page === 'me' && S.watch !== true ? [allowBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
   $('foot').textContent = T('Mã nguồn mở, miễn phí. ', 'Free and open source. ') + "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
 }

@@ -71,3 +71,9 @@ export const drawTree = (add, drop) => send('draw', { add, drop }), nameTree = (
 export async function chart(ch) { if (drawing) return drawing; const key = E.key; drawing = send('map').then(m => { if (E.key === key) { E.map = m; paint('map'); } }).finally(() => { drawing = null; }); return drawing; }
 /** Đổi điểm hẳn trên cây của nhân vật này. */
 export async function replant(ch, step) { await tryAll(ch, [step], true); ch.done = [...(ch.done || []), step]; const pl = S.plans?.[ch.id]; if (pl) { pl.base = { ...E.info.stats, manaF: pl.base.manaF }; pl.trees = null; pl.uniq = null; pl.moved = true; } E.map = null; save(); }
+/** Dựng nhân vật từ số 0 trong một worker riêng, không đụng tới nhân vật đang mở. on nhận từng bước, kèm bản tốt hơn mỗi khi có. Trả về { done, stop }. */
+export function forge(a, on) {
+  const w = new Worker(new URL('engine-worker.js', import.meta.url), { type: 'module' }); let end; const done = new Promise((ok, no) => { end = (e, v) => { w.terminate(); e ? no(e) : ok(v); };
+    w.onmessage = ({ data }) => { if (data.id) end(data.err && new Error(data.err.replace(/^\w+:\d+: /, '')), data.ok); else if (data.ev === 'forge' || data.ev === 'load') on(data); }; w.onerror = e => end(new Error(e.message || 'Bộ máy Path of Building bị lỗi')); w.postMessage({ id: 1, op: 'forge', ...a }); });
+  return { done, stop: () => end(null, null) };
+}

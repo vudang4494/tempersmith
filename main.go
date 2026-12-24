@@ -305,6 +305,7 @@ func (a *app) routes() http.Handler {
 		a.emit("state", r.Header.Get("X-Client")) // cửa sổ kia đọc lại nhân vật, giá
 	})
 	m.HandleFunc("GET /api/prices", a.prices)
+	m.HandleFunc("GET /api/builds/{name...}", a.library)
 	m.HandleFunc("POST /api/build", a.build)
 	m.HandleFunc("POST /api/export", func(w http.ResponseWriter, r *http.Request) { // danh sách nhân vật, ghi vào thư mục Downloads
 		b, err := io.ReadAll(io.LimitReader(r.Body, maxBody))
