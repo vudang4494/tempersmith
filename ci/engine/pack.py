@@ -1,13 +1,13 @@
 # Lấy phần tính toán của Path of Building (MIT), đổi sang Lua 5.2 chuẩn. python3 pack.py <nguồn src> <đích> <phiên bản cây>
-import re, sys, os, glob, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from port import port
+import re, sys, os, glob, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from port import port; from fixes import fix
 S, D, V = sys.argv[1:4]
 # auto: cây mới nhất mà bản này biết, theo treeVersionList
 if V == 'auto': V = re.findall(r'"(\w+)"', re.search(r'treeVersionList\s*=\s*\{(.*?)\}', open(f'{S}/GameVersions.lua', encoding='latin-1').read(), re.S).group(1))[-1]
-shutil.rmtree(D, ignore_errors=True); n = 0
+shutil.rmtree(D, ignore_errors=True); n = 0; GAME = 'poe2' if 'PathOfBuilding2' in open(f'{S}/Modules/Build.lua', encoding='latin-1').read() else 'poe1'
 files = ['Launch.lua', 'HeadlessWrapper.lua', '_SimpleGraphic.def.lua', 'GameVersions.lua'] + [os.path.relpath(f, S) for d in ('Modules', 'Classes', 'Data') for f in glob.glob(f'{S}/{d}/**/*.lua', recursive=True)] + [f'TreeData/{V}/tree.lua'] + [f for f in ['TreeData/3_19/Assets.lua', f'TreeData/{V}/sprites.lua'] if os.path.exists(f'{S}/{f}')]
 for f in files:
     if not os.path.exists(f'{S}/{f}'): print('thiếu', f); continue
-    src = open(f'{S}/{f}', encoding='latin-1', newline='').read()
+    src = fix(GAME, f, open(f'{S}/{f}', encoding='latin-1', newline='').read())
     if f == 'Modules/Main.lua':
         # Không đọc sẵn vài nghìn món Unique và Rare mẫu: chỉ đọc món nào nhân vật đang mặc
         a = 'for type, typeList in pairsYield(data.uniques) do'; b = 'for _, raw in pairsYield(data.rares) do'; assert a in src and b in src

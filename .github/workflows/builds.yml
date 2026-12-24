@@ -1,0 +1,68 @@
+# Kho build: máy chủ tự dựng nhân vật từ số 0 cho mọi skill của hai game bằng web/engine/forge.lua, rồi đăng lên nhánh "builds". App tải nhánh đó.
+# 4 giờ một lần dựng lại một phần mười hai kho với giá mới nhất, nên hai ngày là cả kho được làm mới. Path of Building ra bản mới thì chạy tay một lần cho cả kho.
+name: Builds from scratch
+on:
+  schedule:
+    - cron: "37 2,6,10,14,18,22 * * *"
+  workflow_dispatch:
+    inputs:
+      grades: { description: "hard,start,max", default: "hard,start,max" }
+      jobs: { description: "Số máy cho mỗi game", default: "9" }
+      only: { description: "Chỉ các skill này, cách nhau bằng dấu chấm phẩy", default: "" }
+permissions:
+  contents: write
+concurrency: builds
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.m.outputs.m }}" }
+    steps:
+      - id: m
+        env: { JOBS: "${{ inputs.jobs }}", EVENT: "${{ github.event_name }}" }
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, time
+          if os.environ['EVENT'] == 'schedule':
+              k = int(time.time() // 14400) % 12; m = [{'game': 'poe1', 'i': k + 12 * j, 'n': 48} for j in range(4)] + [{'game': 'poe2', 'i': k + 12 * j, 'n': 24} for j in range(2)]
+          else:
+              n = max(1, min(10, int(os.environ['JOBS'] or 9))); m = [{'game': g, 'i': i, 'n': n} for g in ('poe1', 'poe2') for i in range(n)]
+          print('m=' + json.dumps(m))
+          PY
+  forge:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: { x: "${{ fromJSON(needs.plan.outputs.m) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Newest engine and prices
+        run: |
+          pip install --quiet lupa==2.9
+          bash ci/latest.sh
+          python3 ci/engine/unpack.py web/engine/${{ matrix.x.game }}.pack /tmp/pob
+      - name: Build characters
+        env: { GRADES: "${{ inputs.grades || 'hard,start,max' }}", ONLY: "${{ inputs.only }}" }
+        run: python3 ci/forge.py run ${{ matrix.x.game }} /tmp/pob web/prices.json "/tmp/out/${{ matrix.x.game }}" ${{ matrix.x.i }} ${{ matrix.x.n }} "$GRADES" "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.x.game }}-${{ matrix.x.i }}", path: /tmp/out, retention-days: 3 }
+  publish:
+    needs: forge
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/parts, merge-multiple: true }
+      - name: Merge into the library and publish as a single commit
+        run: |
+          bash ci/latest.sh
+          git fetch -q --depth 1 origin builds && mkdir -p /tmp/prev && git archive FETCH_HEAD | tar -x -C /tmp/prev || true
+          python3 ci/forge.py merge /tmp/parts /tmp/new web /tmp/prev
+          test -s /tmp/new/index.json && cd /tmp/new && git init -q -b builds && git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Builds $(date -u +%FT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
