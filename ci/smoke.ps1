@@ -74,5 +74,7 @@ Click 385 60 6; Shot "8-survival.png"
 # Trang Nhân vật: bộ máy Path of Building chạy trong WebView2, quét xong phải có kế hoạch
 Click 202 60 25; Shot "9-character.png"
 $st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if (-not $st.plans.w1.good.Count) { throw "Path of Building trong app khong ra ke hoach" }; "Ke hoach: $($st.plans.w1.tried) thay doi da thu, $($st.plans.w1.good.Count) co loi"
+# Cây passive: vẽ bằng hình của game qua WebGL trong WebView2 (máy GitHub không có card đồ hoạ nên có thể là bản đồ đơn giản)
+Click 520 270 14; Shot "10-tree.png"
 Stop-Process $p
 "OK"
