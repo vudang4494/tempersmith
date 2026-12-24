@@ -1,26 +1,29 @@
-**Correction release: every plan step was checked against the original Path of Building, and five faults turned up around it**
+**Passive tree, every Unique on sale, and an engine that follows Path of Building by itself**
+
+**New**
+- **Passive tree.** Every point you have and every point within six steps is measured on your exact character. The app shows which points to move, in which order, and what to take on the next levels, on a real map of the tree. Each step is recalculated as a whole and must gain at least twice what it costs, the set at least three times. Life and Energy Shield recovery may not drop more than 10%, free Mana not more than 25%, and points that protect you from ailments are never given up.
+- **Unique items.** Path of Building tries on every Unique currently sold in the Hardcore league (up to 25 Divine) and ranks them with price. Items that leave you short of resistances, attributes or Spirit are listed separately with the exact amount missing. Items with lines that hurt you, such as "You take 450 Chaos Damage per second on Kill" or "Lose 5% of maximum Life per second", are never ranked as upgrades, because Path of Building does not subtract them from toughness.
+- **The app follows Path of Building.** When Path of Building releases a version, a job rebuilds engine, passive tree, modifiers, gems and monsters from its source, recalculates the reference numbers with the original program and publishes only if every test passes. The app fetches the package (checked by SHA-256) without reinstalling. A package that fails to start is dropped and the previous one is used.
 
 **Fixed**
-- **Quality costs.** Since PoE1 3.25 (and in PoE2), what one Whetstone, Scrap, Etcher or Catalyst adds depends on item level, not on rarity; Uniques always get 1%. The app charged a fixed amount: too much for low items, too little for high ones. An item level 58 weapon needs about 5 Whetstones, not 20. An item level 82 armour in PoE2 needs about 13 Scraps, not 10.
-- **New items were judged at 0% quality.** Replacement weapons and armour now count at 20%, and that cost is included in their price.
-- **Plans could get stuck.** On some characters more budget changed nothing, because a better set was refused when it lowered one side slightly. On ten Hardcore characters with three priorities each, plans at the default budget reached on average 90% of the best set found for that exact money, in one case nothing at all; now 99% on average and never below 85%. One side may only go down when the other gains three times as much, and no plan lowers damage by more than 2% or toughness by more than 1% against today.
-- **A second character of the same class overwrote the first.** Pasting a code now recognises whose it is by worn items and level, and otherwise adds a new character.
-- **Pasting the wrong thing gave no message.** A link, an item or a broken code now gets a clear answer. Codes with line breaks or quotes are accepted.
-- Price time is shown in your local time. Prices are refreshed every one to several hours; GitHub does not run the schedule evenly, so the job now tries more often.
+- Switching characters while the engine was starting could leave the page stuck at loading.
+- Crafting advice dropped a better essence when a weaker, cheaper one existed. At level 80 it could suggest a Lesser Essence for +30 to 39 Life. The tier of the result now counts.
+- The three Orbs of Sacrifice are matched to the right item types.
+- Memory: several characters in one session could pass 2 GB and stop the engine. It now stays around 550 MB.
+- The Vietnamese text of passive lines covers three quarters of the tree; the rest stays in English rather than being guessed.
 
 **Checked**
-- 17,400 changes (quality, runes, sockets, anoints, catalysts, bench crafts, supports, new items, whole plans) recalculated by the original programs: 557,000 numbers. PoE1: identical. PoE2: identical except when swapping a sceptre next to a shield or focus, where the original's comparison drops the off-hand. With the item really equipped, the original agrees with the app.
-- The browser version also runs in WebKit, the engine of Safari.
+- 466,000 numbers recalculated by the original programs on ten Hardcore characters. Passive points: identical in both games. Uniques: identical except sceptres next to an off-hand in PoE2, a known fault of the original's comparison, and one recovery figure in PoE1 that differs by 0.02%.
+- The advice was also written into the character files and opened in the original Path of Building: same points used, same gains as promised, or higher where a conditional line was deliberately not counted.
 
 **Tiếng Việt**
-- Tiền nâng Quality giờ tính theo item level: đồ level thấp tốn ít viên hơn hẳn, đồ item level 82 tốn nhiều hơn bản cũ báo.
-- Món thay mới được chấm ở Quality 20 (trước là 0), giá đã gồm tiền đó.
-- Kế hoạch không còn kẹt khi thêm tiền, và không bao giờ đổi nhiều damage lấy chút độ trâu hay ngược lại.
-- Hai nhân vật cùng class không còn ghi đè nhau. Dán nhầm link, món đồ hay mã hỏng thì app nói rõ phải làm gì.
-- Giờ lấy giá hiện theo giờ máy bạn.
+- **Cây passive:** bỏ điểm nào, lấy điểm nào, lên level thì lấy gì tiếp, có bản đồ cây.
+- **Đồ Unique:** mặc thử mọi món đang có người bán ở Hardcore lên đúng nhân vật của bạn, xếp theo lợi ích, có giá. Món còn thiếu kháng thì ghi rõ thiếu bao nhiêu. Món có dòng tự hại được để riêng, chữ đỏ.
+- **Tự cập nhật:** Path of Building ra bản mới thì app tự nhận, không phải cài lại.
+- Sửa lỗi đổi nhân vật lúc đang tải thì kẹt, và lỗi tốn bộ nhớ khi xem nhiều nhân vật.
 
-**Limits.** The quality formula comes from the PoE1 wiki; the PoE2 wiki confirms the rule but gives no numbers, so the same formula is assumed. Timeless Jewels are not included (their tables are 170 MB); the app says so when you wear one. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres, or extra projectiles. PoE2 modifier odds are community estimates. The Hardcore market is thin: prices move, and some PoE1 prices are marked as estimates.
+**Limits.** The weights of the secondary stats and the recovery and Mana limits are the app's own choices. Keystones, jewel sockets, ascendancy and weapon-set points are never moved. Unique flasks and jewels are not tried yet. Uniques are counted at mid roll and 20% quality. Timeless Jewels are not included. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres. PoE2 modifier odds are community estimates. The Hardcore market is thin, so check a listing before trading for it.
 
-The scan uses about 300 to 400 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
+The engine uses about 350 to 550 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
 Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

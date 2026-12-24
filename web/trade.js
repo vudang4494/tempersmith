@@ -12,10 +12,13 @@ export function least(x) {
   if (/reduced|less |no longer/i.test(x)) return null; const n = [...x.matchAll(/\((-?[\d.]+)-(-?[\d.]+)\)|(-?\d+(?:\.\d+)?)/g)].map(m => +(m[1] ?? m[3])); if (!n.length) return null;
   return / to \(?\d/.test(x) && n.length >= 2 ? (n[0] + n[1]) / 2 : n[0];
 }
+const page = (game, league, q) => `https://www.pathofexile.com/${game === 'poe2' ? 'trade2/search/poe2' : 'trade/search'}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+/** Trang tìm đúng một món Unique. */
+export const uniqueUrl = (game, league, name, base) => league ? page(game, league, { query: { status: { option: 'available' }, name, type: base, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } }) : null;
 /** mods: các mod muốn có (bậc thấp nhất còn nhận). Trả về null nếu mod không có mã trade. */
 export function tradeUrl(game, league, cls, mods) {
   const filters = []; for (const m of mods) m.x.forEach((x, i) => { const id = SAME[m.h?.[i]] || m.h?.[i]; if (!id) return; const min = least(x); filters.push({ id: `${m.d ? 'desecrated' : 'explicit'}.stat_${id}`, ...(min != null && { value: { min } }) }); });
   if (!filters.length || !league) return null; const type = CATEGORY[cls];
   const q = { query: { status: { option: 'available' }, stats: [{ type: 'and', filters }], ...(type && { filters: { type_filters: { filters: { category: { option: type } } } } }) }, sort: { price: 'asc' } };
-  return `https://www.pathofexile.com/${game === 'poe2' ? 'trade2/search/poe2' : 'trade/search'}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+  return page(game, league, q);
 }

@@ -12,10 +12,18 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 - **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
 - **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
 - **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
+- **Passive tree.** Every allocated point and every point within six steps is measured on your character. You get the points to move, step by step, and what to take on the next levels, drawn on the real tree. Recovery, free Mana and ailment protection are guarded, so a swap never trades away what keeps you alive.
+- **Unique items.** Every Unique on sale in the Hardcore league is tried on, with its price. What is missing (resistances, attributes, Spirit) is counted, and items with lines that hurt you are kept apart from real upgrades.
 - **Wear it or not.** Copy any item: damage and toughness change, resistances lost, and whether the asking price beats spending the same currency elsewhere.
 - **Crafting advice follows the same numbers.** Modifiers are ranked by what Path of Building measured on your character. On six Hardcore ladder characters the best four modifiers reach 95% of the possible gain this way, against 84% with a general table.
 
 Checked: 1,440 numbers on ten Hardcore characters of both games are identical to the original program, and `test/engine.test.mjs` and `test/engine-poe1.test.mjs` repeat the comparison on made-up characters. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. Timeless Jewels are not included.
+
+![Points to refund in red, points to take in green, with the gain of every step](docs/tree.png)
+
+![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.png)
+
+**It keeps up by itself.** A job looks for new releases of both Path of Building projects every six hours, rebuilds engine, tree, modifiers, gems and monsters from their source, recalculates the reference numbers with the original program and publishes only when every test passes (`.github/workflows/pob.yml`). The app then fetches the package, checks its SHA-256 and uses it without reinstalling.
 
 ## In game
 
@@ -159,10 +167,11 @@ go test ./...                           # local server; on Windows also the clip
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
 node ci/make-areas.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>    # rebuild areas and monster hits
+node ci/follow.mjs build                # all of the above plus engine and reference numbers, from the newest releases (needs python3 with lupa)
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/me-ui.js` is the character page and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 

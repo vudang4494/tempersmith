@@ -56,7 +56,7 @@ const merged = new Map();
 /** Bảng giá đang dùng. Món nào bảng mới tải về không có thì lấy giá kèm app và đánh dấu là ước tính. */
 export function priceSnap(g) {
   const b = bundled[g], s = S.prices[g]; if (!(s?.date > b.date)) return b; const k = g + s.date;
-  if (!merged.has(k)) { const lost = Object.keys(b.p).filter(n => s.p[n] == null); merged.set(k, lost.length ? { ...s, p: { ...b.p, ...s.p }, guess: [...(s.guess || []), ...lost] } : s); } return merged.get(k);
+  if (!merged.has(k)) { const lost = Object.keys(b.p).filter(n => s.p[n] == null); merged.set(k, lost.length || !s.u ? { ...s, u: s.u || b.u, p: { ...b.p, ...s.p }, guess: [...(s.guess || []), ...lost] } : s); } return merged.get(k);
 }
 /** Giá mua trên chợ, kể cả thứ người chơi đã có sẵn: dùng để so các cách tốn hàng nghìn nguyên liệu. */
 export function market(g) { const P = prices(g), out = { ...P }, p = priceSnap(g).p; for (const n in out) if (out[n] === 0 && p[n]) out[n] = p[n]; return out; }

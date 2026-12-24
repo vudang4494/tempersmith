@@ -12,10 +12,18 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 - **Kéo ngân sách.** App đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
+- **Cây passive.** Đo từng điểm đang có và mọi điểm trong tầm sáu bước trên đúng nhân vật. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, lên level thì lấy gì, vẽ trên cây thật. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại, không đem đổi lấy damage.
+- **Đồ Unique.** Mặc thử mọi món Unique đang có người bán ở Hardcore, có giá. Thiếu bao nhiêu kháng, chỉ số hay Spirit thì ghi rõ, món có dòng tự hại để riêng.
 - **Nên mặc hay không.** Copy một món bất kỳ: damage và độ trâu đổi bao nhiêu, tụt kháng gì, giá rao có đáng hơn tiêu vào việc khác không.
 - **Lời khuyên craft theo cùng số đó.** Dòng nào đáng là do Path of Building đo trên nhân vật của bạn. Trên 6 nhân vật Hardcore, bộ 4 dòng chọn theo cách này đạt 95% lợi ích có thể có, bảng điểm chung chỉ đạt 84%.
 
 Đã kiểm: 1.440 con số trên 10 nhân vật Hardcore của cả hai game giống hệt bản gốc. Path of Building không tính được mọi thứ (ví dụ damage của Demon Magus và Spectre), chỗ nào như vậy app ghi rõ. Timeless Jewel chưa được đưa vào.
+
+![Điểm nên bỏ màu đỏ, điểm nên lấy màu xanh, mỗi bước được bao nhiêu](docs/tree.png)
+
+![Đồ Unique đang bán ở Hardcore, xếp theo lợi ích trên đúng nhân vật này](docs/uniques.png)
+
+**Tự cập nhật.** Sáu giờ một lần, hệ thống xem hai kho Path of Building có bản phát hành mới không. Có thì dựng lại bộ máy, cây, mod, gem, quái từ mã gốc, tính số chuẩn bằng bản gốc, mọi test đạt mới đăng. App tự tải gói đó, kiểm SHA-256 rồi dùng luôn, không phải cài lại.
 
 ## Trong game
 

@@ -1,0 +1,39 @@
+# Bám theo Path of Building: 6 giờ một lần xem hai kho PathOfBuilding và PathOfBuilding-PoE2 có bản phát hành mới không.
+# Có thì dựng lại bộ máy, cây passive, mod, gem, quái từ mã gốc, chạy mọi test với số chuẩn do bản gốc (LuaJIT) vừa tính. Đạt hết mới đẩy vào nhánh "pob".
+# App tự tải nhánh đó (pob.go). Không đạt thì không đăng gì: app vẫn chạy bản cũ, và GitHub báo lỗi cho chủ kho.
+name: Follow Path of Building
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: pob
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: check
+        run: node ci/follow.mjs check >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.need != ''
+        with: { python-version: "3.12" }
+      - name: Rebuild from the original sources
+        if: steps.check.outputs.need != ''
+        run: |
+          pip install --quiet lupa==2.9
+          node ci/follow.mjs build
+      - name: Every test, against numbers from the original Path of Building
+        if: steps.check.outputs.need != ''
+        run: node --test --test-reporter=spec test/*.test.mjs
+      - name: Publish as a single commit on the pob branch
+        if: steps.check.outputs.need != ''
+        run: |
+          node ci/follow.mjs out out
+          cd out && git init -q -b pob && git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Path of Building $(node -p "const i=JSON.parse(require('fs').readFileSync('index.json'));'PoE1 '+i.poe1.version+', PoE2 '+i.poe2.version")"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pob

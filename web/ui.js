@@ -1,6 +1,6 @@
 // Cửa sổ chính: Nhân vật, Soi đồ, Lò rèn, Sống sót, Tra cứu (nguyên liệu, gem, kèo), làm món mới, chỉnh nhân vật, cài đặt.
 import { bestRunes, resOf } from './advice.js';
-import { GAMES, buildData, dataFiles, rawUrl } from './build-data.js';
+import { GAMES } from './build-data.js';
 import { CATALOG, OTHER, entryOf, fits, rowsOf, stageOf } from './catalog.js';
 import { Ctx, Game, pickBases } from './core.js';
 import { fam } from './families.js';
@@ -10,7 +10,7 @@ import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { huntPage, onFound } from './hunt-ui.js';
 import { mePage } from './me-ui.js';
-import { E, onEngine, ready } from './engine.js';
+import { E, onEngine, pobVersion, ready } from './engine.js';
 import { serve, summary, wear, wearCard } from './wear.js';
 import { keyName } from './keys.js';
 import { STATS, livePage, pasteCode, statInput } from './live-ui.js';
@@ -219,7 +219,7 @@ function settingsPage() {
     HOST && h('section', { className: 'set' }, h('h2', null, T('Bảng cạnh chuột', 'Cursor panel')), h('label', { className: 'inline' }, h('input', { type: 'checkbox', checked: !!S.watch, onchange: e => { S.watch = e.target.checked; api('watch', { method: 'POST', body: String(S.watch) }); persist(); } }), T('Hiện bảng mỗi khi tôi copy một món đồ', 'Show the panel whenever I copy an item')), h('p', { className: 'dim' }, T('Để game ở Windowed Fullscreen. Cửa sổ này có thể thu nhỏ, nhưng đừng đóng.', 'Set the game to Windowed Fullscreen. You can minimise this window, but keep it running.'))),
     h('section', { className: 'set' }, h('h2', null, T(`Giá ${sn.league}`, `${sn.league} prices`)), h('p', { className: 'dim' }, T(`Lấy ${clock(priceTime(g))} theo giờ máy bạn, nguồn poe.ninja. 1 Divine = ${sn.divine} ${unit(g)}. App tự lấy lại khi giá cũ hơn 3 giờ.`, `Taken ${clock(priceTime(g))} (your local time) from poe.ninja. 1 Divine = ${sn.divine} ${unit(g)}. Refreshed when older than 3 hours.`)), h('div', { className: 'inline' }, h('button', { disabled: !!busy, onclick: () => work(T('Đang lấy giá', 'Fetching prices'), updatePrices) }, T('Lấy giá mới', 'Update prices')), h('input', { id: 'find', placeholder: T('Tìm orb, essence, omen, rune', 'Find an orb, essence, omen, rune'), value: filter, oninput: e => { filter = e.target.value; const p = e.target.selectionStart; render(); const i = $('find'); i.focus(); i.setSelectionRange(p, p); } })),
       h('table', { className: 'plist' }, h('tbody', null, names.slice(0, filter ? 40 : 12).map(n => h('tr', null, h('td', null, n === 'Base' ? T('Một base trắng', 'One white base') : n === 'Bench' ? T('Một lần Crafting Bench', 'One bench craft') : n, S.custom[g][n] != null ? h('span', { className: 'dim' }, T(' bạn đã sửa', ' edited')) : isGuess(sn, n) ? h('span', { className: 'warn' }, T(' ước tính, nên sửa', ' estimate')) : ''), h('td', null, h('input', { type: 'number', step: 'any', min: 0, value: +P[n].toPrecision(3), 'aria-label': n, onchange: e => { if (e.target.value === '') delete S.custom[g][n]; else S.custom[g][n] = Math.max(0, +e.target.value); simCache.clear(); khoCache.clear(); refresh(); persist(); } })), h('td', { className: 'dim' }, unit(g))))))),
-    h('section', { className: 'set' }, h('h2', null, T('Dữ liệu', 'Data')), Object.keys(GAMES).map(k => h('p', { className: 'dim' }, `${k === 'poe2' ? 'PoE2' : 'PoE1'}: ${G[k].data.mods.length} ${T('dòng', 'modifiers')}, ${G[k].data.bases.length} base, ${T('ngày', 'dated')} ${G[k].data.meta.date}`)), HOST && h('button', { disabled: !!busy, onclick: () => work(T('Đang kiểm tra dữ liệu mới', 'Checking for new data'), updateData) }, T('Lấy dữ liệu mới từ Path of Building', 'Update from Path of Building')),
+    h('section', { className: 'set' }, h('h2', null, T('Path of Building trong app', 'Path of Building inside the app')), Object.keys(GAMES).map(k => h('p', { className: 'dim' }, `${k === 'poe2' ? 'PoE2' : 'PoE1'}: ${T('bản', 'version')} ${pobVersion(k)}, ${T('ngày', 'dated')} ${G[k].data.meta.date}, ${G[k].data.mods.length} ${T('dòng mod', 'modifiers')}, ${G[k].data.bases.length} base`)), h('p', { className: 'dim' }, HOST ? T('Có bản Path of Building mới thì app tự nhận trong khoảng nửa ngày: bộ máy tính, cây passive, mod, gem, quái cùng đổi một lượt. Gói mới phải ra đúng số của Path of Building gốc mới được phát.', 'When Path of Building updates, the app takes it within about half a day: engine, passive tree, modifiers, gems and monsters together. A new package is only published after its numbers match the original Path of Building.') : T('Bản web không tự cập nhật. Bản Windows thì có.', 'The web version does not update by itself. The Windows app does.')), HOST && h('button', { disabled: !!busy, onclick: () => work(T('Đang kiểm bản mới', 'Checking for updates'), updatePob) }, T('Kiểm bản mới ngay', 'Check now')),
       h('p', { className: 'dim' }, T('Tỉ lệ PoE1 là số thật trong game. PoE2 không công bố tỉ lệ nên dùng ước tính của cộng đồng: tin thứ tự các cách hơn là con số lẻ.', 'PoE1 odds are real in-game weights. PoE2 does not publish them, so community estimates are used: trust the ranking more than the digits.'))));
 }
 async function updatePrices() {
@@ -227,16 +227,11 @@ async function updatePrices() {
   const j = await r.json(); for (const g of Object.keys(GAMES)) if (j[g]?.p && j[g].divine > 0) S.prices[g] = j[g];
   simCache.clear(); khoCache.clear(); refresh(); return T('Đã có giá mới', 'Prices updated');
 }
-async function updateData() {
-  let n = 0;
-  for (const g of Object.keys(GAMES)) {
-    const r = await fetch(`https://api.github.com/repos/${GAMES[g].repo}/commits/dev`); if (!r.ok) throw new Error(`GitHub ${r.status}`);
-    const c = await r.json(), sha = c.sha; if (sha.startsWith(G[g].data.meta.commit)) continue;
-    const files = {}; await Promise.all(dataFiles(g).map(async f => { const q = await fetch(rawUrl(g, sha, f)); if (!q.ok) throw new Error(`${f}: ${q.status}`); files[f] = await q.text(); }));
-    const d = buildData(g, files, { commit: sha.slice(0, 7), date: c.commit.committer.date.slice(0, 10) });
-    await api(`data/${g}`, { method: 'POST', body: JSON.stringify(d) }); G[g] = new Game(d, RULES[g]); n++;
-  }
-  simCache.clear(); khoCache.clear(); refresh(); return n ? T(`Đã cập nhật ${n} game. Mở lại app để bảng cạnh chuột dùng dữ liệu mới.`, `Updated ${n} game(s). Restart to use it in the panel.`) : T('Dữ liệu đang là bản mới nhất', 'Data is up to date');
+/** App tự kiểm mỗi 6 giờ; nút này kiểm ngay. */
+async function updatePob() { const r = await api('pob', { method: 'POST', body: '' }); return takePob(await r.json()) || T('Đang dùng bản mới nhất đã qua kiểm', 'You have the newest checked version'); }
+/** Vừa nhận gói Path of Building mới: nạp lại dữ liệu mod, gem, quái và bộ máy. Không cần mở lại app. */
+function takePob(got) {
+  const L = Object.entries(got).map(([g, v]) => `${g === 'poe2' ? 'PoE2' : 'PoE1'} ${v}`); if (!L.length) return ''; persist(); setTimeout(() => location.reload(), 2500); return T(`Đã nhận Path of Building mới: ${L.join(', ')}. App nạp lại sau giây lát.`, `New Path of Building received: ${L.join(', ')}. Reloading in a moment.`);
 }
 async function work(label, fn) { busy = label; message = ''; render(); try { message = await fn(); save(); } catch (e) { message = T(`Không làm được: ${e.message}. Dữ liệu cũ vẫn dùng bình thường.`, `Failed: ${e.message}. Previous data is still used.`); } busy = ''; render(); }
 /** Giá cũ hơn 3 giờ thì tự lấy bảng mới; mất mạng thì vẫn dùng giá đang có. */
@@ -249,13 +244,13 @@ async function checkVersion() { if (!HOST) return; try { newer = (await (await a
 onRedraw(keep);
 await load(); await ready(); page = 'me';
 /* Bộ máy báo tiến độ dồn dập: vẽ lại tối đa 3 lần mỗi giây, và không vẽ khi người chơi đang kéo vạch hay gõ */
-let due = 0; onEngine(why => { if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
+let due = 0; onEngine(why => { if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load' || why === 'tree'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, .tmap:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
 serve(async text => { const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; const r = await wear(d.ch, d.slot, text); return r && summary(r, text, d.ch); });
 render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */
 function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }
-listen({ item: t => { try { open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, log: onLog });
+listen({ pob: got => { message = takePob(got); render(); }, item: t => { try { open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, log: onLog });
 if (HOST && S.log.on) api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {});
 document.addEventListener('paste', e => { if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t) || looksLikeCode(t)) { e.preventDefault(); open(t); } });
 window.tempersmith = { open, go, state: () => S, persist, log: onLog };

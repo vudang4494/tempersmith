@@ -1,0 +1,40 @@
+# Đồng hồ cho hai việc lấy dữ liệu. Lịch "schedule" của GitHub không đều: đo ngày 23/12 có lúc bỏ trống 8 tiếng dù đặt 6 lượt mỗi giờ.
+# Cách làm: job "tick" gắn với environment "hourly" có wait timer 55 phút. Trong lúc chờ GitHub không cấp máy, nên không tốn gì. Hết giờ thì gọi việc cần làm rồi gọi lại chính nó.
+# Đứt chuỗi thì lượt schedule kế tiếp nối lại. Cần đặt một lần: Settings > Environments > hourly > Wait timer = 55. Chưa đặt thì file này chỉ chạy như một lịch bình thường.
+name: Clock
+on:
+  schedule:
+    - cron: "37 */2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/clock.yml]
+permissions:
+  actions: write
+jobs:
+  alone: # chỉ giữ một chuỗi: đã có lượt khác đang chờ thì thôi
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { go: "${{ steps.look.outputs.go }}" }
+    steps:
+      - id: look
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/clock.yml/runs?status=waiting&per_page=20" --jq '.total_count')
+          echo "$n chain(s) already waiting"; [ "$n" = 0 ] && echo "go=1" >> "$GITHUB_OUTPUT" || true
+  tick:
+    needs: alone
+    if: needs.alone.outputs.go == '1'
+    runs-on: ubuntu-latest
+    environment: hourly
+    timeout-minutes: 3
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          call() { gh workflow run "$1" --repo "$GITHUB_REPOSITORY" --ref main; }
+          call prices.yml
+          if [ $(( 10#$(date -u +%H) % 6 )) = 1 ]; then call pob.yml; fi
+          # Chốt chặn: chưa đặt wait timer thì GitHub không chờ, gọi lại ngay sẽ thành vòng lặp vô tận. Chỉ gọi lại khi đã thật sự chờ.
+          since=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at); waited=$(( $(date +%s) - $(date -d "$since" +%s) ))
+          echo "Waited $((waited / 60)) minutes"
+          if [ $waited -ge 2400 ]; then call clock.yml; else echo "::notice::Set a 55 minute wait timer on the 'hourly' environment to refresh prices every hour."; fi

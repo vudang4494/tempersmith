@@ -65,7 +65,7 @@ test('xác suất tính bằng công thức khớp với gieo thử', () => {
 test('ví dụ chính: đồ Magic 2 dòng, muốn Life thì Essence of the Body là cách chắc chắn', () => {
   const ctx = make('poe2', 'Witch', 'Vile Robe', 80), st = { r: 'M', mods: [ctx.inst(pick(ctx, /^#% increased Energy Shield$/, 2)), ctx.inst(pick(ctx, /Fire Resistance/, 2))] };
   const ways = ctx.waysFor(st, pick(ctx, /^# to maximum Life$/).f);
-  assert.equal(ways[0].chance, 1); assert.equal(ways[0].use[0][0], 'Greater Essence of the Body', 'bậc cao, giá rẻ phải đứng đầu');
+  assert.equal(ways[0].chance, 1); assert.equal(ways[0].use[0][0], 'Greater Essence of the Body', 'bậc cao, giá rẻ phải đứng đầu, dù Lesser rẻ hơn nữa');
   assert.ok(ways.filter(w => w.id.startsWith('regal')).every(w => w.chance > 0 && w.chance < 0.3));
 });
 

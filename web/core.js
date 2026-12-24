@@ -323,10 +323,10 @@ export class Ctx {
       if (a.all && keep2) continue;
       const p = a.sure ? (a.gives.g === group && a.gives.t === side ? 1 : 0) : a.p ? Math.min(1, a.p(e => e.f === fam && e.ok)) : 0; if (p < 0.0005) continue;
       const sc = a.sure ? this.score(a.gives) : ok.reduce((x, e) => x + e.sc, 0) / (ok.length || 1), lose = (a.rm || []).reduce((x, q) => x + q.p * Math.max(0, q.m.sc), 0) + (a.all ? this.sum(st) : 0);
-      out.push({ ...a, chance: p, lose, worth: p * sc - lose - this.lambda * (a.priced ? a.cost : 0) });
+      out.push({ ...a, chance: p, sc, lose, worth: p * sc - lose - this.lambda * (a.priced ? a.cost : 0) });
     }
-    // Bỏ cách vừa đắt hơn vừa kém hơn một cách khác, và cách vượt xa ngân sách
-    const good = out.filter(a => a.priced && a.cost <= max), keep = good.filter(a => !good.some(b => b !== a && b.cost <= a.cost && b.chance >= a.chance && b.lose <= a.lose + 0.01 && (b.cost < a.cost || b.chance > a.chance || b.id < a.id)));
+    // Bỏ cách vừa đắt hơn vừa kém hơn một cách khác (kể cả bậc của dòng nhận được), và cách vượt xa ngân sách
+    const good = out.filter(a => a.priced && a.cost <= max), keep = good.filter(a => !good.some(b => b !== a && b.cost <= a.cost && b.chance >= a.chance && b.sc >= a.sc - 0.5 && b.lose <= a.lose + 0.01 && (b.cost < a.cost || b.chance > a.chance || b.id < a.id)));
     return keep.sort((x, y) => y.worth - x.worth).slice(0, n);
   }
 

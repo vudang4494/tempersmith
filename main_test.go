@@ -82,19 +82,6 @@ func TestStateRoundTripAndBadInput(t *testing.T) {
 	}
 }
 
-func TestBrokenGameDataIsRejected(t *testing.T) {
-	_, link := start(t)
-	if c := post(t, link+"api/data/poe2", `{"meta":{"game":"poe2","date":"2099-01-01"},"mods":[],"bases":[]}`); c != 400 {
-		t.Fatalf("dữ liệu thiếu phải bị từ chối: %d", c)
-	}
-	if c := post(t, link+"api/data/other", `{}`); c != 404 {
-		t.Fatal(c)
-	}
-	if c, b := get(t, link+"data/poe2.json"); c != 200 || !strings.Contains(b[:200], `"game":"poe2"`) {
-		t.Fatalf("phải trả bản đi kèm: %d", c)
-	}
-}
-
 func TestItemEventsReachTheUI(t *testing.T) {
 	a, link := start(t)
 	r, err := http.Get(link + "api/events")

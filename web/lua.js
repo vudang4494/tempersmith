@@ -11,7 +11,7 @@ export async function lua(wasm, file, log = () => {}) {
   const wasi = { fd_close: zero, fd_fdstat_get: bad, fd_fdstat_set_flags: bad, fd_prestat_get: bad, fd_prestat_dir_name: bad, fd_read: bad, fd_renumber: bad, fd_seek: bad, path_open: () => 44, environ_get: zero, environ_sizes_get(a, b) { dv().setUint32(a, 0, true); dv().setUint32(b, 0, true); return 0; }, proc_exit(c) { throw new Error(`Lua thoát với mã ${c}`); },
     clock_time_get(id, _p, out) { dv().setBigUint64(out, BigInt(Math.round((id ? performance.now() : Date.now()) * 1e6)), true); return 0; }, fd_write(_fd, iov, n, out) { let t = 0; for (let i = 0; i < n; i++) t += dv().getUint32(iov + i * 8 + 4, true); dv().setUint32(out, t, true); return 0; } };
   const r = await WebAssembly.instantiate(wasm, { host, wasi_snapshot_preview1: wasi }); X = (r.instance || r).exports; X._initialize?.(); if (X.open()) throw new Error('không mở được Lua');
-  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s, p = X.alloc(b.length); u8().set(b, p); u8()[p + b.length] = 0; return [p, b.length]; };
-  const end = (code, ps) => { ps.forEach(X.release); const s = dec.decode(u8().slice(X.result(), X.result() + X.resultLen())); if (code) throw new Error(s); return s; };
+  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s, p = X.alloc(b.length) >>> 0; if (!p) throw new Error('hết bộ nhớ'); u8().set(b, p); u8()[p + b.length] = 0; return [p, b.length]; };
+  const end = (code, ps) => { ps.forEach(X.release); const s = dec.decode(u8().slice(X.result() >>> 0, (X.result() >>> 0) + X.resultLen())); if (code) throw new Error(s); return s; };
   return { run(src, name = '=js') { const [p, n] = put(src), [q] = put(name); return end(X.run(p, n, q), [p, q]); }, call(fn, arg = '') { const [f] = put(fn), [p, n] = put(arg); return end(X.call(f, p, n), [f, p]); }, memory: () => X.memory.buffer.byteLength };
 }

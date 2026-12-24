@@ -6,8 +6,10 @@ import { chores1, filled } from './plan-poe1.js';
 import { decode } from './pob.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
+import { ahead, best, brief, idle, survey } from './tree.js';
+import { uniques } from './unique.js';
 
-const at = p => new URL(p, import.meta.url), say = m => postMessage(m), R = { poe1, poe2 }; let L = null, which = null, info = null, base = null, turn = 0;
+const at = p => new URL(p, import.meta.url), say = m => postMessage(m), R = { poe1, poe2 }; let trees = null, L = null, which = null, info = null, base = null, turn = 0;
 /* Nhường chỗ sau mỗi lô, để câu hỏi lẻ chen vào được giữa lúc quét */
 const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 const ask = async (op, a = {}) => { await breathe(); return JSON.parse(L.call('advise', JSON.stringify({ op, ...a }))); };
@@ -15,16 +17,20 @@ async function pull(url, size) { const r = await fetch(at(url)); if (!r.ok) thro
 /** Gói có thể là gzip, hoặc gzip viết dạng base64 (nơi đăng trang không nhận file nhị phân). */
 const inflate = async all => all[0] === 0x1f && all[1] === 0x8b ? new Uint8Array(await new Response(new Blob([all]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : all;
 const text = async p => (await fetch(at(p))).text();
-async function boot(game) {
-  if (which === game && L) return; const meta = await fetch(at('engine/info.json')).then(r => r.json()); if (!meta[game]) throw new Error('game này chưa có bộ máy');
-  const pack = await pull(`engine/${meta[game].file || game + '.pack'}`, meta[game].size); say({ ev: 'load', at: 'boot' }); await breathe(); L = await lua(await fetch(at('engine/lua.wasm')).then(r => r.arrayBuffer()), unpack(pack)); L.run(await text(`engine/boot${meta.lua || '.lua'}`), '=boot'); L.run(await text(`engine/advise${meta.lua || '.lua'}`), '=advise'); which = game;
+/* Đổi nhân vật giữa lúc đang khởi động: các lượt xếp hàng, lượt nào không còn ai chờ thì bỏ, để hai game không giẫm lên nhau */
+let queue = Promise.resolve();
+const boot = (game, live) => queue = queue.catch(() => {}).then(async () => { if (which === game && L || !live()) return; L = which = null; try { L = await start(game); which = game; } catch (e) { throw new Error(`Path of Building không khởi động được: ${e.message || e}`); } });
+async function start(game) {
+  const meta = await fetch(at('engine/info.json')).then(r => r.json()), ext = meta.lua || '.lua'; if (!meta[game]) throw new Error('game này chưa có bộ máy');
+  const pack = await pull(`engine/${meta[game].file || game + '.pack'}`, meta[game].size); say({ ev: 'load', at: 'boot' }); await breathe();
+  const l = await lua(await fetch(at('engine/lua.wasm')).then(r => r.arrayBuffer()), unpack(pack)); l.run(await text(`engine/boot${ext}`), '=boot'); l.run(await text(`engine/advise${ext}`), '=advise'); return l;
 }
 const slim = ({ r, twins, bad, ...c }) => c;
 const OPS = {
-  async open({ game, code, done, main }) { const my = ++turn; await boot(game); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main }); base = info.stats; if (done?.length) { const r = await ask('all', { list: done, keep: true }); info.gear = r.gear; delete r.gear; base = info.stats = r; } return info; },
+  async open({ game, code, done, main }) { const my = ++turn; await boot(game, () => my === turn); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main }); base = info.stats; if (done?.length) { const r = await ask('all', { list: done, keep: true }); info.gear = r.gear; delete r.gear; base = info.stats = r; } return info; },
   async main({ i }) { turn++; base = info.stats = await ask('main', { i }); info.main = i; return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
-  async all({ list, keep }) { const r = await ask('all', { list, keep }), out = { ...r, ...gain(r, base), bad: broken(r, base) }; if (keep) { info.gear = r.gear; delete r.gear; base = info.stats = r; } return out; },
+  async all({ list, keep }) { if (keep) trees = null; const r = await ask('all', { list, keep }), out = { ...r, ...gain(r, base), bad: broken(r, base) }; if (keep) { info.gear = r.gear; delete r.gear; base = info.stats = r; } return out; },
   /** Kế hoạch đang xem: số thật khi làm hết. Lệch với lời hứa thì kèm đóng góp thật của từng việc để xếp lại. */
   async check({ steps, list, taste, said }) { const r = await ask('all', { list }), g = gain(r, base, taste), off = Math.max(Math.abs(said.tough - g.tough), Math.abs(said.dmg - g.dmg)) > 0.015; return { ...r, ...g, bad: broken(r, base), real: off && steps.length > 1 ? await inside(ask, steps, info.gear, r, base, taste) : null }; },
   /** Quét hết: support, việc trên đồ đang mặc, rồi từng ô có đáng thay không. Kết quả gửi về dần. */
@@ -35,6 +41,17 @@ const OPS = {
     const slots = [], names = Object.keys(info.gear); for (const [i, s] of names.entries()) { const cls = data.byName.get(info.gear[s].base)?.c; if (!cls) continue; say({ ev: 'plan', at: 'slots', done: i, total: names.length, slot: s }); try { const r = await renew(ask, info, data, P, s, cls, b, { taste }); if (!live()) return null; slots.push(r); } catch (e) { slots.push({ slot: s, none: true, err: String(e.message || e) }); } say({ ev: 'plan', at: 'slots', done: i + 1, total: names.length, slots: [...slots] }); }
     return { good: good.map(slim), sup, slots, tried: list.length, manaF: b.manaF };
   },
+  /** Cây passive: đo một lần cho mỗi trạng thái nhân vật, rồi tìm cách đổi theo từng mức ưu tiên. */
+  async tree({ taste, manaF, groups = [] }) {
+    const my = turn, bb = base, live = () => my === turn && base === bb, b = { ...base, manaF }; if (trees?.on !== base) { const V = await survey(ask, b, { tick: (d, n) => { if (d % 12 < 6 || d === n) say({ ev: 'tree', at: 'survey', done: d, total: n }); return live(); } }); if (!V || !live()) return null; trees = { on: base, V }; } const { V } = trees;
+    const swap = await best(ask, V, b, taste, (d, n) => { say({ ev: 'tree', at: 'search', done: d, total: n }); return live(); }); if (!swap || !live()) return null; const lv = V.T.level, next = lv < 100 ? await ahead(ask, V, b, taste, Math.min(100 - lv, lv >= 90 ? 3 : 8)) : { steps: [], dmg: 0, tough: 0 }; if (!live()) return null;
+    const all = swap.steps.length && groups.length ? await ask('others', { groups, add: swap.steps.flatMap(s => s.add.map(a => ({ id: a.i, attr: a.attr, effect: a.effect, skip: a.skip }))), drop: swap.steps.flatMap(s => s.drop) }) : []; const I = idle(V), by = new Map(V.T.nodes.map(q => [q.i, q]));
+    return { swap: brief(V, swap), next: brief(V, next), others: all.filter(x => x.was > 0).map(x => ({ i: x.i, v: Math.log(Math.max(1e-9, x.now) / x.was) })), keep: I.keep.map(([i, why]) => ({ name: by.get(i).name, sd: by.get(i).sd, why })), sockets: I.sockets.length, tried: V.on.size + V.off.size };
+  },
+  /** Mặc thử mọi món Unique đang có người bán. */
+  async unique({ table, P, max, manaF }) { const my = turn, bb = base, live = () => my === turn && base === bb; const r = await uniques(ask, info, { ...base, manaF }, table, P, { max, tick: (d, n) => { say({ ev: 'unique', done: d, total: n }); return live(); } }); return r && live() ? r : null; },
+  /** Hình cả cây để vẽ. */
+  async map() { const T = await ask('tree', { far: 0 }); return { start: T.start, nodes: T.nodes.map(q => [q.i, q.x, q.y, q.k, q.on ? q.set ? 2 : 1 : 0, q.to]) }; },
   async renew({ game, P, taste, slot, keepBase }) { const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); return renew(ask, info, data, game === 'poe1' ? filled(P) : P, slot, data.byName.get(info.gear[slot].base)?.c, base, { taste, keepBase }); },
 };
 onmessage = async ({ data: { id, op, ...a } }) => { try { say({ id, ok: await OPS[op](a) }); } catch (e) { say({ id, err: String(e?.message || e).split('\nstack traceback')[0].slice(0, 400) }); } };

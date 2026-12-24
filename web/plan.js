@@ -30,7 +30,7 @@ const CATALYST = ['Flesh Catalyst', 'Neural Catalyst', 'Carapace Catalyst', "Uul
 const SOCKETED = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots'], JEWELLERY = /Ring|Amulet|Belt|Quiver/;
 /** Số lỗ khảm thêm được bằng Artificer's Orb: áo và vũ khí hai tay 2, còn lại 1. */
 export const maxSockets = g => JEWELLERY.test(g.type) ? 0 : /^(Two Hand|Bow|Crossbow|Staff|Warstaff|Quarterstaff|Talisman|Body Armour)/.test(g.type) ? 2 : 1;
-const uni = g => /^(UNIQUE|RELIC)$/.test(g.rarity), polish = (slot, g) => /^(Wand|Staff|Sceptre)$/.test(g.type) ? "Arcanist's Etcher" : slot.startsWith('Weapon') && !/Focus|Shield|Buckler|Targe/.test(g.type) ? "Blacksmith's Whetstone" : "Armourer's Scrap";
+const uni = g => /^(UNIQUE|RELIC)$/.test(g.rarity); export const polish = (slot, g) => /^(Wand|Staff|Sceptre)$/.test(g.type) ? "Arcanist's Etcher" : slot.startsWith('Weapon') && !/Focus|Shield|Buckler|Targe/.test(g.type) ? "Blacksmith's Whetstone" : "Armourer's Scrap";
 /* Cùng một cơ chế thì cộng dồn kém: chỉ lấy một */
 const KIN = [[/taken from Mana before Life/i, 'mana']], kin = L => KIN.find(([re]) => (L || []).some(x => re.test(x)))?.[1] || null;
 const count = L => { const m = new Map(); for (const [n, q] of L) m.set(n, (m.get(n) || 0) + q); return [...m]; };
@@ -87,9 +87,11 @@ export function split(r, b) {
   const cut = v => Math.round(v * 1e5) / 1e5; return { s: s.map(cut), x: cut(ln(r.TotalEHP, b.TotalEHP) - Math.log(h0 / hr) - 2 * byMana(b, r.Mana)) };
 }
 /** Bộ việc đang chọn, cộng trừ từng việc rất nhanh. */
-class Pack {
+export class Pack {
   constructor(b, L = []) { this.b = b; this.list = []; this.cost = 0; this.dmg = 0; this.x = 0; this.s = [0, 0, 0, 0, 0]; this.r = [0, 0, 0, 0]; this.mana = 0; this.at = [0, 0, 0]; this.h0 = HITS.map(t => SHARE[t] / Math.max(1, b[`${t}MaximumHitTaken`])); this.H = this.h0.reduce((a, v) => a + v, 0); this.cap = RES4.map(e => capOf(b, e)); this.o0 = RES4.map(e => left(b, e, 0)); this.low = ELE.map(e => Math.min(b[`${e}Max`] || 75, b[e])); for (const c of L) this.add(c); }
   add(c, k = 1) { this.cost += k * c.cost; this.dmg += k * c.dmg; if (c.s) { this.x += k * c.x; for (let i = 0; i < 5; i++) this.s[i] += k * c.s[i]; } const d = c.d; if (d) { this.mana += k * (d.Mana || 0); for (let i = 0; i < 4; i++) this.r[i] += k * (d[RES4[i]] || 0); for (let i = 0; i < 3; i++) this.at[i] += k * (d[ATT[i]] || 0); } if (k > 0) this.list.push(c); else this.list.splice(this.list.indexOf(c), 1); }
+  copy() { const q = Object.create(Pack.prototype); Object.assign(q, this); q.list = []; q.s = [...this.s]; q.r = [...this.r]; q.at = [...this.at]; return q; }
+  set(o) { Object.assign(this, o); }
   /** Độ trâu tăng thêm (logarit) nếu thêm c và bỏ o. */
   tough(c, o) {
     let h = 0, hr = 0; for (let i = 0; i < 5; i++) { let lr = 1; if (i) { const e = RES4[i - 1]; lr = (1 - Math.min(this.cap[i - 1], this.b[e] + this.r[i - 1] + (c?.d?.[e] || 0) - (o?.d?.[e] || 0)) / 100) / this.o0[i - 1]; } hr += this.h0[i] * lr; h += this.h0[i] * lr * Math.exp(-(this.s[i] + (c?.s?.[i] || 0) - (o?.s?.[i] || 0))); }
