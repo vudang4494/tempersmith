@@ -15,7 +15,7 @@ const P2A = Object.fromEntries(Object.entries(SLOT).map(([a, p]) => [p, a])), sl
 export const pct1 = x => { const v = (Math.exp(x) - 1) * 100; return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(Math.abs(v) < 9.95 ? 1 : 0)}%`; };
 /** Hai con số trong một dòng; con số nào gần bằng 0 thì bỏ. */
 export const brief = q => [Math.abs(q.dmg) >= 0.0005 && `${pct1(q.dmg)} damage`, Math.abs(q.tough) >= 0.0005 && `${pct1(q.tough)} ${T('độ trâu', 'toughness')}`].filter(Boolean).join(', ');
-const big = x => x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'), HIT = [['Physical', 'Vật lý', 'Physical'], ['Fire', 'Lửa', 'Fire'], ['Cold', 'Băng', 'Cold'], ['Lightning', 'Sét', 'Lightning'], ['Chaos', 'Chaos', 'Chaos']];
+const big = x => x >= 1e12 ? T('miễn nhiễm', 'immune') : x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'), HIT = [['Physical', 'Vật lý', 'Physical'], ['Fire', 'Lửa', 'Fire'], ['Cold', 'Băng', 'Cold'], ['Lightning', 'Sét', 'Lightning'], ['Chaos', 'Chaos', 'Chaos']];
 const NEED = { Fire: ['kháng Lửa tụt dưới mức cần', 'fire resistance drops too low'], Cold: ['kháng Băng tụt dưới mức cần', 'cold resistance drops too low'], Lightning: ['kháng Sét tụt dưới mức cần', 'lightning resistance drops too low'], Spirit: ['mất Spirit đang dùng', 'loses Spirit in use'], Speed: ['chạy chậm hơn', 'moves slower'], Aura: ['không đủ Mana để giữ các aura', 'not enough Mana for your auras'], Str: ['thiếu Strength', 'not enough Strength'], Dex: ['thiếu Dexterity', 'not enough Dexterity'], Int: ['thiếu Intelligence', 'not enough Intelligence'] };
 export const badText = k => NEED[k] ? T(...NEED[k]) : '';
 

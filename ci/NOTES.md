@@ -1,34 +1,26 @@
-**The real passive tree, characters for everyone, and Unique prices that include the hidden costs**
+**Build from scratch: pick a skill, get a complete character for Path of Exile 1 or 2**
 
 **New**
-- **The passive tree looks like the game.** The app now lets Path of Building's own drawing code draw the tree and shows it with the game's own art: icons, frames, class art, ascendancies. Points to take are green, points to refund red. Hover a passive to read it and see its measured value for your character. Search by name or stat. Item and Unique headers use the game's headers too.
-- **Anyone can add characters.** A start screen with two samples, a page to add, rename, export and import characters, .xml files by drag and drop, and links from pobb.in, maxroll, pob.codes, poedb, pastebin and rentry (Windows app). English by default unless the system is Vietnamese.
-- **Codes from earlier leagues open.** The tree is moved to the current one, the way Path of Building's Convert button does it, and the app says how many points no longer apply.
-- **Unspent points.** The app counts them and says where to spend them, also from an empty tree.
-- **Uniques are part of the budget plan**, next to crafts, runes, gems and replacements.
+- **A whole character from nothing.** Choose a game, a goal and a skill. You see the ascendancy, the passive tree, every gem, every Unique with its Hardcore price, every line on every rare, jewels, flasks, resistances and the biggest hit it survives. One button opens it as your character, so the upgrade plan, the tree and the forge work on it right away.
+- **A library that is always there.** GitHub machines build characters for every damaging skill of both games, in turns every four hours, with new prices and new Path of Building releases. The app only downloads the result.
+- **The library teaches itself.** Each round, a skill also tries on the best characters of similar skills, keeps the one that fits and improves it. Results never get worse.
+- **Three goals.** Early maps (level 85, cheap Uniques, four good low-tier lines on rares), Hardcore (level 94, tough enough first, no top-tier lines, nothing that hurts you) and All damage (level 98, perfect rolls, no budget).
+- **Your own version.** Pick another ascendancy and the app rebuilds the character on your computer in about 5 to 10 minutes, showing the best version so far.
+- **Uniques worth keeping.** The page lists the Uniques most builds want.
 
-**Fixed: numbers that were too good**
-- Items that grant skills (Curse on Hit, triggers) are really equipped. Path of Building's comparison mode ignores granted skills: Uul-Netol's Kiss on one character showed +291% damage, the real number is +254%.
-- PoE1: a bow no longer keeps the shield's stats, and a plan never upgrades an off-hand it has just dropped.
-- PoE1: replacing an item that holds a five- or six-link includes the cost of linking the new one (six links: 1,500 Orbs of Fusing and 350 Jeweller's Orbs at the bench), or the price of an already linked one when that is cheaper.
-- Uniques without sockets, or that turn socketed gems into traps, totems, Blasphemy or Cast on Death, are kept apart from real upgrades.
-- Characters with no damaging skill were ranked by their unarmed attack. Only toughness is compared now, and the app says so.
-- A step that could not be applied left the character changed.
-- 0.11.1: no more faint lines between background tiles when the tree is zoomed out.
-
-**Checked**
-- 630 Uniques put on ten Hardcore characters in the original Path of Building: every number identical.
-- The drawn tree against the original on three PoE1 characters: all 8,957 to 8,965 drawing commands identical. PoE2: 13 of 16,155 connector arcs differ, because the original draws them in no fixed order.
-- 15 unusual builds: five from 2021, no gear, no skills, no tree, level 1.
+**Fixed: places where Path of Building is too generous**
+- PoE1: Barrage Support with Locus Mine counted projectiles the mine does not throw. Original Sin's 3.30 wording was ignored, so Despair showed damage that is not there. Rage from axes, swords or melee hits was counted for bows.
+- The builder refuses more: Charges and Rage without a steady source, "maximum" damage modes, supports with a condition you cannot keep up against a boss, skills that cost more Life or Mana than the character recovers, and shields that only stop the first hit.
+- Chaos Inoculation shows "immune" instead of a number with fifteen digits.
 
 **Tiếng Việt**
-- **Cây passive giống hệt trong game**: chính Path of Building vẽ, dùng hình gốc. Rê chuột là đọc được điểm và biết nó đáng bao nhiêu.
-- **Ai cũng thêm được nhân vật**: mã, file, link; có nhân vật mẫu; lưu và nạp cả danh sách.
-- Mã mùa cũ vẫn mở được. Biết còn bao nhiêu điểm passive chưa dùng và nên dùng vào đâu.
-- Đồ Unique vào chung kế hoạch, giá gồm cả tiền lên 6 link, món làm mất chỗ gem được để riêng.
+- **Dựng từ số 0**: chọn game, mục tiêu, skill là có ngay cả nhân vật: ascendancy, cây passive, gem, Unique kèm giá Hardcore, từng dòng trên đồ Rare. Bấm một nút là mở thành nhân vật của bạn để app tính tiếp.
+- **Kho build tự làm 24/24** trên máy chủ GitHub cho mọi skill gây damage của cả hai game, theo giá mới. Mỗi lượt, skill này học từ build mạnh nhất của skill khác nên kho mạnh dần.
+- Muốn ascendancy khác thì app dựng lại ngay trên máy bạn, khoảng 5 đến 10 phút.
+- Vá các chỗ Path of Building tính quá tay, nên con số thấp hơn nhưng thật hơn.
 
-**Limits.** The weights of the secondary stats and the recovery and Mana limits are the app's own choices. Keystones, jewel sockets, ascendancy and weapon-set points are never moved. Unique flasks and jewels are not tried yet. Uniques are counted at mid roll and 20% quality. Timeless Jewels are not included. Path of Building cannot value some things, for example the damage of Demon Magus and Spectres. PoE2 modifier odds are community estimates. Prices are Hardcore only, and that market is thin, so check a listing before trading for it.
+**Limits.** These are calculations, not played characters. Rares are shown as targets and have no price. Raise Spectre, Animate Guardian and a few other skills are left out because their damage depends on what you raise or equip. Weapon-set passives and cluster jewels are not chosen yet. Unique flasks, Watcher's Eye and Timeless Jewels are only partly covered. Prices are Hardcore only, and that market is thin, so check a listing before trading for it.
 
 The engine uses about 350 to 550 MB of memory and is released after 12 minutes without use. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
-Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. The tree and header images belong to Grinding Gear Games and come from the Path of Building repositories. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. The tree, class and header images belong to Grinding Gear Games and come from the Path of Building repositories. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
