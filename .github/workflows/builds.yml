@@ -9,9 +9,11 @@ on:
       grades: { description: "hard,start,max", default: "hard,start,max" }
       jobs: { description: "Số máy cho mỗi game", default: "9" }
       games: { description: "poe1 poe2", default: "poe1 poe2" }
+      then: { description: "Xong thì chạy tiếp các hạng này, cách nhau bằng dấu cách", default: "" }
       only: { description: "Chỉ các skill này, cách nhau bằng dấu chấm phẩy", default: "" }
 permissions:
   contents: write
+  actions: write
 concurrency: builds
 jobs:
   plan:
@@ -68,3 +70,7 @@ jobs:
           test -s /tmp/new/index.json && cd /tmp/new && git init -q -b builds && git add .
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Builds $(date -u +%FT%H:%MZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
+      - name: Next goal
+        if: ${{ inputs.then }}
+        env: { GH_TOKEN: "${{ github.token }}", THEN: "${{ inputs.then }}", GAMES: "${{ inputs.games }}", JOBS: "${{ inputs.jobs }}" }
+        run: set -- $THEN; a=$1; shift; gh api -X POST "repos/${{ github.repository }}/actions/workflows/builds.yml/dispatches" -f ref=main -f "inputs[grades]=$a" -f "inputs[games]=$GAMES" -f "inputs[jobs]=$JOBS" -f "inputs[then]=$*"
