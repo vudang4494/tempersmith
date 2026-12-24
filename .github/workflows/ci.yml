@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node --test --test-reporter=spec test/core.test.mjs test/gems.test.mjs test/survive.test.mjs test/forge.test.mjs test/solve.test.mjs test/hunt.test.mjs test/engine.test.mjs test/engine-poe1.test.mjs test/tree.test.mjs
+      - run: node --test --test-reporter=spec test/*.test.mjs
   windows:
     runs-on: windows-latest
     timeout-minutes: 15
