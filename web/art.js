@@ -13,6 +13,8 @@ const bare = n => n?.replace(/ \([^)]*\)$/, '').replace(/^Superior /, '');
 export function itemCell(g, it) { const a = A[g]; if (!a || !it) return null; const n = it.name?.split(', ')[0], uni = it.unique || /^(?:UNIQUE|RELIC)$/i.test(it.rarity || ''); return uni && first(a.u, [n, n?.replace(/^(?:Foulborn|Replica) /, '')]) || first(a.b, [it.base, bare(it.base), it.base?.replace(/^(?:Runemastered|Runeforged) /, '')]); }
 export const itemPic = (g, it, cls) => pic(g, itemCell(g, it), cls);
 export const coinPic = (g, n, cls) => { const a = A[g]; return a && pic(g, first(a.c, [n, n?.replace(/^(?:Lesser|Greater|Perfect) /, '')]) || first(a.g, [n]) || first(a.b, [n]), cls); };
+/** Ô hình của một orb để vẽ lên canvas. */
+export const coinCell = (g, n) => { const a = A[g], q = a && (first(a.c, [n]) || first(a.b, [n])); if (!q) return null; const [p, x, y, w, h] = q; return { src: `art/${a.pages[p][0]}`, x, y, w, h }; };
 export const gemPic = (g, n, cls) => { const a = A[g]; if (!a || !n) return null; const L = [n, n.replace(/^(?:Awakened|Greater|Vaal) /, '')], w = n.split(' of '); for (let k = w.length - 1; k > 0; k--) L.push(w.slice(0, k).join(' of ')); return pic(g, first(a.g, L), cls); };
 export const mapPic = (g, t, cls) => pic(g, A[g]?.m[t], cls), framePic = (g, k, cls) => pic(g, A[g]?.f[k], cls);
 const ALIAS = { Reliquarian: 'Ascendant', Luminary: 'Ascendant' }, CLASS = { poe1: { Marauder: 'juggernaut', Duelist: 'slayer', Ranger: 'deadeye', Shadow: 'assassin', Witch: 'necromancer', Templar: 'inquisitor', Scion: 'ascendant' }, poe2: {} };

@@ -354,8 +354,9 @@ func runHost(a *app, link string, browser bool) {
 			shop := &tradeView{}
 			a.beside = func(link string) bool { return shop.show(a, link) }
 			p := &panel{h: float(a, panelTitle, link+"panel.html", 460, 480)}
-			if d := (&dock{h: float(a, dockTitle, link+"dock.html", 400, 480), w: 38, t: 150}); d.h != 0 {
+			if d := (&dock{h: float(a, dockTitle, link+"dock.html", 400, 480), w: 38, t: 150, lens: newLens()}); d.h != 0 {
 				a.dock = d.want
+				a.tags = func(s sheet) bool { return d.lens.lay(s, v.Dispatch) }
 				go d.watch(a, func(h uintptr) bool { return h != 0 && h == p.h || shop.is(h) }, v.Dispatch)
 			}
 			if p.h != 0 {

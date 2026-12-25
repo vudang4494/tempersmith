@@ -15,6 +15,7 @@ Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 public struct RECT { public int L, T, R, B; }
@@ -83,10 +84,12 @@ Click 49 $menu.canh 3; Shot "8-beside-the-game.png"
 # Game giả: một cửa sổ không viền phủ kín màn hình, đúng tên cửa sổ của PoE2
 $board = Rect "Tempersmith board"; if ($board.X -gt -30000) { throw "Bang canh game phai an khi chua mo game" }
 $fake = Join-Path $env:TEMP "fake-game.ps1"
+# Màn hình của game giả: một đống loot vẽ bằng đúng phông chữ của game
+$scr = [Windows.Forms.SystemInformation]::PrimaryMonitorSize; $env:LOOT = Join-Path $env:TEMP "loot.bmp"; node ci/scene.mjs $env:LOOT $scr.Width $scr.Height; if ($LASTEXITCODE) { throw "Khong ve duoc canh loot" }
 Set-Content $fake @'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $f = New-Object Windows.Forms.Form; $f.Text = "Path of Exile 2"; $f.FormBorderStyle = "None"; $f.WindowState = "Maximized"; $f.BackColor = "Black"
-if (Test-Path "web\forge.jpg") { $f.BackgroundImage = [Drawing.Image]::FromFile((Resolve-Path "web\forge.jpg")); $f.BackgroundImageLayout = "Zoom" }
+$f.BackgroundImage = [Drawing.Image]::FromFile($env:LOOT); $f.BackgroundImageLayout = "None"
 [Windows.Forms.Application]::Run($f)
 '@
 $game = Start-Process pwsh -ArgumentList "-NoProfile", "-WindowStyle", "Hidden", "-File", $fake -PassThru; Start-Sleep 6
@@ -94,7 +97,6 @@ $gh = [W.U]::FindWindow([NullString]::Value, "Path of Exile 2"); if ($gh -eq [In
 function Tap($x, $y) { [void][W.U]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 120; [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
 function Key($k) { [W.U]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 90; [W.U]::keybd_event($k, 0, 2, [UIntPtr]::Zero); Start-Sleep 1 }
 function InGame($step) { if ([W.U]::GetForegroundWindow() -ne $gh) { Shot "error.png"; throw "${step}: game mat quyen dieu khien" } }
-$scr = [Windows.Forms.SystemInformation]::PrimaryMonitorSize
 Tap ($scr.Width - 200) ($scr.Height - 200); Start-Sleep 1; InGame "Bam vao game"
 $t = Rect "Tempersmith board"; "The o mep game: $($t | ConvertTo-Json -Compress)"; Shot "9-board-tab.png"
 if ($t.X -ne 0 -or $t.W -gt 60 -or $t.H -lt 100 -or -not $t.Top) { throw "The canh game khong hien dung" }
@@ -128,6 +130,22 @@ Start-Sleep 3; $s2 = Rect "Tempersmith panel"; "Bang gia rune: $($s2 | ConvertTo
 Add-Content $log '2026/12/23 09:10:00 2000 2caa05ff [DEBUG Client 1] Generating level 80 area "MapBackwash" with seed 2'
 Start-Sleep 3; $n = Rect "Tempersmith board"; "Canh bao khu: $($n | ConvertTo-Json -Compress)"; Shot "9-board-warning.png"; if ($n.W -lt 300 -or $n.H -gt 220) { throw "Canh bao khu khong hien dung" }
 Start-Sleep 10; $n = Rect "Tempersmith board"; if ($n.W -gt 60) { throw "Canh bao khu khong tu thu lai" }
+# ---------- Giá loot trên màn hình ----------
+$tags = "Tempersmith loot prices"; function Seen { [W.U]::IsWindowVisible([W.U]::FindWindow([NullString]::Value, $tags)) }
+function Grab { $i = New-Object Drawing.Bitmap $scr.Width, $scr.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i }
+[void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); Key 0x72; Start-Sleep 3; if (Seen) { throw "Chua bat ma van chup man hinh khi bam F3" }
+# Bật ngay trên bảng, ở mục Món
+Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 350) ($o.Y + 78); Shot "9-loot-off.png"; $q = Orange (Rect "Tempersmith board"); Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
+[void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); $was = Grab; Key 0x72; Start-Sleep 5; if (-not (Seen)) { Shot "error.png"; throw "Bam F3 khong hien gia loot" }; InGame "Xem gia loot"
+$now = Grab; Shot "9-loot-prices.png"; $r = Rect $tags; "Lop gia loot: $($r | ConvertTo-Json -Compress)"; if (-not $r.Top) { throw "Lop gia khong nam tren game" }
+# Cạnh phải của từng nhãn có giá phải có thẻ: đếm điểm ảnh khác trước
+foreach ($l in (Get-Content -Raw "$env:LOOT.json" | ConvertFrom-Json)) { $n = 0; $all = 0; for ($x = $l.x + $l.w + 14; $x -lt $l.x + $l.w + 44; $x += 2) { for ($y = $l.y + [int]($l.h * 0.35); $y -lt $l.y + $l.h * 0.65; $y += 2) { $all++; if ($was.GetPixel($x, $y) -ne $now.GetPixel($x, $y)) { $n++ } } }
+  "  $($l.t): $([int](100 * $n / $all))%"; $want = $l.t -ne "Waypoint"; if (($n / $all -gt 0.7) -ne $want) { Shot "error.png"; throw "The gia cua $($l.t) khong dung" } }
+# Bắt đầu đi thì thẻ giá biến mất ngay, và không tự hiện lại
+Key 0x57; if (Seen) { Shot "error.png"; throw "Di chuyen roi ma the gia con hien" }; Start-Sleep 3; if (Seen) { throw "The gia tu hien lai" }
+# Không đụng gì thì tự ẩn sau vài giây
+Key 0x72; Start-Sleep 4; if (-not (Seen)) { throw "Lan bam thu hai khong hien gia" }; Start-Sleep 9; if (Seen) { throw "The gia khong tu an" }
+Key 0x73; Start-Sleep 1; Shot "9-loot-board.png"; Key 0x73
 # Kéo thẻ sang mép phải
 [void][W.U]::SetCursorPos($n.X + 18, $n.Y + 60); Start-Sleep -Milliseconds 150; [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
 foreach ($q in 1..10) { [void][W.U]::SetCursorPos($n.X + 18 + $q * ($scr.Width - 60) / 10, 300 + $q * 10); Start-Sleep -Milliseconds 60 }; [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1

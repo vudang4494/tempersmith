@@ -1,0 +1,132 @@
+// Đọc nhãn loot trên một ảnh chụp màn hình: tìm khung nhãn, tách chữ khỏi nền, rồi so hình với từng cái tên trong danh sách món của game.
+// Không phải bộ đọc chữ chung: tên món là danh sách đóng và game luôn dùng một phông (Fontin SmallCaps), nên so cả cái tên một lần thì nhanh và chắc hơn đoán từng chữ. Chỉ là phép tính, không biết ảnh từ đâu tới.
+const N = 16; // mọi dòng chữ được đưa về cao 16 điểm trước khi so
+
+// ---------- Tìm khung nhãn ----------
+/* Nhãn là khung nền một màu có chữ ở giữa, nên trên chữ và dưới chữ luôn có một dải cùng màu, cùng mép trái và mép phải.
+   Tìm mọi mạch cùng màu trên từng hàng, gộp các hàng liền nhau thành dải, rồi ghép dải trên với dải dưới.
+   Nền của nhãn hơi trong, cột sáng của món khác có thể cắt ngang: các mạch cùng màu cách nhau một quãng ngắn được nối lại thành một mạch dài nữa. */
+export function boxes(D, W, H, { tol = 30, tall = H } = {}) {
+  const k = tall / 1080, minW = Math.max(26, Math.round(46 * k)), piece = Math.max(8, Math.round(12 * k)), jump = Math.round(26 * k), most = Math.round(56 * k), least = Math.max(6, Math.round(11 * k)), maxW = W * 0.45;
+  let open = []; const bands = [], rules = [], at = Array.from({ length: W }, () => null); // at[a]: các dải đang mở có mép trái là cột a
+  const put = (a, e, r, g, b, y) => { if (e - a + 1 < minW || e - a > maxW) return; for (let c = Math.max(0, a - 2); c <= a + 2 && c < W; c++) { const L = at[c]; if (L) for (const q of L) if (q.y1 >= y - 2 && Math.abs(q.e - e) <= 2 && Math.abs(q.r - r) + Math.abs(q.g - g) + Math.abs(q.b - b) <= tol) { q.y1 = y; return; } } const q = { a, e, r, g, b, y0: y, y1: y }; open.push(q); (at[a] ||= []).push(q); };
+  for (let y = 0; y < H; y++) {
+    const S = []; let i = y * W * 4, a = 0, r = D[i], g = D[i + 1], b = D[i + 2], sr = r, sg = g, sb = b, n = 1; const end = x => { if (n >= 4) S.push([a, x - 1, sr / n, sg / n, sb / n]); };
+    for (let x = 1; x < W; x++) { i += 4; const R = D[i], G = D[i + 1], B = D[i + 2], d = Math.abs(R - r) + Math.abs(G - g) + Math.abs(B - b); if (d <= tol) { r += (R - r) * 0.12; g += (G - g) * 0.12; b += (B - b) * 0.12; sr += R; sg += G; sb += B; n++; } else { end(x); a = x; r = sr = R; g = sg = G; b = sb = B; n = 1; } } end(W);
+    for (let s = 0; s < S.length; s++) { const [p, q, R, G, B] = S[s]; if (q - p + 1 < piece) continue; put(p, q, R, G, B, y); let e = q, m = q - p + 1, joined = false; for (let t = s + 1; t < S.length; t++) { const [p2, q2, R2, G2, B2] = S[t]; if (p2 - e > jump) break; if (Math.abs(R - R2) + Math.abs(G - G2) + Math.abs(B - B2) > tol * 1.5) continue; e = q2; m += q2 - p2 + 1; joined = true; if (m >= (e - p + 1) * 0.6) put(p, e, R, G, B, y); } }
+    if (open.length) { const keep = []; for (const q of open) { if (q.y1 >= y - 1) keep.push(q); else { (q.y1 > q.y0 ? bands : rules).push(q); const L = at[q.a]; L.splice(L.indexOf(q), 1); } } open = keep; }
+  }
+  for (const q of open) (q.y1 > q.y0 ? bands : rules).push(q);
+  // ghép dải trên với dải dưới, tra theo mép trái để khỏi so từng đôi
+  const pairs = (A, near, lo, hi, f) => { const M = new Map(); for (const q of A) { const K = q.a >> 3; if (!M.has(K)) M.set(K, []); M.get(K).push(q); } for (const L of M.values()) L.sort((p, q) => p.y0 - q.y0); for (const t of A) for (let K = t.a - near >> 3; K <= t.a + near >> 3; K++) { const L = M.get(K); if (!L) continue; let i = 0, z = L.length; while (i < z) { const m = i + z >> 1; if (L[m].y0 < t.y1 + lo) i = m + 1; else z = m; } for (; i < L.length && L[i].y0 <= t.y1 + hi; i++) { const u = L[i]; if (Math.abs(t.a - u.a) > near || Math.abs(t.e - u.e) > near || Math.abs(t.r - u.r) + Math.abs(t.g - u.g) + Math.abs(t.b - u.b) > tol * 2) continue; if (f(t, u)) break; } } };
+  const out = [], seen = new Set();
+  pairs(bands, 4, least + 1, most + 1, (t, u) => { const x = Math.max(t.a, u.a), w = Math.min(t.e, u.e) - x + 1, key = `${x >> 2},${w >> 2},${t.y0 >> 1}`; if (seen.has(key)) return true; seen.add(key); out.push({ x, y: t.y0, w, h: u.y1 - t.y0 + 1, top: t.y0, bot: u.y1, c: [(t.r + u.r) / 2, (t.g + u.g) / 2, (t.b + u.b) / 2], sure: Math.min(t.y1 - t.y0, u.y1 - u.y0) + 1 - Math.abs(t.a - u.a) - Math.abs(t.e - u.e) }); return true; });
+  // viền một, hai nét quanh nhãn nền trong: hai vạch ngang cùng màu, cùng hai mép, bên trong là nền
+  pairs(rules.concat(bands.filter(q => q.y1 - q.y0 < 4)).filter(q => q.e - q.a >= minW * 1.4), 3, Math.round(22 * k), Math.round(92 * k), (t, u) => {
+    const g = u.y0 - t.y1, post = X => { let n = 0; for (const f of [0.2, 0.4, 0.6, 0.8]) { const y = Math.round(t.y1 + g * f); for (let x = Math.max(0, X - 2); x <= Math.min(W - 1, X + 2); x++) { const p = (y * W + x) * 4; if (Math.abs(D[p] - t.r) + Math.abs(D[p + 1] - t.g) + Math.abs(D[p + 2] - t.b) < 75) { n++; break; } } } return n >= 3; }; const apart = y => { let n = 0; for (const f of [0.1, 0.3, 0.5, 0.7, 0.9]) { const p = (y * W + Math.round(t.a + (t.e - t.a) * f)) * 4; if (Math.abs(D[p] - t.r) + Math.abs(D[p + 1] - t.g) + Math.abs(D[p + 2] - t.b) > 60) n++; } return n >= 4; }; if (!apart(t.y1 + 3) || !apart(u.y0 - 3) || !post(t.a) || !post(t.e)) return false; // viền phải khác màu bên trong và khép kín hai bên
+    const key = `v${t.a >> 2},${t.e >> 2},${t.y0 >> 1},${u.y0 >> 2}`; if (seen.has(key)) return true; seen.add(key);
+    const m = Math.max(2, Math.round(3 * k)), x = Math.max(t.a, u.a) + m, y = t.y1 + m, w = Math.min(t.e, u.e) - m - x + 1, h = u.y0 - m - y + 1; out.push({ x, y, w, h, c: null, rim: [t.r, t.g, t.b], sure: 2 }); return true; });
+  return out.sort((p, q) => q.sure - p.sure || q.w - p.w);
+}
+
+/** Màu nền của một vùng: trung bình của nhóm màu đông nhất, nếu nhóm đó chiếm ít nhất 2/5. */
+function ground(D, W, x, y, w, h) { const n = new Map(), sx = Math.max(2, Math.floor(w / 40)), sy = Math.max(2, Math.floor(h / 9)); let all = 0; for (let j = y; j < y + h; j += sy) for (let i = x + (j * 7) % sx; i < x + w; i += sx) { const p = (j * W + i) * 4, K = (D[p] + 16 >> 5) << 8 | (D[p + 1] + 16 >> 5) << 4 | D[p + 2] + 16 >> 5, m = n.get(K); all++; if (m) { m[0]++; m[1] += D[p]; m[2] += D[p + 1]; m[3] += D[p + 2]; } else n.set(K, [1, D[p], D[p + 1], D[p + 2]]); } const S = [...n.values()].sort((a, b) => b[0] - a[0]), t = S[0]; if (!t) return null; const c = [t[1] / t[0], t[2] / t[0], t[3] / t[0]]; let near = 0; for (const m of S) if (Math.abs(m[1] / m[0] - c[0]) + Math.abs(m[2] / m[0] - c[1]) + Math.abs(m[3] / m[0] - c[2]) < 110) near += m[0]; return near > all * 0.4 ? c : null; }
+/* Nhãn không qua loot filter có nền đen hơi trong, giữa loang màu theo độ hiếm, nên không có dải nào cùng màu. Với chúng thì tìm ngược lại, từ nét chữ:
+   điểm sáng kẹp giữa hai điểm tối ở gần (nét chữ mảnh), gom các nét cách nhau không quá một khoảng trắng qua vùng toàn tối, rồi gom các hàng liền nhau. */
+export function texts(D, W, H, tall = H) {
+  const k = tall / 1080, r = [3, 5, 8].map(v => Math.max(2, Math.round(v * k))), far = r[2], hole = Math.round(13 * k), dark = 112, M = new Uint8Array(W * H); for (let i = 0, p = 0; i < M.length; i++, p += 4) M[i] = Math.max(D[p], D[p + 1], D[p + 2]);
+  const out = []; let live = []; const low = (i, d) => Math.min(M[i + d * r[0]], M[i + d * r[1]], M[i + d * r[2]]);
+  for (let y = far; y < H - far; y++) {
+    const G = []; let a = -1, e = -1, n = 0; const end = () => { if (a >= 0 && n > 1) G.push([a, e, n]); a = -1; n = 0; };
+    for (let x = far, i = y * W + far; x < W - far; x++, i++) { const m = M[i]; if (m < 85) { if (a >= 0 && x - e > hole) end(); continue; } let q = Math.max(low(i, -1), low(i, 1)); if (!(q <= dark && m - q >= 42)) { q = Math.max(low(i, -W), low(i, W)); if (!(q <= dark && m - q >= 42)) { if (m > dark) end(); else if (a >= 0 && x - e > hole) end(); continue; } } if (a < 0) a = x; e = x; n++; } end();
+    for (const [p, q, n2] of G) { let c = null; for (const o of live) if (o && o.x0 <= q + 2 && o.x1 >= p - 2) { if (!c) { c = o; c.x0 = Math.min(c.x0, p); c.x1 = Math.max(c.x1, q); c.y1 = y; c.n += n2; } else { c.x0 = Math.min(c.x0, o.x0); c.x1 = Math.max(c.x1, o.x1); c.y0 = Math.min(c.y0, o.y0); c.n += o.n; o.dead = true; } } if (!c) live.push({ x0: p, x1: q, y0: y, y1: y, n: n2 }); }
+    const keep = []; for (const o of live) { if (o.dead) continue; if (o.y1 >= y - 1) keep.push(o); else out.push(o); } live = keep;
+  }
+  const R = []; for (const o of out.concat(live)) { const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1; if (h < 9 * k || h > 46 * k || w < 30 * k || w < h * 1.6 || w > W * 0.4 || o.n < w * h * 0.1 || o.n > w * h * 0.7) continue; const x = Math.max(0, o.x0 - 3), y = Math.max(0, o.y0 - 2), X = Math.min(W, o.x1 + 4), Y = Math.min(H, o.y1 + 3); let c = [0, 0, 0], m = 0; for (let j = y; j < Y; j++) for (let i = x; i < X; i++) if (M[j * W + i] < 85) { const p = (j * W + i) * 4; c[0] += D[p]; c[1] += D[p + 1]; c[2] += D[p + 2]; m++; } if (m < (X - x) * (Y - y) * 0.35) continue; R.push({ x, y, w: X - x, h: Y - y, top: y, bot: Y - 1, c: c.map(v => v / m), soft: true, sure: 0 }); }
+  return R;
+}
+
+// ---------- Tách chữ ----------
+/** Những màu chữ có thể có: màu gặp nhiều nhất trong các điểm khác hẳn nền. Cột sáng là dải màu loang nên hiếm khi thắng. */
+function inks(D, W, q) {
+  const { x, y, w, h, c } = q, M = new Map(), step = w * h > 6000 ? 2 : 1; let n = 0; for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) { const p = ((y + j) * W + x + i) * 4, r = D[p], g = D[p + 1], b = D[p + 2]; if (Math.abs(r - c[0]) + Math.abs(g - c[1]) + Math.abs(b - c[2]) < 110) continue; n++; const K = (r >> 5) << 6 | (g >> 5) << 3 | b >> 5, m = M.get(K); if (m) { m[0]++; m[1] += r; m[2] += g; m[3] += b; } else M.set(K, [1, r, g, b]); }
+  const share = n / (Math.ceil(w / step) * Math.ceil(h / step)); if (share < 0.03 || share > 0.6) return []; const far = m => Math.abs(m[1] / m[0] - c[0]) + Math.abs(m[2] / m[0] - c[1]) + Math.abs(m[3] / m[0] - c[2]);
+  return [...M.values()].filter(m => m[0] > n * 0.06).sort((p, q) => q[0] * far(q) - p[0] * far(p)).slice(0, 3).map(m => [m[1] / m[0], m[2] / m[0], m[3] / m[0]]);
+}
+/** Độ đậm của chữ ở từng điểm, 0 là nền, 1 là chữ. Điểm có màu không nằm giữa màu nền và màu chữ (cột sáng) coi như nền. */
+export function ink(D, W, q, T) { const { x, y, w, h, c } = q, d = new Float32Array(w * h), v = [T[0] - c[0], T[1] - c[1], T[2] - c[2]], len = v[0] ** 2 + v[1] ** 2 + v[2] ** 2, L = Math.sqrt(len); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = ((y + j) * W + x + i) * 4, r = D[p] - c[0], g = D[p + 1] - c[1], b = D[p + 2] - c[2], t = (r * v[0] + g * v[1] + b * v[2]) / len; if (t < 0.24) continue; const off = Math.hypot(r - t * v[0], g - t * v[1], b - t * v[2]) / L; d[j * w + i] = t > 1.45 || off > 0.45 ? 0 : Math.min(1, (t - 0.22) / 0.6); } return { d, w, h, color: T }; }
+/** Chia thành dòng, mỗi dòng thành từ: [{ y0, y1, words: [[x0, x1], …] }]. y0 là đỉnh chữ hoa, y1 là chân chữ (hàng cuối còn đậm), nên móc của J, Q hay dấu phẩy không làm lệch chiều cao. */
+export function lines(I) {
+  const { d, w, h } = I, R = new Float32Array(h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) R[j] += d[j * w + i]; let low = Infinity; for (let j = 1; j < h; j++) low = Math.min(low, Math.max(R[j - 1], R[j])); for (let j = 0; j < h; j++) R[j] = Math.max(0, R[j] - low); const cut = Math.max(0.8, Math.max(...R) * 0.02), out = []; let j = 0; while (j < h) { if (R[j] <= cut) { j++; continue; } let e = j, m = 0; while (e < h && R[e] > cut) m = Math.max(m, R[e++]); let a = j, b = e; while (a < b && R[a] < Math.max(m * 0.03, (e - j) * 0.18)) a++; while (b > a && R[b - 1] < m * 0.24) b--; if (b - a >= 6) out.push([a, b]); j = e; }
+  return out.map(([y0, y1]) => { const C = new Float32Array(w), t = y1 - y0; for (let i = 0; i < w; i++) for (let q = y0; q < y1; q++) C[i] += d[q * w + i]; const gap = Math.max(3, t * 0.24), words = []; let i = 0; while (i < w) { if (C[i] <= 0.5) { i++; continue; } let e = i, hole = 0, end = i, sum = 0; while (e < w && hole < gap) { if (C[e] > 0.5) { end = e; hole = 0; } else hole++; sum += C[e]; e++; } if (sum > t * 0.5) words.push([i, end + 1]); i = e; } return { y0, y1, words }; }).filter(l => l.words.length);
+}
+
+// ---------- So với mẫu chữ ----------
+const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+/** Lấy lại một vùng của ảnh ở cỡ khác, trung bình theo diện tích để chữ nhỏ không bị rỗ. */
+function shrink(P, w, x0, y0, x1, y1, tw, th) { const o = new Float32Array(tw * th), sx = (x1 - x0) / tw, sy = (y1 - y0) / th; for (let j = 0; j < th; j++) { const ya = y0 + j * sy, yb = ya + sy; for (let i = 0; i < tw; i++) { const xa = x0 + i * sx, xb = xa + sx; let s = 0, n = 0; for (let y = Math.floor(ya); y < yb; y++) { const fy = Math.min(y + 1, yb) - Math.max(y, ya); for (let x = Math.floor(xa); x < xb; x++) { const f = fy * (Math.min(x + 1, xb) - Math.max(x, xa)); s += f * (P[y * w + x] || 0); n += f; } } o[j * tw + i] = n ? s / n : 0; } } return o; }
+/** Dải chữ từ hàng y0 tới y1 ép còn n hàng, cộng dồn theo chiều ngang: sau đó lấy bất kỳ đoạn cột nào ở bất kỳ bề ngang nào cũng rẻ. */
+function band(I, y0, y1, n) { const K = y0 * 8192 + y1 * 2 + (n === N ? 1 : 0); I.pre ??= new Map(); let F = I.pre.get(K); if (F) return F; const w = I.w, sy = (y1 - y0) / n; F = new Float64Array((w + 1) * n); for (let j = 0; j < n; j++) { const a = y0 + j * sy, b = a + sy, R = j * (w + 1); for (let y = Math.floor(a); y < b && y < I.h; y++) { const f = (Math.min(y + 1, b) - Math.max(y, a)) / sy, r = y * w; for (let x = 0; x < w; x++) F[R + x + 1] += f * I.d[r + x]; } for (let x = 1; x <= w; x++) F[R + x] += F[R + x - 1]; } I.pre.set(K, F); return F; }
+function slice(F, w, n, p, q, tw) { const o = new Float32Array(tw * n), s = (q - p) / tw; for (let j = 0; j < n; j++) { const R = j * (w + 1); let last = F[R + p]; for (let i = 0; i < tw; i++) { const x = Math.min(w, p + (i + 1) * s), a = Math.floor(x), v = a >= w ? F[R + w] : F[R + a] + (F[R + a + 1] - F[R + a]) * (x - a); o[j * tw + i] = (v - last) / s; last = v; } } return o; }
+const unit = a => { let m = 0; for (const v of a) m += v; m /= a.length; let q = 0; for (let i = 0; i < a.length; i++) { a[i] -= m; q += a[i] * a[i]; } q = Math.sqrt(q) || 1; for (let i = 0; i < a.length; i++) a[i] /= q; return a; };
+const TRY = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
+/** Độ giống nhau (-1 đến 1) của cột p..q trong mẫu T với cột p+dx..q+dx trong dải S, cùng cao N. */
+function like(T, tw, S, sw, p, q, dx) { let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0; const u = Math.max(p, -dx), v = Math.min(q, sw - dx); for (let j = 0; j < N; j++) for (let i = u; i < v; i++) { const m = T[j * tw + i], z = S[j * sw + i + dx]; a += m; b += z; aa += m * m; bb += z * z; ab += m * z; n++; } if (n < (q - p) * N * 0.8) return 0; const c = Math.sqrt((aa - a * a / n) * (bb - b * b / n)); return c > 1e-6 ? (ab - a * b / n) / c : 0; }
+/** Mắt đọc: glyphs là bảng chữ (web/glyphs.json), names là mọi cái tên có thể gặp, kể cả món không có giá để không nhận nhầm. */
+export class Sight {
+  constructor(glyphs, names) { this.H = glyphs.h; this.g = new Map(Object.entries(glyphs.g).map(([c, [w, l, r, s]]) => [c, { w, l, r, p: s ? bytes(s) : null }])); const O = this.g.get('H'); let a = this.H, b = 0; for (let j = 0; j < this.H; j++) for (let i = 0; i < O.w; i++) if (O.p[j * O.w + i] > 127) { a = Math.min(a, j); b = j + 1; } this.cap = [a, b];
+    this.all = [...new Set(names)].map(n => this.make(n)).filter(Boolean).sort((a, b) => a.w - b.w); this.count = Array.from({ length: 99 }, (_, i) => ({ c: i + 1, ...this.make(`${i + 1}x`) })); }
+  /** Vẽ một cái tên bằng bảng chữ rồi thu về cỡ chuẩn; at là vị trí từng từ. */
+  make(name) {
+    const text = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'"), G = [...text].map(c => this.g.get(c)); if (!text || G.some(x => !x)) return null;
+    const H = this.H, W = G.reduce((a, x) => a + x.l + x.w + x.r, 0) + 8, P = new Float32Array(W * H), X = [4]; let x = 4; for (const q of G) { x += q.l; if (q.p) for (let j = 0; j < H; j++) for (let i = 0; i < q.w; i++) P[j * W + x + i] = Math.max(P[j * W + x + i] || 0, q.p[j * q.w + i] / 255); x += q.w + q.r; X.push(x); }
+    const [a, b] = this.cap, s = N / (b - a), C = new Float32Array(W); for (let i = 0; i < W; i++) for (let j = a; j < b; j++) C[i] += P[j * W + i];
+    const at = []; for (let q = 0, from = 0; q <= text.length; q++) if (q === text.length || text[q] === ' ') { if (q > from) { let u = Math.max(0, X[from] - 3), v = Math.min(W, X[q] + 3); while (u < v && C[u] <= 0.5) u++; while (v > u && C[v - 1] <= 0.5) v--; at.push([u, v]); } from = q + 1; }
+    const p = at[0][0], q = at[at.length - 1][1], w = Math.max(3, Math.round((q - p) * s)), z = shrink(P, W, p, a, q, b, w, N), hw = Math.max(2, w >> 1); return { n: name, w, a: z, hw, half: unit(shrink(z, w, 0, 0, w, N, hw, N / 2)), at: at.map(([u, v]) => [Math.round((u - p) * s), Math.max(Math.round((u - p) * s) + 2, Math.min(w, Math.round((v - p) * s)))]) };
+  }
+  /** Tên giống nhất với đoạn chữ từ cột p tới cột q: lọc theo bề ngang, chấm cả dải, rồi chấm kỹ từng từ; đỉnh, chân và từng từ được xê dịch một chút vì chữ nhỏ lệch một điểm ảnh là thấy khác. */
+  best(I, l, p, q, set = this.all, give = 0.06) {
+    const t = l.y1 - l.y0; let top = null; for (const [u, v] of t < 24 ? TRY.slice(0, 5) : TRY.slice(0, 3)) { const y0 = Math.max(0, l.y0 + u), y1 = Math.min(I.h, l.y1 + v); if (y1 - y0 < 6) continue; const r = this.match(I, { y0, y1 }, p, q, set, give); if (r && r.v > (top?.v || 0)) top = r; if (top?.v > 0.8 || !u && !v && !(r?.v > 0.42)) break; } return top;
+  }
+  match(I, l, p, q, set, give) {
+    const { y0, y1 } = l, A = (q - p) * N / (y1 - y0), lo = A * (1 - give) - 2, hi = A * (1 + give) + 2; let a = 0, b = set.length; while (a < b) { const m = a + b >> 1; if (set[m].w < lo) a = m + 1; else b = m; }
+    const cache = new Map(), small = new Map(), top = [], take = 4, cutout = (w, u, v) => { const K = w * 100 + u * 10 + v; let S = cache.get(K); if (!S) cache.set(K, S = slice(band(I, Math.max(0, y0 + u), Math.min(I.h, y1 + v), N), I.w, N, p, q, w)); return S; };
+    for (let i = a; i < set.length && set[i].w <= hi; i++) { const t = set[i], T = t.half; let S = small.get(t.hw); if (!S) small.set(t.hw, S = unit(slice(band(I, y0, y1, N / 2), I.w, N / 2, p, q, t.hw))); let v = 0; for (let m = 0; m < T.length; m++) v += T[m] * S[m]; if (v > 0.25 && (top.length < take || v > top[take - 1][0])) { top.push([v, t]); top.sort((x, y) => y[0] - x[0]); if (top.length > take) top.pop(); } }
+    if (!top.length || top[0][0] < 0.3) return null; let v = 0, n = null, next = 0, second = ''; for (const [, t] of top) { let f = 0; for (const [g, z] of TRY) { if ((g || z) && f < 0.5) break; const S = cutout(t.w, g, z); let sum = 0, all = 0; for (const [u, e] of t.at) { let m = 0; for (let dx = -3; dx <= 3; dx++) m = Math.max(m, like(t.a, t.w, S, t.w, u, e, dx)); sum += m * (e - u); all += e - u; } f = Math.max(f, sum / all); } if (f > v) { next = v; second = n?.n || ''; v = f; n = t; } else if (f > next) { next = f; second = t.n; } } if (!n) return null; const r = { v, n: n.n, t: n, next, second }; if (v - next < 0.12 && next > 0.5) r.clear = this.apart(n, top.find(x => x[1].n === second)?.[1], cutout); return r;
+  }
+  /** Hai tên gần như nhau ("Level 18", "Level 19"): chỉ chấm những từ mà hai tên khác nhau. Trả về phần hơn của tên thứ nhất, từ 0,08 trở lên là chắc. */
+  apart(a, b, cutout) {
+    if (!b) return 1; const A = a.n.split(' '), B = b.n.split(' '), n = Math.min(A.length, B.length); if (A.length !== a.at.length || B.length !== b.at.length) return 0; let l = 0, r = 0; while (l < n && A[l] === B[l]) l++; while (r < n - l && A[A.length - 1 - r] === B[B.length - 1 - r]) r++; // bỏ các từ giống nhau ở đầu và cuối
+    let win = 0, best = 0; for (const [g, z] of TRY) { const score = (t, m) => { const S = cutout(t.w, g, z); let x = 0, w = 0; for (let i = l; i < m - r; i++) { const [u, e] = t.at[i]; let v = 0; for (let dx = -3; dx <= 3; dx++) v = Math.max(v, like(t.a, t.w, S, t.w, u, e, dx)); x += v * (e - u); w += e - u; } return w ? x / w : 0; }; const x = score(a, A.length), y = score(b, B.length); if (Math.max(x, y) > best) { best = Math.max(x, y); win = x - y; } } return win;
+  }
+  /** Một dòng chữ: tên món, và số lượng nếu có "5x" đứng trước. Mảnh thừa ở đầu hay cuối chỉ được bỏ qua khi là số lượng hoặc hẹp như cột sáng, để "Pearl Ring of Eviction" không bị đọc thành "Pearl Ring". */
+  line(I, l) {
+    const X = l.words, h = l.y1 - l.y0, thin = ([a, b]) => b - a < h * 0.8; let top = null; for (let i = 0; i < Math.min(4, X.length); i++) {
+      let c = 1, miss = i; if (i) { const count = (a, b) => { if (b - a > h * 3.8) return 0; const n = this.best(I, l, a, b, this.count, 0.25); return n && n.v > 0.6 ? n.t.c : 0; }, all = count(X[0][0], X[i - 1][1]), one = all || i > 1 && X.slice(0, i - 1).every(thin) && count(...X[i - 1]) || 0; if (one) { c = one; miss = all ? 0 : i - 1; } else if (!X.slice(0, i).every(thin)) continue; } // "12x" có khi tách thành "1" và "2x"
+      for (let j = X.length; j > Math.max(i, X.length - 3); j--) { if (j < X.length && !X.slice(j).every(thin)) break; const r = this.best(I, l, X[i][0], X[j - 1][1]); if (!r) continue; const v = r.v - 0.05 * (X.length - j + miss); if (v > (top?.v || 0)) top = { n: r.n, v, q: c, next: r.next, second: r.second, clear: r.clear ?? 1 }; if (v > 0.93) return top; } } return top;
+  }
+  /** Có đáng đem so tên không: chữ cao vừa khung (I null), rồi nét chữ dày thưa như chữ thật. */
+  worth(b, I, l) {
+    const t = l.y1 - l.y0, X = l.words, a = X[0][0], e = X[X.length - 1][1]; if (X.length > 14 || e - a < t * (I ? 1.7 : 1)) return false; if (!I) return b.soft ? t > b.h * 0.5 : t > b.h * 0.27 && t < b.h * 0.85;
+    let cross = 0, full = 0; for (const f of [0.35, 0.55, 0.75]) { const y = Math.round(l.y0 + t * f); let on = false; for (let x = a; x < e; x++) { const v = I.d[y * I.w + x] > 0.5; if (v && !on) cross++; on = v; if (v) full++; } } const per = cross / 3 / ((e - a) / t); return per > 0.9 && per < 5 && full < (e - a) * 3 * 0.65;
+  }
+  /** Từ một khúc chữ, dò sang hai bên theo màu chữ và màu nền cho tới hết nhãn: khung tìm được có khi chỉ ôm một phần, vì cột sáng cắt ngang.
+      Dừng khi quãng trống dài hơn một khoảng trắng, khi gặp vùng lạ dài hơn một cột sáng (đã ra ngoài nhãn), hoặc khi gặp viền. */
+  trace(D, W, H, b, T, l) {
+    const t = l.y1 - l.y0, y0 = b.y + l.y0, y1 = b.y + l.y1, c = b.c, far = Math.round(t * 0.95), wide = Math.round(t * 0.8), out = [], X = l.words; let mid = 0, big = 0; for (const [p, q] of X) if (q - p > big) { big = q - p; mid = p + q >> 1; } mid += b.x;
+    for (const d of [-1, 1]) { let last = mid, blank = 0, odd = 0; for (let x = mid; x > 1 && x < W - 2; x += d) { let bg = 0, tx = 0, all = 0; for (let y = y0; y < y1; y++) { const p = (y * W + x) * 4, a = Math.abs(D[p] - c[0]) + Math.abs(D[p + 1] - c[1]) + Math.abs(D[p + 2] - c[2]), z = Math.abs(D[p] - T[0]) + Math.abs(D[p + 1] - T[1]) + Math.abs(D[p + 2] - T[2]); all++; if (z < 100 && z < a) tx++; else if (a < 105) bg++; else { const m = Math.abs(a + z - Math.abs(T[0] - c[0]) - Math.abs(T[1] - c[1]) - Math.abs(T[2] - c[2])); if (m < 40) bg += 0.7; } }
+      if (tx > all * 0.9) { let e = 0; for (const y of [y0 - 3, y0 - 5, y1 + 2, y1 + 4]) if (y >= 0 && y < H) { const p = (y * W + x) * 4; if (Math.abs(D[p] - T[0]) + Math.abs(D[p + 1] - T[1]) + Math.abs(D[p + 2] - T[2]) < 110) e++; } if (e >= 3) break; }
+      if (bg + tx < all * 0.62) { odd++; blank++; if (odd > wide) break; continue; } odd = Math.max(0, odd - 1); if (tx >= Math.max(1, all * 0.1)) { last = x; blank = 0; } else if (++blank > far) break; } out.push(last); }
+    const p = Math.max(1, Math.round(t * 0.22)), x = Math.max(0, out[0] - 2), y = Math.max(0, y0 - p), z = Math.min(W, out[1] + 3), h = Math.min(H, y1 + p) - y; return { x, y, w: z - x, h, c };
+  }
+  /** Mọi nhãn đọc được trên ảnh RGBA (hoặc một khúc ngang của ảnh cao tall): [{ x, y, w, h, n (tên), q (số lượng), v (độ khớp 0-1), color (màu chữ), bg (màu nền) }]. Khung chắc nhất đọc trước; chỗ nào đã đọc được tên thì các khung thừa ở đó bỏ qua, chỗ nào thử nhiều lần không ra thì thôi. */
+  read(D, W, H, { least = 0.74, tall = H, log } = {}) {
+    const out = [], tries = new Map(), k = tall / 1080, cell = Math.max(6, Math.round(12 * k)), done = (x, y) => out.some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
+    const known = new Set(); for (const b of [...boxes(D, W, H, { tall }), ...texts(D, W, H, tall)]) {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2; if (done(cx, cy)) continue; const at = `${Math.round(cx / cell / 3)},${Math.round(cy / cell)}`, n = tries.get(at) || 0; if (n >= 8) continue; let top = null, tried = false;
+      if (!b.c) { b.c = ground(D, W, b.x, b.y, b.w, b.h); if (!b.c || Math.abs(b.c[0] - b.rim[0]) + Math.abs(b.c[1] - b.rim[1]) + Math.abs(b.c[2] - b.rim[2]) < 60) { tries.set(at, n + 0.25); continue; } } // viền phải khác màu nền
+      for (const T of inks(D, W, b)) { for (const s of lines(ink(D, W, b, T))) { if (!this.worth(b, null, s)) continue; const pl = s.words[0][0], pr = b.w - s.words[s.words.length - 1][1], ht = s.y1 - s.y0, whole = !b.soft && Math.abs(pl - pr) <= ht * 0.35 + 2 && Math.min(pl, pr) >= 0 && Math.max(pl, pr) < ht * 1.1; for (const q of whole ? [b, this.trace(D, W, H, b, T, s)] : [this.trace(D, W, H, b, T, s)]) { if (q !== b && whole && top?.v > 0.8) break; const key = `${q.x >> 2},${q.x + q.w >> 2},${q.y >> 1},${q.h >> 2},${T[0] >> 5},${T[1] >> 5},${T[2] >> 5}`; if (known.has(key) || q.w > W * 0.45) continue; known.add(key); const I = ink(D, W, q, T); for (const l of lines(I)) { if (q !== b && l.y1 - l.y0 < q.h * 0.5 || !this.worth(q, I, l)) continue; tried = true; const r = this.line(I, l); log?.(q, T, l, r); if (r && r.v >= least && (r.clear >= 0.08 || r.v - r.next >= 0.06) && r.v > (top?.v || 0)) { const t = l.y1 - l.y0, a = q.x + l.words[0][0], e = q.x + l.words[l.words.length - 1][1], y = q.y + l.y0; top = { x: Math.round(a - t * 0.36), y: Math.round(y - t * 0.48), w: Math.round(e - a + t * 0.72), h: Math.round(t * 1.96), color: T, bg: b.c, ...r }; } } } } if (top?.v > 0.88) break; }
+      tries.set(at, n + (tried ? 1 : 0.25)); if (top && !done(top.x + top.w / 2, top.y + top.h / 2)) out.push(top);
+    } return out.sort((a, b) => a.y - b.y || a.x - b.x);
+  }
+}

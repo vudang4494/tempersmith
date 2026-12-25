@@ -15,7 +15,8 @@ import { mePage, setView } from './me-ui.js';
 import { menu } from './menu.js';
 import { brief, doneFrom, playing, pulseOf, skipFrom, tookFirst } from './brief.js';
 import { listed, priceView, sellOf, sellSoon, sellView } from './worth-ui.js';
-import { applyDock, dockOf, feedDemo, nearPage } from './near-ui.js';
+import { applyDock, dockOf, feedDemo, nearPage, setLoot } from './near-ui.js';
+import { lootOf, onShot, wakeEyes } from './lens-ui.js';
 import { hintFor, marketPage } from './market-ui.js';
 import { missing, take, lastHour, route } from './market.js';
 import { newPage } from './new-ui.js';
@@ -51,6 +52,7 @@ const makeBrief = () => brief({ game, recent, pulse, again: cast });
 function cast() { clearTimeout(castAt); castAt = setTimeout(() => { try { const b = makeBrief(); wire?.postMessage({ brief: b }); if (page === 'near') feedDemo(b); } catch (e) { console.warn(e.message); } }, 90); }
 const COMMANDS = {
   hello: () => {}, done: c => doneFrom(c.id), skip: c => skipFrom(c.id), took: () => tookFirst(), char: c => pickChar(c.id), link: c => openLink(c.url), watch: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }).catch(() => {}); save(); },
+  loot: () => setLoot({ on: true }, game.game || char().game),
   tier: c => { S.mapTier = { ...S.mapTier, [char().id]: c.t }; save(); }, open: c => { if (c.item) { const x = recent.find(r => r.id === c.item); if (x) { open(x.text); return; } } go(c.page || 'me', c.sub); }
 };
 /** Lệnh từ bảng: làm đúng như khi bấm trong cửa sổ chính. */
@@ -301,8 +303,8 @@ render(); freshPrices().then(tickMarket); checkVersion(); setInterval(freshPrice
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */
 function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (!e.old && (r === 'zone' || r === 'level') && char().game === e.game) { const p = pulseOf(r, char()); if (p) pulse = p.k === 'zone' && S.log.note === false ? { ...p, title: null } : p; } if (r || e.kind === 'zone') cast(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }
-listen({ game: onGame, dock: d => { if (d.side) { S.dock = { ...dockOf(), side: d.side, y: d.y }; save(); if (page === 'near') keep(); cast(); } }, pob: got => { message = takePob(got); render(); }, item: t => { try { open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, market: async () => { await loadMarket(); refresh(); keep(); }, log: onLog });
+listen({ game: onGame, shot: d => onShot(d, cast), dock: d => { if (d.side) { S.dock = { ...dockOf(), side: d.side, y: d.y }; save(); if (page === 'near') keep(); cast(); } }, pob: got => { message = takePob(got); render(); }, item: t => { try { open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, market: async () => { await loadMarket(); refresh(); keep(); }, log: onLog });
 if (HOST && S.log.on) api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {});
 document.addEventListener('paste', e => { if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t) || looksLikeCode(t)) { e.preventDefault(); open(t); } });
 window.tempersmith = { open, go, state: () => S, persist, log: onLog };
-applyDock(); cast(); document.body.dataset.ready = '1';
+applyDock(); cast(); if (HOST && lootOf().on) setTimeout(() => wakeEyes(char().game)?.catch(() => {}), 4000); document.body.dataset.ready = '1';

@@ -13,6 +13,7 @@ import { treeOf } from './tree-ui.js';
 import { graft } from './tree.js';
 import { swaps } from './hunt.js';
 import { bestRoutes } from './market-ui.js';
+import { lastLoot, lootOf, short } from './lens-ui.js'; import { grade } from './loot.js';
 import { say } from './lines-vi.js'; import { glue } from './lines-gram.js';
 
 const flat = x => h('p', null, x).textContent.replace(/\s+/g, ' ').trim(), gain = c => ({ dmg: Math.abs(c.dmg) >= 0.001 ? pct1(c.dmg) : null, tough: Math.abs(c.tough) >= 0.001 ? pct1(c.tough) : null });
@@ -48,10 +49,12 @@ function mapStrings(ch, P, again) {
   if (strings.k === k) return { ...out, ...strings.v }; if (E.at !== 'ready' || !holds(ch) || E.scan) return { ...out, wait: true };
   strings = { k, v: { wait: true } }; rankAll(ch, tier, hard).then(r => { const a = stringFor(r, ch, true), b = stringFor(r, ch, false); if (strings.k !== k) return; strings.v = { safe: a.on.length ? a.text : '', risky: b.on.length ? b.text : '', n: a.on.length }; again(); }, () => { if (strings.k === k) { strings = { k, v: { fail: true } }; again(); } }); return { ...out, wait: true };
 }
+/** Đống loot vừa soi trên màn hình: món đáng giá nhất đứng đầu. */
+function lootBox(g) { const o = lootOf(), l = lastLoot(), snap = priceSnap(g), p = v => { const [a, u] = short(v, snap, g); return `${a} ${u.replace(' Orb', '')}`; }; return { on: o.on, key: o.key, items: l?.g === g && Date.now() - l.at < 18e5 ? l.items.slice(0, 6).map(x => ({ n: x.n, q: x.q, of: x.kind === 'maybe' ? x.of : 0, most: x.kind === 'maybe' ? x.names[0] : '', lv: grade(x, snap.divine), price: x.kind === 'maybe' ? T(`tới ${p(x.each)}`, `up to ${p(x.each)}`) : p(x.total) })) : [], total: l?.g === g && l.items.length ? p(l.items.reduce((a, x) => a + x.total, 0)) : '' }; }
 /** Toàn bộ những gì bảng cần. pulse: việc vừa xảy ra trong game. recent: các món vừa copy. */
 export function brief({ game = null, pulse = null, recent = [], again = () => {} } = {}) {
   const ch = playing(game?.game), dock = S.dock || {}; if (!ch) return { lang: S.lang, g: game?.game, none: true, dock };
-  const g = ch.game, base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', watch: !!S.watch, log: !!S.log?.on, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, routes: bestRoutes(g), money: g === 'poe2' ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
+  const g = ch.game, base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', watch: !!S.watch, log: !!S.log?.on, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, loot: lootBox(g), routes: bestRoutes(g), money: g === 'poe2' ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
   if (!ch.code) return { ...base, blank: true }; const P = planOf(ch); if (!P.base) return { ...base, wait: E.error && E.at === 'error' ? 'error' : 'load' };
   const { aim, now, R } = P, d = danger(ch, P), steps = stepsOf(ch, P), sum = steps.length ? P.onRoad ? aim.leg ? T(`Để đủ trâu cho ${spot(aim)}`, `To be ready for ${spot(aim)}`) : T(`Để an toàn ở bậc ${aim.t}`, `To be safe at tier ${aim.t}`) : T(`Đáng tiền nhất trong ${fmt(P.p.budget, g)}`, `Best value within ${fmt(P.p.budget, g)}`) : '';
   return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '' };

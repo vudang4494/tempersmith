@@ -1,4 +1,4 @@
-// Cửa sổ nổi trên game: chỉ vẽ những gì cửa sổ chính gửi sang và báo lại lệnh. Không gửi phím nào vào game, không đọc màn hình.
+// Cửa sổ nổi trên game: chỉ vẽ những gì cửa sổ chính gửi sang và báo lại lệnh. Không gửi phím nào vào game.
 import { S, api, listen, loadLite } from './common.js';
 import { makeBoard } from './dock-ui.js';
 

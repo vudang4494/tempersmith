@@ -91,6 +91,8 @@ type dock struct {
 
 	drag, moved bool
 	from        point
+
+	lens *lens
 }
 
 // want nhận lệnh từ giao diện.
@@ -119,7 +121,7 @@ func (d *dock) watch(a *app, ours func(uintptr) bool, do func(func())) {
 	var game uintptr
 	var name string
 	var at area
-	var shown, held, near bool
+	var shown, held, shot, near bool
 	for n := 0; ; n++ {
 		time.Sleep(20 * time.Millisecond)
 		fg, _, _ := pFront.Call()
@@ -149,6 +151,15 @@ func (d *dock) watch(a *app, ours func(uintptr) bool, do func(func())) {
 			a.emit("dock", map[string]any{"toggle": true})
 		}
 		held = key
+		snap := near && d.set.Loot && down(uintptr(d.set.LootKey)) && !(d.set.LootKey == 0x73 && down(vkMenu)) // nhiều người giữ Alt để hiện loot nên Alt không chặn, trừ Alt+F4
+		if snap && !shot {                                                                                     // đúng lúc phím vừa xuống: một lần bấm, một lần chụp
+			board := area{}
+			if shown {
+				board = at
+			}
+			go d.lens.shoot(a, game, name, board, do)
+		}
+		shot = snap
 		in, ok := area{}, false
 		if near && d.set.On {
 			if m, _, _ := pIconic.Call(game); m == 0 {
@@ -181,6 +192,7 @@ func (d *dock) watch(a *app, ours func(uintptr) bool, do func(func())) {
 			}
 		}
 		d.mu.Unlock()
+		d.lens.tick(near, do)
 
 		switch {
 		case !ok:
