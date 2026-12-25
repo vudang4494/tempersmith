@@ -1,30 +1,29 @@
-**The app now knows which version each unique belongs to, and tries jewels and Foulborn items too**
+**Play and read the app at the same time: a board on top of the game, and what every drop is worth**
 
 **New**
-- **All uniques this league** (Character, Unique items). A picture library of 1,350 PoE1 and 510 PoE2 uniques: new this league, just changed, on sale now, not listed, no longer drops. A changed item shows the old value struck through next to the new one, for 3.30 and for every earlier change. Search by name or modifier, filter by type, and click an item to try it on your character.
-- **Unique jewels are tried** in your open sockets: jewels with a radius in each one, others in the weakest one. The gear panel shows the jewels you have socketed.
-- **PoE1 Foulborn uniques are tried**, with the exact changed lines that are on sale.
-- **Items with hundreds of versions** (Replica Dragonfang's Flight, Prism of Belief) are tried in the version of the skills you use. Before, only the first ten in alphabetical order were.
-- **Old items on a pasted character are named**: which item, which lines are outdated, and since which version.
-- Prices now include unique jewels, flasks, tinctures and charms.
+- **Board over the game.** A small tab at the edge of the game window. Click it or press F4: next steps, how many hits you survive in this area, your next passives, a stash search for safe maps, and the last items you copied. The game keeps the keyboard and mouse. The tab warns you as you enter an area that can kill you and tells you which passive to take after a level-up. It appears only while PoE1 or PoE2 is in front, switches to the character you play there, and can be dragged to either side.
+- **What a drop is worth.** Press Ctrl+C on an item in game. Uniques, orbs, runes and essences show their Hardcore price. For Magic and Rare items the panel shows the cost to craft the same good modifiers again and the one extra craft with the best average gain: what to use, the odds of each modifier that sells, and the value after it. If nothing pays off, it says to sell.
+- **Trade site beside the game.** *See live listings* opens the real trade site in a window next to the game with the modifiers filled in.
+- **Copy buttons** on the board put an item name, a passive or a map search on your clipboard, ready to paste.
+
+**Changed**
+- **One menu on the left**, grouped by what you want to do: your character, mapping, craft, start fresh. The tabs inside tabs are gone.
+- **The home page fits one screen**: the verdict, the road to each tier, one list of steps and your gear side by side. The first step used to be below the fold. A step opens when you click it.
+- Every page fills the space it has, in small windows too. The menu turns into icons, then into a sheet on a phone.
+- The app keeps calculating while the game covers it.
 
 **Fixed**
-- 106 outdated versions of uniques were tried as if they still dropped (Bubonic Trail, Bitterbind Point, Doryani's Delusion, Guiding Palm and others). They are gone.
-- Uniques whose version is chosen by group (Doedre's Tongue, Ralakesh's Impatience, The Unborn Lich and others) were tried several times with the same lines. Each version now has its own.
-- Mjölner, Taryn's Shiver, Precursor's Emblem and other names that the market spells differently now find their price.
-- An item worn from the app's own list could show lines of two versions at once.
-- About 210 unique weapons and foci, Mjölner and Atziri's Disfavour among them, showed the picture of their base. They have their own now.
-- Prices, builds and updates are asked for again when GitHub is busy for a moment, instead of showing an error at once.
-- Materials: a material nobody sells in this league says so and marks its price as an estimate. Harvest sources follow 3.30: Sacred Flora in maps, crafting at the Horticrafting Station in your hideout.
+- The card shown on hovering an item could stay on screen after leaving the page.
+- The panel left an empty strip at the bottom when its content got shorter.
 
 **Tiếng Việt**
-- **Kho Unique của mùa** (Nhân vật, Đồ Unique): kho hình 1.350 món PoE1 và 510 món PoE2. Lọc theo mới mùa này, vừa đổi chỉ số, đang có người bán, không ai rao, đã ngừng rớt. Món vừa đổi thì số cũ gạch ngang nằm cạnh số mới. Bấm vào món nào là mặc thử lên nhân vật của bạn.
-- **Thử cả jewel Unique** vào ổ đang mở trên cây, và **bản Foulborn** của PoE1 với đúng những dòng đang rao bán. Món có hàng trăm bản thì thử bản của đúng skill bạn dùng.
-- **Dán mã có món của phiên bản cũ** thì app gọi tên món, các dòng lỗi thời và bản nào đã đổi nó.
-- Sửa: 106 bản cũ của đồ Unique từng bị đem thử như món đang rớt; Mjölner, Taryn's Shiver và các tên có dấu nay khớp giá; khoảng 210 vũ khí và focus Unique có hình của chính nó; nguyên liệu không ai bán ở mùa này được ghi rõ; nguồn lifeforce theo đúng bản 3.30.
+- **Bảng nổi trên game.** Thẻ nhỏ ở mép cửa sổ game, bấm vào hoặc bấm F4 là mở: việc nên làm, khu này chịu được mấy đòn, điểm passive kế tiếp, chuỗi tìm map an toàn, các món vừa copy. Game vẫn giữ bàn phím và chuột. Vào khu dễ chết thì thẻ báo trước, lên level thì chỉ điểm nên lấy.
+- **Món vừa nhặt đáng bao nhiêu.** Bấm Ctrl+C lên món đồ: Unique, orb, rune, essence hiện giá Hardcore; đồ Magic và Rare hiện tiền craft lại món y như vậy và một cách craft thêm có lời trung bình cao nhất, kèm tỉ lệ và giá trị nếu trúng. Không cách nào có lời thì app bảo bán luôn.
+- **Trang trade thật mở cạnh game**, đã điền sẵn các dòng của món đó.
+- **Một menu bên trái** xếp theo việc bạn muốn làm, trang chính gọn trong một màn hình, việc nào cần xem thì bấm vào mới mở ra.
 
-**Limits.** "Not listed" means nobody sells it in Hardcore at this moment; it can be a very rare drop. "No longer drops" is Path of Building's own mark, and an item that is on sale this league overrides it. A few items that Path of Building does not have yet (Zalatl's Ire, Gatecrasher, Goldshaper) are listed with a price but cannot be tried. Timeless jewels, Thread of Hope, cluster jewels and jewels that combine two or three random lines (Watcher's Eye, Against the Darkness) are not tried: a trial of one alone would be meaningless. Flasks and charms are priced, not tried. Of 163 Foulborn versions on sale, about 14 are skipped because Path of Building does not have their lines.
+**Limits.** The game must run in Windowed Fullscreen or in a window; nothing can appear over exclusive fullscreen. Tested on Windows against a stand-in window with the game's title, not inside the game itself. The value of a Rare is an average crafting cost, not an asking price; PoE2 modifier odds are community estimates. The trade site may ask you to pass its security check; if it does not work in the window, choose your browser under *Beside the game*. The board is for Windows only. GGG does not approve individual tools.
 
-These are calculations, not played maps. Prices are Hardcore only, and that market is thin. While scanning, each extra core uses about 350 to 550 MB of memory; the helpers close a few seconds after the scan. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
+The app sends no input to the game and reads neither its screen nor its memory. It reads the clipboard once per Ctrl+C that you press, and writes it only when you press a Copy button. Prices are Hardcore only, and that market is thin. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 
 Item, currency, rune, gem, map, skill and ascendancy pictures belong to Grinding Gear Games. They come from the [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) exports of the game files and from the Path of Building repositories; see `web/art/README.txt`. Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

@@ -1,8 +1,10 @@
 # Tempersmith
 
-Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows, in English and Vietnamese. Paste your character and it answers three questions: what will kill you, which map tier you can run, and what to buy first. Point at an item, press Ctrl+C, and a panel next to your cursor says whether to wear it and what to craft next. [Tiếng Việt](README.vi.md)
+Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows, in English and Vietnamese. Paste your character and it answers three questions: what will kill you, which map tier you can run, and what to buy first. Play with a small board on top of the game: next steps, what is dangerous where you stand, your next passive. Point at an item, press Ctrl+C, and a panel at your cursor says whether to wear it, what it is worth and which craft pays off. [Tiếng Việt](README.vi.md)
 
 ![What kills this character, the price of every map tier, and what to buy in which order](docs/character.webp)
+
+![The board over the game, with its setup page and a working preview](docs/board.webp)
 
 ![Pointing at an equipped item shows it next to its replacement, as in the game](docs/hover.webp)
 
@@ -69,11 +71,35 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 
 **It keeps up by itself.** A job looks for new releases of both Path of Building projects every six hours, rebuilds engine, tree, modifiers, gems and monsters from their source, recalculates the reference numbers with the original program and publishes only when every test passes (`.github/workflows/pob.yml`). The app then fetches the package, checks its SHA-256 and uses it without reinstalling.
 
+## Beside the game
+
+A small tab sits at the edge of the game window. Click it, or press **F4**, and a board opens on top of the game. The game keeps the keyboard and mouse: clicking the board never takes them away. Drag the tab to either side. It is only there while the game is in front.
+
+- **Steps.** What to do next for this character, with the gain and the price. *Done* applies it and the list moves on. *Copy name* puts the item name on your clipboard for the stash, the Currency Exchange or the trade site.
+- **Area.** How many hits you survive where you stand, per damage type, and which Rare hurts most. The tab turns yellow or red when an area can kill you, and a short warning slides out as you enter.
+- **Tree.** Your next passives, best first. *Copy*, paste into the search box of the passive tree, and the point lights up. After a level-up the board tells you which one.
+- **Maps.** One button copies a stash search that lights up the maps this character can run, for the tier you choose.
+- **Items.** The last items you copied: wear or sell, and what they are worth. PoE2 also lists the three-to-one trades that are in profit right now.
+
+The board follows whichever game is in front, PoE1 or PoE2, and shows the character you play there.
+
+## What is this drop worth?
+
+<img src="docs/panel.webp" width="460" align="right" alt="A looted sceptre with +4 to Level of all Minion Skills: worth about 2.9 Divine, which craft to add, its odds and average gain">
+
+Press **Ctrl+C** on any item in game.
+
+- **Uniques, orbs, runes, essences and the like** show their Hardcore price at once, with the size of the stack. An unidentified unique lists what it could be.
+- **Magic and Rare items** show what it costs on average to craft the same good modifiers again. If you would not wear the item, the panel shows the one craft with the best average gain: what to use, the odds of each modifier that sells, the value after it, and whether a miss can hurt the item. When no craft pays off on average, it says to sell.
+- **See live listings** opens the real trade site in a window beside the game with those modifiers filled in. The app does not read that page. If its security check does not pass there, choose your browser under *Beside the game*.
+
+The value is a crafting cost, not an asking price: it ranks crafts well, but demand decides what a buyer pays. The gain is counted cautiously, with a cap on how much one modifier may add.
+
+<br clear="right">
+
 ## In game
 
 ![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.webp)
-
-<img src="docs/panel.webp" width="460" align="right" alt="The panel shown next to the cursor">
 
 - **Modifier by modifier.** Modifier 3 needs a Greater Essence of Grounding because this character is weak to lightning, modifier 4 an Exalted Orb or a Preserved Rib, each with the chance of every useful result.
 - **"I want this one."** Pick Life, a resistance or a skill level and see every sensible way to get it, best first.
@@ -83,8 +109,6 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 - **Plans from a white base** for any slot.
 - **Hardcore trade prices** of both games, taken from poe.ninja, refreshed every one to several hours (GitHub does not run schedules evenly), editable.
 - English and Vietnamese. English shows modifiers, items and mechanics exactly as the game writes them. Vietnamese keeps every item, gem and currency name in English, because the game has no Vietnamese client, and can leave modifier lines in the original English too.
-
-<br clear="right">
 
 ![Materials by item state, with what each one does on your item type](docs/materials.webp)
 
@@ -166,14 +190,16 @@ Download `Tempersmith.exe` from [Releases](../../releases) and run it. No instal
 
 The file is not code-signed, so SmartScreen may warn you. Compare it with `SHA256SUMS.txt`, or build it yourself. Every release is built from this repository by GitHub Actions.
 
-Run the game in *Windowed Fullscreen* so the panel can appear on top. **Ctrl+Alt+C** copies tiers and affix types too and gives the most accurate read.
+Run the game in *Windowed Fullscreen* so the board and the panel can appear on top. **Ctrl+Alt+C** copies tiers and affix types too and gives the most accurate read.
 
 ## Fair play
 
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
 - Never sends input to the game, never reads its memory or screen.
+- To place the board it asks Windows which window is in front and where it is, by its title. It checks whether the hotkey you chose (F4) is down, only while the game is in front. After you click the board, it hands the keyboard back to the game.
+- Writes the clipboard only when you press a *Copy* button.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
-- The trade button only opens your browser with a prepared link. The app does not call the trade API.
+- The trade button only opens the real trade site with a prepared link, in a window beside the game or in your browser. The app does not call the trade API and does not read the page. GGG's terms do not allow undocumented endpoints, so there are no live asking prices in the panel itself.
 - Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
 Grinding Gear Games does not approve individual tools and can change its policy. You use this at your own risk.
@@ -215,7 +241,7 @@ node ci/follow.mjs build                # all of the above plus engine and refer
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/worth.js` values a copied item, `web/brief.js` sums up the character for the board over the game (`web/dock-ui.js`, `dock_windows.go`), `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 

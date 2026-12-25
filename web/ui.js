@@ -1,5 +1,5 @@
 // Cửa sổ chính: Nhân vật, Soi đồ, Lò rèn, Sống sót, Tra cứu (nguyên liệu, gem, kèo), làm món mới, chỉnh nhân vật, cài đặt.
-import { coinPic, itemPic, rarityOf } from './art.js';
+import { coinPic, itemPic, rarityOf, unhint } from './art.js';
 import { wearing } from './doll.js';
 import { bestRunes, resOf } from './advice.js';
 import { GAMES } from './build-data.js';
@@ -14,7 +14,7 @@ import { huntPage, onFound } from './hunt-ui.js';
 import { mePage, setView } from './me-ui.js';
 import { menu } from './menu.js';
 import { brief, doneFrom, playing, pulseOf, skipFrom, tookFirst } from './brief.js';
-import { listed, priceView, sellOf, sellView } from './worth-ui.js';
+import { listed, priceView, sellOf, sellSoon, sellView } from './worth-ui.js';
 import { applyDock, dockOf, feedDemo, nearPage } from './near-ui.js';
 import { newPage } from './new-ui.js';
 import { looksLikeMap, mapPage, mapSummary, setMap } from './map-ui.js';
@@ -78,7 +78,7 @@ function render() {
   const wide = START() || WIDE.includes(page) || page === 'item' && !!char().code, open = document.body.classList.contains('menu-open'); document.body.className = `${START() ? 'at-start ' : ''}${wide ? 'wide ' : ''}at-${page}${open ? ' menu-open' : ''}`;
   const rail = $('rail'), y = rail.querySelector('.mgroups')?.scrollTop || 0; rail.replaceChildren(...menu({ page, go, newer, game, near: S.dock?.on !== false, pickChar, setLang: speak, redraw: persist, update })); const m = rail.querySelector('.mgroups'); if (m) m.scrollTop = y; $('side').replaceChildren(...(wide ? [] : side()));
   const kids = [{ me: () => mePage(meTools), map: () => mapPage({ redraw: () => { if (page === 'map') keep(); }, go }), new: () => newPage({ go: (p, m) => { go(p); if (m) { message = m; keep(); } }, say: m => { message = m; keep(); } }, char().game), item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { go, reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, chars: () => rosterPage({ redraw: m => { message = m || ''; copied = null; refresh(); keep(); }, go: (p, m) => { copied = null; S.slot = null; refresh(); persist(); go(p); if (m) { message = m; render(); } }, add }), settings: settingsPage, near: () => nearPage({ redraw: keep, game, send: command, brief: makeBrief, copy: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } }) }[page]()].flat(9).filter(Boolean);
-  $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(HOST && (page === 'me' || page === 'map') && S.watch !== true ? [allowBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids);
+  $('view').replaceChildren(...(S.ask ? [askBar()] : []), ...(HOST && (page === 'me' || page === 'map') && S.watch !== true ? [allowBar()] : []), ...(busy || message ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids); unhint();
 }
 
 const meTools = { redraw: m => { if (typeof m === 'string' && m) { message = m; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 12000); } refresh(); keep(); }, go: p => go(p), start: (base, want) => { aim(char(), base, want); save(); go('force'); } };
@@ -279,7 +279,7 @@ onRedraw(keep);
 await load(); await ready(); page = 'me';
 /* Bộ máy báo tiến độ dồn dập: vẽ lại tối đa 3 lần mỗi giây, và không vẽ khi người chơi đang kéo vạch hay gõ */
 let due = 0; onEngine(why => { if (why !== 'load') cast(); if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); if (page === 'tips') keep(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load' || why === 'tree'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, .tmap:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
-serve(async text => { if (looksLikeMap(text)) { setMap(text); if (page === 'map') keep(); return mapSummary(text); } const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; const r = await wear(d.ch, d.slot, text); const s = r && summary(r, text, d.ch); if (s) remember(text, { ...GRADE(s), dmg: s.dmg, tough: s.tough }); return s; });
+serve(async (text, what) => { if (what === 'sell') { const d = analyse(text); return d && !d.error ? sellSoon(d) : null; } if (looksLikeMap(text)) { setMap(text); if (page === 'map') keep(); return mapSummary(text); } const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; const r = await wear(d.ch, d.slot, text); const s = r && summary(r, text, d.ch); if (s) remember(text, { ...GRADE(s), dmg: s.dmg, tough: s.tough }); return s; });
 render(); freshPrices(); checkVersion(); setInterval(freshPrices, 30 * 6e4);
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */

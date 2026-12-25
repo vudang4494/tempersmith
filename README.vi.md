@@ -1,8 +1,10 @@
 # Tempersmith
 
-Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Đặt chuột lên món đồ, bấm Ctrl+C, bảng cạnh chuột nói có nên mặc không và craft gì tiếp. [English](README.md)
+Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Lúc chơi có một bảng nhỏ nổi trên game: việc nên làm, khu đang đứng nguy hiểm vì gì, điểm passive kế tiếp. Đặt chuột lên món đồ, bấm Ctrl+C, cạnh chuột hiện nên mặc hay bán, đáng bao nhiêu và craft thêm gì thì lời. [English](README.md)
 
 ![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.webp)
+
+![Bảng nổi trên cửa sổ game, chụp trên Windows](docs/board-vi.webp)
 
 ![Rê chuột vào món đang mặc: hiện món đó cạnh món nên thay, như bảng đồ trong game](docs/hover.webp)
 
@@ -56,11 +58,35 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 Đòn của boss là số trung bình Path of Building ước lượng. Combo nhiều đòn, mod riêng của quái Rare và đòn báo trước của boss cuối không nằm trong đó. Thứ không tính được (quả cầu Volatile, tầm nhìn hẹp) được chấm tay và có ghi rõ.
 
+## Cạnh game
+
+Ở mép cửa sổ game có một thẻ nhỏ. Bấm vào thẻ hoặc bấm **F4** thì bảng mở ra ngay trên game. Game vẫn giữ bàn phím và chuột, bấm vào bảng không làm mất. Kéo thẻ sang mép nào cũng được. Thẻ chỉ hiện khi game đang ở trước mặt.
+
+- **Việc.** Nên làm gì tiếp cho nhân vật này, được gì, tốn bao nhiêu. Bấm *Đã làm* thì danh sách tính tiếp từ đó. *Chép tên* đưa tên món vào clipboard để dán vào ô tìm của stash, Currency Exchange hay trang trade.
+- **Khu.** Ở khu đang đứng bạn chịu được mấy đòn của từng loại damage, con Rare nào đánh đau nhất. Khu dễ chết thì thẻ đổi sang vàng hoặc đỏ, và lúc bước vào có tin ngắn báo trước.
+- **Cây.** Các điểm passive kế tiếp, điểm đáng lấy nhất đứng đầu. Bấm *Chép*, dán vào ô tìm trên cây passive, điểm đó sáng lên. Vừa lên level thì bảng tự báo nên lấy điểm nào.
+- **Map.** Một nút chép chuỗi tìm kiếm, dán vào stash thì các map nhân vật này chạy được sẽ sáng lên.
+- **Món.** Các món vừa copy: mặc hay bán, đáng bao nhiêu. PoE2 còn có danh sách đổi 3 lấy 1 đang có lời.
+
+Bảng tự theo game đang mở, PoE1 hay PoE2, và lấy đúng nhân vật bạn chơi ở game đó.
+
+## Món vừa nhặt đáng bao nhiêu?
+
+<img src="docs/panel.webp" width="460" align="right" alt="Nhặt được Sceptre +4 Level Minion: đáng khoảng 2.9 Divine, nên craft thêm gì, tỉ lệ và lời trung bình">
+
+Bấm **Ctrl+C** lên món đồ trong game.
+
+- **Unique, orb, rune, essence…** hiện ngay giá Hardcore, tính theo số lượng đang cầm. Unique chưa giám định thì liệt kê các món có thể ra.
+- **Đồ Magic và Rare** hiện số tiền trung bình phải bỏ ra để craft lại đúng các dòng tốt đó. Nếu bạn không mặc món này, bảng chỉ một cách craft thêm có lời trung bình cao nhất: dùng gì, tỉ lệ ra từng dòng bán được, trúng thì món đáng bao nhiêu, trượt có mất gì không. Không cách nào có lời thì app bảo bán luôn.
+- **Xem giá đang rao** mở trang trade thật trong một cửa sổ cạnh game, đã điền sẵn các dòng đó. App không đọc trang này. Nếu bước kiểm tra bảo mật của trang không qua được ở đó, chọn mở bằng trình duyệt trong mục *Cạnh game*.
+
+Con số là tiền craft lại, không phải giá rao: dùng để so các cách craft thì tốt, còn người mua trả bao nhiêu là do nhu cầu. Phần lời được tính dè dặt, mỗi dòng chỉ được cộng tới một mức trần.
+
+<br clear="right">
+
 ## Trong game
 
 ![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.webp)
-
-<img src="docs/panel.webp" width="460" align="right" alt="Bảng gợi ý cạnh chuột">
 
 - **Từng dòng một.** Dòng 3 dùng Greater Essence of Grounding vì nhân vật này đang yếu Sét, dòng 4 dùng Exalted Orb hoặc Preserved Rib, kèm tỉ lệ ra từng dòng hữu ích.
 - **"Tôi muốn dòng này."** Chọn Life, kháng hay +level skill, app liệt kê mọi cách đáng làm, cách tốt nhất đứng đầu.
@@ -71,9 +97,7 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 - **Giá Hardcore trade** của cả hai game, lấy từ poe.ninja, làm mới từ 1 đến vài giờ một lần (GitHub không chạy lịch đều), sửa tay được.
 - Tiếng Việt và tiếng Anh.
 
-<br clear="right">
-
-![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.webp)
+![Nguyên liệu: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.webp)
 
 ## Lò rèn: craft thử trước, tốn tiền sau
 
@@ -153,14 +177,16 @@ Tải `Tempersmith.exe` ở mục [Releases](../../releases) rồi chạy, khôn
 
 File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có thể đối chiếu với `SHA256SUMS.txt` hoặc tự build. Mọi bản phát hành đều do GitHub Actions build từ chính repo này.
 
-Đặt game ở chế độ *Windowed Fullscreen* để bảng nổi lên trên được. Bấm **Ctrl+Alt+C** thì game ghi thêm bậc và loại dòng, app đọc chính xác nhất.
+Đặt game ở chế độ *Windowed Fullscreen* để bảng cạnh game và bảng cạnh chuột nổi lên trên được. Bấm **Ctrl+Alt+C** thì game ghi thêm bậc và loại dòng, app đọc chính xác nhất.
 
 ## Chơi đúng luật
 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
 - Không gửi phím vào game, không đọc bộ nhớ hay màn hình của game.
+- Để đặt bảng đúng chỗ, app hỏi Windows cửa sổ nào đang ở trước mặt và nằm ở đâu, nhận game theo tên cửa sổ. App xem phím mở bảng (F4) có đang được bấm không, chỉ khi game ở trước mặt. Bạn bấm vào bảng xong thì app trả bàn phím lại cho game.
+- Chỉ ghi clipboard khi bạn bấm nút *Chép*.
 - Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Từ đó app đếm số map theo bậc cho từng nhân vật. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
-- Nút tìm trên trang trade chỉ mở trình duyệt với một đường link đã điền sẵn. App không gọi API của trang trade.
+- Nút tìm trên trang trade chỉ mở trang trade thật với đường link đã điền sẵn, trong cửa sổ cạnh game hoặc bằng trình duyệt. App không gọi API của trang trade và không đọc trang đó. Điều khoản của GGG không cho dùng các cổng không có trong tài liệu, nên bảng không tự hiện giá người ta đang rao.
 - Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 
 Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi chính sách. Bạn tự chịu trách nhiệm khi dùng.

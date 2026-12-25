@@ -35,5 +35,5 @@ export function wearCard(d, done) {
 }
 export const waiting = () => h('div', { className: 'wear wait' }, h('b', null, T('Đang thử lên nhân vật', 'Trying it on your character')), h('span', null, h('progress', null)));
 /** Bảng cạnh chuột không tự chạy bộ máy, nó hỏi cửa sổ chính. */
-export function serve(answer) { if (wire) wire.onmessage = async ({ data }) => { if (data.ask) { const s = await answer(data.text).catch(() => null); wire.postMessage({ to: data.ask, s }); } }; }
-export const askMain = (text, ms = 40000) => new Promise(ok => { if (!wire) return ok(null); const id = `${Date.now()}${Math.random()}`, end = s => { wire.removeEventListener('message', on); clearTimeout(t); ok(s); }, on = ({ data }) => { if (data.to === id) end(data.s); }, t = setTimeout(end, ms, null); wire.addEventListener('message', on); wire.postMessage({ ask: id, text }); });
+export function serve(answer) { if (wire) wire.onmessage = async ({ data }) => { if (data.ask) { const s = await answer(data.text, data.what).catch(() => null); wire.postMessage({ to: data.ask, s }); } }; }
+export const askMain = (text, what = 'wear', ms = 40000) => new Promise(ok => { if (!wire) return ok(null); const id = `${Date.now()}${Math.random()}`, end = s => { wire.removeEventListener('message', on); clearTimeout(t); ok(s); }, on = ({ data }) => { if (data.to === id) end(data.s); }, t = setTimeout(end, ms, null); wire.addEventListener('message', on); wire.postMessage({ ask: id, text, what }); });
