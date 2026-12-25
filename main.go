@@ -47,6 +47,8 @@ type app struct {
 	dock   func(q dockWish)             // bảng cạnh game
 	beside func(link string) bool       // mở trang trade trong cửa sổ nổi cạnh game; false: không mở được
 	clip   func(s string) error         // ghi clipboard khi người chơi bấm nút Chép trên bảng
+	tags   func(s sheet) bool           // đặt thẻ giá trong suốt lên trên game; false: người chơi đã đi chỗ khác
+	shots  shots                        // ảnh vừa chụp theo phím bấm, giữ tối đa vài giây trong bộ nhớ
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
@@ -362,6 +364,7 @@ func (a *app) routes() http.Handler {
 		a.panel(cmd, min(max(height, 80), 1400))
 	})
 	a.dockRoutes(m)
+	a.shotRoutes(m)
 	m.HandleFunc("GET /api/version", a.latest)
 	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) { // chỉ mở trang tải bản mới hoặc trang tìm đồ của GGG
 		b, err := io.ReadAll(io.LimitReader(r.Body, 8192))

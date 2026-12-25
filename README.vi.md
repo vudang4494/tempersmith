@@ -84,6 +84,22 @@ Con số là tiền craft lại, không phải giá rao: dùng để so các cá
 
 <br clear="right">
 
+## Loot dưới đất: món nào đáng nhặt?
+
+![Giá hiện cạnh từng nhãn loot, ngay trên màn hình game](docs/loot-vi.webp)
+
+*Cảnh tự vẽ để minh hoạ, không phải ảnh chụp trong game.*
+
+Đứng trước đống loot rồi bấm **F3**. App chụp cửa sổ game đúng một lần, đọc tên từng món và ghi giá ngay cạnh nhãn, đè lên game. Món từ 1 Divine trở lên được khoanh sáng. Bạn di chuyển là giá biến mất, không thì tự ẩn sau 7 giây.
+
+- **Mọi món có giá**: orb, rune, essence, omen, splinter, uncut gem, Unique. Cả chồng thì nhân lên: "12x Exalted Orb" ghi giá của 12 viên.
+- **Unique chưa giám định** chỉ cho biết base, nên app ghi khoảng giá của những món nó có thể là: Heavy Belt ghi "4 Exalted đến 106 Divine, 1 trong 3 Unique".
+- **Dùng được với loot filter của bạn**, không có filter cũng được. Chuột và phím đi xuyên qua, xuống thẳng game.
+- **Không đoán bừa.** Tên món là danh sách cố định và game luôn viết bằng một phông, nên app so hình cả cái tên thay vì nhận dạng chữ chung chung. Bảy ảnh chụp game thật dùng lúc làm có 69 nhãn đã biết tên: app đọc đúng 65, không sai cái nào. Bốn cái bỏ qua là ba biển Stash, Waypoint và một cây Staff thường. Chữ quá nhỏ hay quá mờ thì để trống.
+- **Thử không cần mở game**: dán ảnh chụp màn hình ở trang *Cạnh game*, bản web cũng được.
+
+Mặc định là tắt, bật ở trang *Cạnh game* hoặc ngay trên bảng nổi. Chỉ đọc được khi game để tiếng Anh. Đồ Rare và Magic không có giá ở đây: đặt chuột lên rồi bấm Ctrl+C. Giá lấy từ chợ Hardcore.
+
 ## Sàn giá: đổi lấy orb nào thì được giá hơn?
 
 GGG công bố mỗi giờ một file ghi mọi lần đổi trên Currency Exchange, ai cũng đọc được. App đọc thẳng file đó, nên giá orb, omen, essence, rune, gem lúc nào cũng mới trong khoảng một giờ và là giá người ta đã đổi thật, không phải giá rao.
@@ -195,7 +211,9 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 ## Chơi đúng luật
 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
-- Không gửi phím vào game, không đọc bộ nhớ hay màn hình của game.
+- Không gửi phím vào game, không đọc bộ nhớ của game.
+- Chụp cửa sổ game **một lần cho mỗi lần bạn bấm phím xem giá loot** (F3), chỉ sau khi bạn bật tính năng này, để đọc tên món. Ảnh nằm trong bộ nhớ máy bạn, đọc xong là xoá, không lưu và không gửi đi đâu. App không tự chụp theo giờ hay khi bạn không bấm, đúng như [quy định của GGG](https://www.pathofexile.com/developer/docs#policy).
+- Lúc giá đang hiện, app xem nút chuột hoặc phím di chuyển (WASD, mũi tên) có đang được bấm không, để giá không nằm sai chỗ khi bạn đi.
 - Để đặt bảng đúng chỗ, app hỏi Windows cửa sổ nào đang ở trước mặt và nằm ở đâu, nhận game theo tên cửa sổ. App xem phím mở bảng (F4) có đang được bấm không, chỉ khi game ở trước mặt. Bạn bấm vào bảng xong thì app trả bàn phím lại cho game.
 - Chỉ ghi clipboard khi bạn bấm nút *Chép*.
 - Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Từ đó app đếm số map theo bậc cho từng nhân vật. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.

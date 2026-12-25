@@ -20,6 +20,9 @@ type dockWish struct {
 	Y    float64 `json:"y"`    // 0 là sát trên, 1 là sát dưới
 	W    int     `json:"w"`
 	H    int     `json:"h"`
+
+	Loot    bool `json:"loot"`    // xem giá loot trên màn hình; tắt cho tới khi người chơi tự bật
+	LootKey int  `json:"lootKey"` // phím chụp, khác phím mở bảng
 }
 
 const (
@@ -37,6 +40,9 @@ func (q *dockWish) tidy() bool {
 	}
 	if q.Key < firstKey || q.Key > lastKey {
 		q.Key = 0x73
+	}
+	if q.LootKey < firstKey || q.LootKey > lastKey || q.LootKey == q.Key {
+		q.Loot = false
 	}
 	q.W, q.H = min(max(q.W, 24), 700), min(max(q.H, 40), 1600)
 	return q.Cmd == "set" || q.Cmd == "mode" || q.Cmd == "grab"
