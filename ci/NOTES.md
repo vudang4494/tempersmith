@@ -1,23 +1,27 @@
-**Which map tier is safe for you, and one set of numbers across the whole app**
+**What kills you, which map tier you can run, what to buy first: one page, first answers in seconds**
 
 **New**
-- **Which tier should I run?** The Map page rolls a few hundred random rare maps by the rules of the game, sends your character through them and shows for all 16 tiers how many are safe, how many need care and how many you should not run. It also tells you how much the stash search string helps: on a level 95 Necromancer, 16% of tier 16 maps are "do not run"; filtered, none are, and half the maps remain.
-- **Your budget in maps.** Beside the gear plan: "Rare tier 16 maps, do not run: 13% now, 8% after 79 Chaos". Drag the budget and it follows.
+- **The road to tier 16.** The Character page now opens with the damage type that kills you first and a bar of every map tier with its price. Click a tier and you get the cheapest shopping list that makes it safe, in order, with a line where each lower tier becomes safe. Unspent passive points come first because they are free. The app then sends the character through random rare maps with the whole set on, and aims higher if some of them still kill it in one hit.
+- **Much shorter waits.** The app no longer tries everything before it shows something. It tries the most promising changes first, using a table learned from 28 very different builds per game. Leaving each of those builds out in turn, the first 40% of the uniques contain 97% of the 30 best ones. The rest is still tried in the background.
+- **Nothing is calculated twice.** Results are kept per character. Reopening the app or receiving new hourly prices used to repeat the whole scan; now only the money is recounted. On a two-core test machine a level 95 Necromancer went from 59 seconds to 7 on the second run, with identical results.
+- **English, exactly as in the game.** Every page, message and error is now in English when you choose English, with the game's own wording. A test stops the two languages from mixing. Vietnamese players can keep modifier lines in the original English.
+
+**Changed**
+- Four sections instead of seven: Character, Map, Craft, New build. Item check, forge, finds, materials and gems live under Craft.
+- When you replace an item, crafts that fix your weakest damage type are now proposed too, not only the best average.
+- Numbers use the same format as the game: 143,122 and 1.8.
 
 **Fixed**
-- **Thin builds were called Hardcore.** The PoE1 library averaged all five damage types, so a build that was weak only to physical damage still scored well: half of them survive fewer than two average map-boss hits in tier 16. The builder now scores the weakest damage type, every build shows its boss hits, and suggestions skip thin ones. The library is rebuilt over the next days.
-- **Finds page.** "What to craft first" used an old point table. It now shows what Path of Building measured on your character ("+7.5% toughness, 109 Exalted"), the same numbers as the Character page.
-- **The build library now refreshes by itself.** GitHub skipped its four-hour schedule, and the last update would have made the builder fail. Another job now starts it when it is overdue, and every release checks that the builder runs.
-- The Item page no longer asks for class and level when it already knows your character.
+- "Your budget in maps" ignored passive points that were part of the plan.
+- Prices and names in the old short form ("Cold res", "ES recharge") now use the full game wording.
 
 **Tiếng Việt**
-- **Nên chạy bậc nào?** Trang Map rút vài trăm map Rare ngẫu nhiên đúng luật game, cho nhân vật của bạn đi thử rồi chỉ ra bậc nào cứ chạy, bậc nào phải lọc trước, bậc nào chưa nên.
-- **Ngân sách tính bằng map**: tiêu chừng này tiền thì tỉ lệ map "Đừng vào" giảm từ bao nhiêu xuống bao nhiêu.
-- **Kho build Hardcore của PoE1 bớt ảo**: bộ dựng cũ lấy trung bình độ trâu nên bỏ sót build mỏng vật lý. Giờ mỗi build ghi rõ chịu được mấy đòn boss, build mỏng không còn được gợi ý.
-- **Trang Kèo** dùng số thật của Path of Building thay cho thang điểm cũ.
-- Kho build tự làm mới đều, trước đây lịch của GitHub bị bỏ lượt.
+- **Màn chính mới** trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Mỗi bậc map có giá riêng, bấm vào là ra danh sách mua rẻ nhất, điểm passive còn trống được dùng trước vì miễn phí.
+- **Bớt chờ hẳn**: món hứa hẹn được thử trước nên vài giây đã có danh sách đầu tiên; đã tính rồi thì không tính lại, có giá mới chỉ tính lại tiền.
+- **Gọn lại còn bốn mục**: Nhân vật, Map, Craft, Dựng mới.
+- **Hai thứ tiếng đầy đủ**, kể cả lời báo lỗi. Có thêm lựa chọn tiếng Việt nhưng giữ nguyên dòng mod tiếng Anh như trong game.
 
-**Limits.** These are calculations, not played maps. Boss hits are average estimates from Path of Building; combos, rare monster modifiers and telegraphed pinnacle attacks are not included. Tier shares come from 72 to 240 random maps, so read them as "about". Modifier weights for PoE2 waystones are equal in the game files. Prices are Hardcore only, and that market is thin.
+**Limits.** These are calculations, not played maps. "Safe" covers ordinary boss hits and common rares at average estimates from Path of Building; combos, rare monster modifiers and telegraphed skills must still be dodged. The first full scan of a new character still takes a while in the background. Prices are Hardcore only, and that market is thin.
 
 While scanning, each extra core uses about 350 to 550 MB of memory; the helpers close a few seconds after the scan. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 

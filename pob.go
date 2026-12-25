@@ -142,7 +142,7 @@ func pobGet(ctx context.Context, name string, limit int64) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub trả mã %s cho %s", res.Status, name)
+		return nil, fail2("GitHub trả mã "+res.Status+" cho "+name, "GitHub answered "+res.Status+" for "+name)
 	}
 	return io.ReadAll(io.LimitReader(res.Body, limit))
 }
@@ -199,7 +199,7 @@ func (a *app) pobTake(ctx context.Context, g string, api int, x *pobGame) error 
 	for _, n := range pobNames(g, x) {
 		want, ok := x.Files[n]
 		if !ok || want.Size <= 0 || want.Size > maxPack {
-			return fmt.Errorf("mục lục thiếu %s", n)
+			return fail2("mục lục thiếu "+n, "the index is missing "+n)
 		}
 		b, err := pobGet(ctx, n, want.Size+1)
 		if err != nil {
@@ -207,7 +207,7 @@ func (a *app) pobTake(ctx context.Context, g string, api int, x *pobGame) error 
 		}
 		sum := sha256.Sum256(b)
 		if int64(len(b)) != want.Size || hex.EncodeToString(sum[:]) != want.Sum {
-			return fmt.Errorf("%s không khớp sha256", n)
+			return fail2(n+" không khớp sha256", n+" does not match its sha256")
 		}
 		if strings.HasPrefix(n, "data/") {
 			if err := checkData(g)(b); err != nil {
@@ -251,7 +251,7 @@ func (a *app) pobDrop(g string) error {
 	defer a.pobLock.Unlock()
 	x, dir := a.pobLocal(g)
 	if x == nil {
-		return errors.New("đang dùng bản đi kèm chương trình")
+		return fail2("đang dùng bản đi kèm chương trình", "the copy shipped with the app is in use")
 	}
 	return errors.Join(os.WriteFile(filepath.Join(a.pobDir(), g+".bad"), []byte(x.Version), 0o600), os.Remove(filepath.Join(a.pobDir(), g+".json")), os.RemoveAll(dir))
 }

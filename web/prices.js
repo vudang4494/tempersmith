@@ -1,4 +1,5 @@
 // Bảng giá theo tên tiếng Anh, đơn vị: Exalted Orb (PoE2) hoặc Chaos Orb (PoE1).
+import { fail } from './words.js';
 /** Trộn giá đã lưu, giá ước tính cho essence PoE1 chưa có người bán, và giá người chơi tự sửa. */
 export function table(snap, data, custom = {}) {
   const out = { ...snap.p };
@@ -27,7 +28,7 @@ export function fromNinja(league, replies, old) {
     for (const [id, x] of v) if (names.get(id) && x > 0) p[names.get(id)] = +(x / u).toFixed(4);
     if (unit === 'exalted') for (const l of j.lines) if (CHAINED.test(names.get(l.id)) && l.primaryValue > 0) vol[names.get(l.id)] = +((l.volumePrimaryValue || 0) / l.primaryValue).toFixed(1); // số món đã giao dịch: chỉ cần cho phần đổi 3 lấy 1
   }
-  if (Object.keys(p).length < 10) throw new Error('poe.ninja không có đủ giá cho league này');
+  if (Object.keys(p).length < 10) throw fail('poe.ninja không có đủ giá cho league này', 'poe.ninja does not have enough prices for this league');
   p[old.unit] = 1;
   return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p }, ...(Object.keys(vol).length && { vol }) };
 }

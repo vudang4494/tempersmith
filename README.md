@@ -1,8 +1,8 @@
 # Tempersmith
 
-Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows. Paste your character and it tells you what to spend your currency on; point at an item, press Ctrl+C, and a panel next to your cursor says whether to wear it and what to craft next. [Tiếng Việt](README.vi.md)
+Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows, in English and Vietnamese. Paste your character and it answers three questions: what will kill you, which map tier you can run, and what to buy first. Point at an item, press Ctrl+C, and a panel next to your cursor says whether to wear it and what to craft next. [Tiếng Việt](README.vi.md)
 
-![Drag the budget: the curve shows damage and toughness, the list shows what to do in order](docs/character.png)
+![What kills this character, the price of every map tier, and what to buy in which order](docs/character.png)
 
 ![First run: paste a code, drop a file or try a sample](docs/start.png)
 
@@ -12,7 +12,9 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 
 - **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
-- **Drag a budget.** You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
+- **The road to tier 16.** The top of the page names the damage type that kills you first and shows every map tier with its price: safe already, free (unspent passive points come first), or the cheapest set of steps that gets you there. Click a tier and the list below becomes the shopping list for it, with a line where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
+- **First answers in seconds.** A table learned from 28 very different builds per game (`ci/make-prior.mjs`) decides what to try first. About 170 trials already contain most of the best changes; everything else is still tried afterwards. What was calculated once is kept, so opening the app later, or getting new prices, only recounts the money.
+- **Drag a budget.** Prefer to start from the money? You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
 - **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
 - **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
 - **Passive tree.** The tree is drawn by Path of Building's own drawing code with the game's own art. Hover any passive to read it and see what it does for your character; search by name or stat. You get the points to move, step by step, what to do with unspent points and what to take on the next levels. Recovery, free Mana and ailment protection are guarded. Codes from earlier leagues are moved to the current tree, and the app says how many points were lost.
@@ -71,7 +73,7 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 - **Fits your character.** Measured on it when you pasted a code, otherwise from class, level, damage type and what you wear.
 - **Plans from a white base** for any slot.
 - **Hardcore trade prices** of both games, taken from poe.ninja, refreshed every one to several hours (GitHub does not run schedules evenly), editable.
-- Vietnamese and English.
+- English and Vietnamese. English shows modifiers, items and mechanics exactly as the game writes them. Vietnamese keeps every item, gem and currency name in English, because the game has no Vietnamese client, and can leave modifier lines in the original English too.
 
 <br clear="right">
 

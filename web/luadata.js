@@ -1,9 +1,10 @@
 // Đọc bảng dữ liệu Lua (của Path of Building) như văn bản thuần. KHÔNG chạy mã Lua.
+import { two } from './words.js';
 export class LuaDataError extends Error {}
 
 class Reader {
   constructor(text, pos = 0) { this.s = text; this.i = pos; }
-  fail(msg) { throw new LuaDataError(`${msg} tại vị trí ${this.i}: ${JSON.stringify(this.s.slice(this.i, this.i + 40))}`); }
+  fail(msg) { throw new LuaDataError(two(`${msg} tại vị trí ${this.i}: ${JSON.stringify(this.s.slice(this.i, this.i + 40))}`, `could not read the data at position ${this.i}: ${JSON.stringify(this.s.slice(this.i, this.i + 40))}`)); }
   ws() {
     const s = this.s;
     for (;;) {
@@ -88,7 +89,7 @@ class Reader {
 /** Bảng sau `return {`. */
 export function returned(text) {
   const m = /^\s*return\s*(?=\{)/m.exec(text);
-  if (!m) throw new LuaDataError('không thấy "return {"');
+  if (!m) throw new LuaDataError(two('không thấy "return {"', '"return {" was not found'));
   return new Reader(text, m.index + m[0].length).value();
 }
 

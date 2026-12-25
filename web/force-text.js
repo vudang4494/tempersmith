@@ -13,7 +13,7 @@ export function whenText(F, w) {
   if (w.r === 'R' && w.P[1] + w.S[1] > 0) parts.push(T(`dòng thừa: ${span(w.P)} prefix, ${span(w.S)} suffix`, `spare modifiers: ${span(w.P)} prefix, ${span(w.S)} suffix`)); return `${parts.join(', ')}.`;
 }
 export const kitText = kit => kit.names.map((n, i) => T(n, kit.en[i]));
-export const NB = '\u00a0', big = n => Math.round(n).toLocaleString('en').replace(/,/g, NB), use1 = q => q.a.id === 'base' ? T('Bỏ, lấy base trắng khác', 'Drop it, take another base') : q.a.id === 'scour' ? T('Orb of Scouring, làm lại', 'Orb of Scouring, start over') : useName(q.a.id === 'alt' ? [['Orb of Alteration', 1]] : q.a.use.filter(([n]) => !/Lifeforce$/.test(n) && !(q.a.kit?.ids.length && /Divine|Sacred Orb|Blessed|Exalted|Scouring|^Bench$/.test(n)))), many = n => n < 1.5 ? +n.toFixed(1) : n < 10 ? +n.toFixed(1) : big(n);
+export const NB = '\u00a0', big = n => Math.round(n).toLocaleString('en'), use1 = q => q.a.id === 'base' ? T('Bỏ, lấy base trắng khác', 'Drop it, take another base') : q.a.id === 'scour' ? T('Orb of Scouring, làm lại', 'Orb of Scouring, start over') : useName(q.a.id === 'alt' ? [['Orb of Alteration', 1]] : q.a.use.filter(([n]) => !/Lifeforce$/.test(n) && !(q.a.kit?.ids.length && /Divine|Sacred Orb|Blessed|Exalted|Scouring|^Bench$/.test(n)))), many = n => n < 1.5 ? +n.toFixed(1) : n < 10 ? +n.toFixed(1) : big(n);
 export const lifeText = a => `${a.use.filter(([n]) => /Lifeforce$/.test(n)).map(([n, x]) => `${big(x)}${NB}${n}`).join(' + ')}.`;
 export function stepOf(F, q, i, g, aim) {
   const a = q.a, add = a.id.startsWith('add:'), title = add ? T(`Harvest: thêm dòng loại ${a.tag}`, `Harvest: add a ${a.tag} modifier`) : use1(q);

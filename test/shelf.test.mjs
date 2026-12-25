@@ -18,7 +18,7 @@ test('jewel giống hệt nhau gom lại, vũ khí đứng đầu', () => {
   const J = s => ({ slot: s, name: 'Rare Jewel', base: 'Crimson Jewel', lines: ['a'] }), G = pack([{ slot: 'Belt', name: 'x', base: 'y', lines: [] }, J('Jewel 1'), J('Jewel 2'), { slot: 'Weapon 1', name: 'w', base: 'w', lines: [] }, { slot: 'Flask 1', name: 'f', base: 'f', lines: [] }]);
   assert.deepEqual(G.map(x => [x.slot, x.n]), [['Weapon 1', 1], ['Belt', 1], ['Jewel 1', 2], ['Flask 1', 1]]);
 });
-test('nói rõ damage đếm những gì', () => { assert.equal(counts(b('x', 'y', 1)), 'Tính trên Pinnacle Boss.'); assert.match(counts(b('x', 'y', 1, { notes: ['rage', 'totem'], totems: 3, minions: 8 })), /Rage, 8 minion cùng đánh, 3 totem\.$/); assert.equal(large(1.084e9), '1,08 tỷ'); assert.equal(large(18.4e6), '18,4 triệu'); });
+test('nói rõ damage đếm những gì', () => { assert.equal(counts(b('x', 'y', 1)), 'Tính trên Pinnacle Boss.'); assert.match(counts(b('x', 'y', 1, { notes: ['rage', 'totem'], totems: 3, minions: 8 })), /Rage, 8 minion cùng đánh, 3 totem\.$/); assert.equal(large(1.084e9), '1.08 tỷ'); assert.equal(large(18.4e6), '18.4 triệu'); });
 test('mảnh kho build luôn từ 0 đến 15', () => { for (const f of ['SkillGemCyclone', 'A', '']) assert.ok(shard(f) >= 0 && shard(f) < 16); });
 test('khuôn để dựng lại: đúng ascendancy muốn chơi, cùng kiểu skill, build của chính skill đó đứng trước', () => {
   const M = [{ ...b('Arc', 'Hierophant', 9e6), id: 'arc' }, { ...b('Spark', 'Hierophant', 1e6), id: 'spark' }, { ...b('Cyclone', 'Hierophant', 9e7, { tags: ['attack'] }), id: 'cy' }, { ...b('Bane', 'Occultist', 2e6), id: 'bane' }], me = { ...b('Spark', 'Inquisitor', 1), id: 'spark' };

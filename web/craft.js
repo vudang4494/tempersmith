@@ -2,6 +2,7 @@
 // Viết tách khỏi solve.js (bên đó chỉ đếm tình trạng), nên hai bên đối chứng được với nhau: xem test/craft-sim.mjs.
 import { fam } from './families.js';
 import { FOSSIL } from './rules-poe1.js';
+import { fail } from './words.js';
 
 const only = q => q && q !== 'PS' ? q : null;
 /** Người thợ cho một mô hình Force. rng: hàm trả số ngẫu nhiên 0..1. Món đồ: { r, L: [{ e }], meta: dòng craft tạm, d: đã dùng xương }. */
@@ -36,7 +37,7 @@ export class Smith {
     if (k === 'fossil') { const set = arg.split('+'); return this.rare(null, { mul: t => { let x = 1; for (const n of set) for (const q of t) x *= FOSSIL[n][q] ?? 1; return x; } }); }
     if (k === 'ess') { const id = F.game.data.essences.find(z => z.n === arg).m[F.cls1]; return this.rare(i => i.L.push({ e: this.pool.find(q => q.m.i === id) })); }
     if (k.startsWith('wipe')) { it.L = it.L.filter(m => m.e.s !== k[4]); return it; }
-    if (k === 'add') return this.harvestAdd(a.kit, arg, it); throw new Error(`chưa có thao tác ${a.id}`);
+    if (k === 'add') return this.harvestAdd(a.kit, arg, it); throw fail(`chưa có thao tác ${a.id}`, `unknown crafting action ${a.id}`);
   }
   /** Harvest thêm một dòng theo loại rồi xoá một dòng khác. Khoá một phần thì các dòng được khoá bị chọn ngẫu nhiên, kể cả dòng mới: đó là trường hợp xấu nhất. */
   harvestAdd(kit, tag, it) {
@@ -54,7 +55,7 @@ export class Smith {
       const min = /Ancient/.test(id) ? 40 : 0, first = this.draw(it, { src: F.desecPool, side: only(/(PS|P|S)$/.exec(id)[1]), min }); if (!first) return it; const C = [first]; while (C.length < 3) C.push(this.draw(it, { src: F.desecPool, side: first.s, min }));
       const s = this.state(it), rank = e => { const c = F.cls.get(e); return c[0] === 'h' && !s.t[+c[1]] ? 0 : c[0] === 'b' ? 2 : 1; }; C.sort((x, y) => rank(x) - rank(y)); it.L.push({ e: C[0] }); it.d = 1; return it; }
     if (id.startsWith('forge')) { const min = [0, 35, 50][+id[5]], s0 = this.state(it), miss = [...new Set(s0.t.map((v, i) => v === 1 ? null : F.side[i]).filter(Boolean))], mark = it.L.filter(q => miss.includes(q.e.s) && F.cls.get(q.e)[0] !== 'h'); it.L = it.L.filter(q => !mark.includes(q)); for (const q of mark) this.add(it, { min, side: q.e.s }); return F.done(this.state(it)) ? it : { ...this.blank(), failed: it }; } // rèn trượt thì món đã khoá, phải lấy base khác
-    throw new Error(`chưa có thao tác ${id}`);
+    throw fail(`chưa có thao tác ${id}`, `unknown crafting action ${id}`);
   }
 }
 

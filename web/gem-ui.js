@@ -1,12 +1,12 @@
 // Trang Gem và bảng cạnh chuột cho gem: lập bộ, xem support nào gắn được, cái nào vô ích và vì sao.
 import { skillVi } from './gem-vi.js';
 import { GROUPS, RES, kindNames } from './gems.js';
-import { GEMS, L, S, T, char, h, head, seg } from './common.js';
+import { GEMS, L, S, T, char, h, head, seg, ML } from './common.js';
 
 const SLOTS = 5, INF = ['fire', 'cold', 'light'], res = r => typeof RES[r] === 'string' ? RES[r] : L(RES[r]), list = a => a.map(res).join(', ');
 const nid = () => Math.random().toString(36).slice(2, 8), x2 = v => `×${v.toFixed(2)}`;
 let open = null, find = '', filter = '', wide = new Set(); // open: {set: id} hoặc {gem: tên}
-const W = () => GEMS[char().game], vi = x => S.lang === 'vi' ? W().vi(x) : x.l;
+const W = () => GEMS[char().game], vi = x => ML() === 'vi' ? W().vi(x) : x.l;
 const partsOf = b => b.parts.map(n => W().get(n)).filter(Boolean);
 /** Mở một gem theo tên. Trả false nếu app không biết gem đó. */
 export function openGem(name) { const x = W().get(name); if (!x) return false; const b = char().gems.find(q => q.main === x.n); open = b && !x.sup ? { set: b.id } : { gem: x.n }; find = filter = ''; wide = new Set(); return true; }
@@ -14,7 +14,7 @@ export function openGem(name) { const x = W().get(name); if (!x) return false; c
 const mult = j => j.kind === 'speed' ? '' : j.p.sure > 1.005 || j.p.sure < 0.995 ? x2(j.p.sure) : j.p.max > 1.005 ? T(j.p.step ? `${x2(j.p.max)} mỗi tầng` : `tới ${x2(j.p.max)}`, j.p.step ? `${x2(j.p.max)} a stack` : `up to ${x2(j.p.max)}`) : '';
 const kindOf = x => [x.T ? `Tier ${x.T}` : '', x.li ? 'Lineage' : '', x.g].filter(Boolean).join(', ');
 const roles = s => [s.mk?.some(r => INF.includes(r)) && T(`Tạo ${list(s.mk.filter(r => INF.includes(r)))}.`, `Creates ${list(s.mk.filter(r => INF.includes(r)))}.`), s.us?.some(r => INF.includes(r)) && T(`Tiêu ${list(s.us.filter(r => INF.includes(r)))} để mạnh hơn.`, `Consumes ${list(s.us.filter(r => INF.includes(r)))} for more power.`)].filter(Boolean).join(' ');
-const priceText = (w, q) => (S.lang === 'vi' ? w.vi(q.sup).filter((_, i) => q.cost.includes(q.sup.l[i])) : q.cost).join('; ').replace(/^./, c => c.toLowerCase());
+const priceText = (w, q) => (ML() === 'vi' ? w.vi(q.sup).filter((_, i) => q.cost.includes(q.sup.l[i])) : q.cost).join('; ').replace(/^./, c => c.toLowerCase());
 const names = a => a.map(s => s.n).join(', '), uniq = a => a.filter((n, i) => a.findIndex(o => o[1] === n[1]) === i);
 
 export function gemPage(done) {
@@ -67,7 +67,7 @@ function blade(w, x, b, P, { go, put, done }) {
       flow.map(f => h('div', null, h('dt', null, res(f.r)), h('dd', { className: 'flow' }, f.make.length ? T(`${names(f.make)} tạo`, `from ${names(f.make)}`) : T('chưa ai tạo', 'nobody makes it'), f.use.length ? T(`, ${names(f.use)} dùng`, `, used by ${names(f.use)}`) : T(', chưa ai dùng', ', unused')))))];
 }
 function about(x) {
-  const all = x.l.map(([n, a]) => [n, a.map(l => [S.lang === 'vi' ? skillVi(l) : '', l])]), row = ([v, l]) => h('li', { className: v || S.lang !== 'vi' ? '' : 'dim' }, v || l);
+  const all = x.l.map(([n, a]) => [n, a.map(l => [ML() === 'vi' ? skillVi(l) : '', l])]), row = ([v, l]) => h('li', { className: v || ML() !== 'vi' ? '' : 'dim' }, v || l);
   return h('details', { className: 'about' }, h('summary', null, T(`${x.n} làm gì`, `What ${x.n} does`)), h('p', { className: 'dim' }, x.d), all.map(([n, a]) => [all.length > 1 && h('h3', null, n), h('ul', null, a.map(row))]));
 }
 function holds(w, x, b, P, { go, put }) {
@@ -120,7 +120,7 @@ export function gemPanel(info, tools) {
   if (info.uncut) return uncutPanel(info, tools);
   const game = Object.keys(GEMS).find(g => g === char().game && GEMS[g].get(info.name)) || Object.keys(GEMS).find(g => GEMS[g].get(info.name)), ch = game && (char().game === game ? char() : S.chars.find(c => c.game === game)) || char(), w = GEMS[game], x = w?.get(info.name);
   const top = p => h('header', { className: 'phead' }, h('h1', null, x?.n || info.name), tools, h('p', null, p)); if (!x) return [top(T('App chưa có dữ liệu gem này.', 'No data for this gem yet.'))];
-  const say = s => S.lang === 'vi' ? w.vi(s) : s.l;
+  const say = s => ML() === 'vi' ? w.vi(s) : s.l;
   if (x.sup) { const A = against(ch, w, x); return [top(`Support${x.T ? `, Tier ${x.T}` : ''}${x.li ? ', Lineage' : ''}`), h('ul', { className: 'glines' }, say(x).map(l => h('li', null, l))), A.length ? h('div', { className: 'gfors' }, A.slice(0, 4).map(o => lineFor(o, reason(w, x, o)))) : h('p', { className: 'pfoot' }, T('Lập bộ gem trong cửa sổ chính để app nói gem này có hợp với bạn không.', 'Build a setup in the main window to see whether this gem suits you.'))]; }
   const b = ch.gems.find(q => q.main === x.n), P = b ? partsOf(b) : [], best = w.suggest(x, P, 5), holders = ch.gems.filter(q => q !== b && w.get(q.main)?.h && w.holds(w.get(q.main), x));
   return [top(x.g), roles(x) && h('p', { className: 'pnote' }, roles(x)), holders.length > 0 && h('p', { className: 'pnote' }, T(`Gắn được vào ${holders.map(q => q.main).join(', ')}.`, `Fits inside ${holders.map(q => q.main).join(', ')}.`)),

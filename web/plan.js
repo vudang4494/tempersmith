@@ -40,7 +40,7 @@ const count = L => { const m = new Map(); for (const [n, q] of L) m.set(n, (m.ge
 export async function chores(ask, info, P, { max = Infinity } = {}) {
   const out = [], add = (o, use) => { const u = count(use); let cost = 0; for (const [n, q] of u) { if (!(P[n] > 0)) return; cost += P[n] * q; } if (cost <= max) out.push({ ...o, use: u, cost, kin: kin(o.lines) }); };
   const G = Object.entries(info.gear).filter(([, g]) => !g.corrupted), S = G.filter(([s, g]) => SOCKETED.includes(s) && !JEWELLERY.test(g.type));
-  for (const [slot, g] of S) if (g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: g.quality, try: { slot, quality: 20 } }, [[polish(slot, g), uses(g.quality, g.ilvl, uni(g))]]);
+  for (const [slot, g] of S) if (g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: Math.round(g.quality), try: { slot, quality: 20 } }, [[polish(slot, g), uses(g.quality, g.ilvl, uni(g))]]);
   const R = S.length ? await ask('runes', { slots: S.map(x => x[0]) }) : {}, FIXED = /additional Crafted|Modifier allowed|Can roll |Transforms|When socketed|Destroys|-Touched/; // rune đổi cấu trúc món đồ: gỡ ra là hỏng món
   for (const [slot, g] of S) { const have = g.runes.slice(0, g.sockets).map(x => x || 'None'), n = Math.max(g.sockets, maxSockets(g)); while (have.length < g.sockets) have.push('None');
     for (let i = 0; i < Math.min(n, g.sockets + 1); i++) { if (i && have.slice(0, i).includes(have[i])) continue; const fresh = i >= g.sockets, twins = [], was = whole(R[slot]?.now?.[i]?.lines || []); if (!fresh && was.some(x => FIXED.test(x))) continue; for (let k = i + 1; k < n; k++) if (fresh || have[k] === have[i]) twins.push(k); // lỗ giống hệt nhau thì chỉ đo một lần
@@ -185,6 +185,8 @@ export function correct(good, plan, inside, full) {
 /* ---------- Thay món ---------- */
 /** Tên ô của app và của Path of Building. */
 export const SLOT = { weapon: 'Weapon 1', offhand: 'Weapon 2', helmet: 'Helmet', body: 'Body Armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring 1', ring2: 'Ring 2' };
+/** Chỗ yếu nhất so với đòn boss (đòn Chaos của boss nhẹ hơn), lấy trơn để hai loại sát nhau cùng được tính. */
+const tight = r => -Math.log(HITS.reduce((a, t) => a + Math.max(1, r[`${t}MaximumHitTaken`] / (t === 'Chaos' ? 0.4 : 1)) ** -5, 0)) / 5;
 const combos = (L, n) => n === 0 ? [[]] : L.flatMap((x, i) => combos(L.slice(i + 1), n - 1).map(c => [x, ...c]));
 /** Base đáng thử: mỗi kiểu phòng thủ lấy base mạnh nhất nhân vật mặc được; trang sức thử hết vì implicit khác nhau. */
 export function basesFor(game, cls, level) {
@@ -221,10 +223,35 @@ export async function renew(ask, info, game, P, slot, cls, base0, { taste = 0.35
   const seen = new Set(lines.flatMap(x => x.e.m.x.map(template))), more = [...new Map([...game.pool(b).filter(e => e.d && e.l <= top).map(e => e.m), ...game.data.essences.map(x => game.mods.get(x.m[b.c]))].filter(m => m && m.x.some(x => !seen.has(template(x)))).map(m => [m.x.map(template).join('/'), m])).values()], Q0 = await test(more.map(m => mk(b, m.x)));
   const real = realOf(b, [...lines.map((x, i) => [x.e.m.x, R[i].error ? 0 : x.v]), ...more.map((m, i) => [m.x, Q0[i].error ? 0 : gain(Q0[i], r0, taste).sum])], base0);
   const best = lines.filter(x => x.v > 0.003 || x.need).sort((a, c) => c.need - a.need || c.v - a.v).slice(0, 9).sort((a, c) => c.v - a.v), value = best.map(x => ({ id: x.e.m.i, v: x.v, need: x.need })); if (best.length < 2) return { slot, base: b.n, keep: true, list: [], value, real };
-  const sets = combos(best, 3).filter(c => !conflict(c.map(x => x.e)) && ['P', 'S'].every(s => c.filter(x => x.e.s === s).length <= 3)).sort((a, c) => c.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0) - a.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0)).slice(0, 16), Q = await test(sets.map(c => mk(b, c.flatMap(x => x.e.m.x))));
+  const plug = lines.map((x, i) => ({ x, w: R[i].error ? 0 : tight(R[i]) - tight(r0) })).filter(q => q.w > 0.004).sort((a, c) => c.w - a.w).slice(0, 5).map(q => q.x), patch = combos(plug, 3).filter(c => !conflict(c.map(x => x.e))).slice(0, 6); // các dòng vá đúng loại damage yếu nhất
+  const sets0 = combos(best, 3).filter(c => !conflict(c.map(x => x.e)) && ['P', 'S'].every(s => c.filter(x => x.e.s === s).length <= 3)).sort((a, c) => c.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0) - a.reduce((t, x) => t + x.v + (x.need ? 0.05 : 0), 0)).slice(0, 16), same = new Set(sets0.map(c => c.map(x => x.e.m.i).sort().join())), sets = [...sets0, ...patch.filter(c => !same.has(c.map(x => x.e.m.i).sort().join()))], Q = await test(sets.map(c => mk(b, c.flatMap(x => x.e.m.x))));
   const dress = b.d || b.p ? uses(0, top) * (P[polish(slot, { type: cls })] ?? P["Blacksmith's Whetstone"] ?? 0) : 0, link = relink(info, slot, P); // số đo ở trên là lúc đã đủ Quality 20 nên cộng luôn tiền đó
   const all = sets.map((c, i) => ({ c, r: Q[i] })).filter(x => !x.r.error).map(x => ({ ...x, ...gain(x.r, base0, taste), bad: broken(x.r, base0) })).sort((a, c) => c.sum - a.sum), list = [], wait = [];
-  for (const x of all.filter(x => !x.bad && x.sum > 0.01 && !(base0.heal > 0 && x.r.heal < base0.heal * 0.7)).slice(0, 3)) { const want = x.c.map(y => ({ f: y.e.f, T: y.e.T })); const one = { slot, base: b.n, want, ids: x.c.map(y => y.e.m.i), try: mk(b, x.c.flatMap(y => y.e.m.x)), dmg: x.dmg, tough: x.tough, sum: x.sum, ...sides(x.r, base0), ...vector(x.r, base0), cost: null, ...(link && { relink: link }), ilvl: top, res: Object.fromEntries(ELE.concat('Chaos', 'Spirit').map(k => [k, x.r[k]])) }; list.push(one); wait.push(Promise.resolve(solve(b, want, top)).then(s => { if (s?.cost != null) one.cost = s.cost + dress + (link?.cost || 0); one.ilvl = s?.ilvl ?? top; }, () => {})); }
+  const fine = all.filter(x => !x.bad && !(base0.heal > 0 && x.r.heal < base0.heal * 0.7)), show = fine.filter(x => x.sum > 0.01).slice(0, 3), firm = fine.filter(x => x.dmg > -0.02).map(x => [tight(x.r) - tight(base0), x]).sort((a, c) => c[0] - a[0])[0]; if (firm?.[0] > 0.02 && !show.includes(firm[1])) show.push(firm[1]);
+  for (const x of show) { const want = x.c.map(y => ({ f: y.e.f, T: y.e.T })); const one = { slot, base: b.n, want, ids: x.c.map(y => y.e.m.i), try: mk(b, x.c.flatMap(y => y.e.m.x)), dmg: x.dmg, tough: x.tough, sum: x.sum, ...sides(x.r, base0), ...vector(x.r, base0), cost: null, ...(link && { relink: link }), ilvl: top, res: Object.fromEntries(ELE.concat('Chaos', 'Spirit').map(k => [k, x.r[k]])) }; list.push(one); wait.push(Promise.resolve(solve(b, want, top)).then(s => { if (s?.cost != null) one.cost = s.cost + dress + (link?.cost || 0); one.ilvl = s?.ilvl ?? top; }, () => {})); }
   const near = all[0], out = { slot, base: b.n, keep: !list.length, list, value, real, ...(near?.bad && { near: { ids: near.c.map(y => y.e.m.i), dmg: near.dmg, tough: near.tough, bad: near.bad } }) };
   const done = Promise.all(wait).then(() => out); return later ? { later: done } : done;
+}
+
+/* ---------- Mục tiêu: an toàn ở một bậc map ---------- */
+/** Bộ đang chọn chịu được mấy đòn trung bình của boss map, từng loại damage. blow: đòn boss của từng loại, theo thứ tự HITS. */
+export function endures(P, blow) { const o = []; for (let i = 0; i < 5; i++) { let lr = 1; if (i) lr = Math.max(0.01, (1 - Math.min(P.cap[i - 1], P.b[RES4[i - 1]] + P.r[i - 1]) / 100) / P.o0[i - 1]); o.push(P.b[`${HITS[i]}MaximumHitTaken`] * Math.exp(P.s[i]) / lr / blow[i]); } return o; }
+/* Nhỏ nhất nhưng trơn: vá loại yếu nhất trước, gần bằng nhau thì vá cả hai */
+const soft = L => -Math.log(L.reduce((a, x) => a + Math.max(0.01, x) ** -5, 0)) / 5;
+/** Bỏ các việc không góp gì vào chỗ yếu nhất, đắt bỏ trước. */
+function lean(P, blow, hits) { for (const c of [...P.list].sort((a, b) => b.cost - a.cost)) { const Q = new Pack(P.b, P.list.filter(x => x !== c)); if (!Q.holes() && Q.dmg >= LOW[0] && Math.min(...endures(Q, blow)) >= hits * 0.9995) P = Q; } return P; }
+/** Đường rẻ nhất để trâu dần lên ở đúng chỗ yếu nhất. Trả về các nấc [{ cost, hits, list }], hits tăng dần. Không nấc nào làm mất quá 2% damage, thủng kháng hay thiếu chỉ số. */
+export function climb(good, base, blow, top, n = 48) {
+  const C = trim(good.filter(c => (c.cost > 0 || c.kind === 'tree') && c.s && c.kind !== 'support')), out = [{ cost: 0, hits: Math.min(...endures(new Pack(base), blow)), list: [] }]; let last = new Pack(base);
+  const score = P => soft(endures(P, blow)) + 0.05 * P.dmg, grow = (P, b) => {
+    for (let turn = 0; turn < 40; turn++) {
+      const now = score(P), have = new Map(P.list.map(c => [c.place, c])), full = new Set(P.list.flatMap(holds)), kins = new Map(P.list.filter(c => c.kin).map(c => [c.kin, c])), names = new Map(); for (const c of P.list) if (c.limit) names.set(c.name, (names.get(c.name) || 0) + 1);
+      let best = null, most = 0; for (const c of C) {
+        const o = have.get(c.place); if (o === c) continue; let away = o ? [o] : []; if (c.kind === 'swap') away = P.list.filter(x => clash(x, c)); else if (c.slot && full.has(c.slot)) continue; const pay = c.cost - away.reduce((a, x) => a + x.cost, 0); if (P.cost + pay > b + 1e-9 || c.kin && kins.has(c.kin) && !away.includes(kins.get(c.kin))) continue; if (c.limit && (names.get(c.name) || 0) - away.filter(x => x.name === c.name).length >= c.limit) continue;
+        const Q = P.copy(); Q.list = [...P.list]; for (const x of away) Q.add(x, -1); Q.add(c); if (Q.dmg < LOW[0] || Q.holes()) continue; const w = score(Q) - now, v = w / (Math.max(0.5, pay) + (c.gold ? 1.5 : 0)); /* tốn vàng trong game thì xếp sau thứ miễn phí thật */ if (w > 0.002 && v > most) { most = v; best = Q; }
+      }
+      if (!best) return P; P = best;
+    } return P;
+  };
+  for (let i = 0; i < n; i++) { const b = top ** ((i + 1) / n), a = grow(last, b), z = grow(new Pack(base), b), P = score(z) > score(a) ? z : a, hits = Math.min(...endures(P, blow)); if (hits > out[out.length - 1].hits * 1.004) { last = P; const Q = lean(P, blow, hits); out.push({ cost: Q.cost, hits, list: [...Q.list] }); } } return out;
 }

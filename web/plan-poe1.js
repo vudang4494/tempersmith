@@ -31,7 +31,7 @@ export async function chores1(ask, info, P0, game, cost, { max = Infinity } = {}
   for (const [slot, g] of G) {
     const cls = game.byName.get(g.base)?.c, base = game.byName.get(g.base); if (!base) continue;
     const n = uses(g.quality, g.ilvl, /^(UNIQUE|RELIC)$/.test(g.rarity));
-    if ((base.d || base.p) && g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: g.quality, try: { slot, quality: 20 } }, [[base.p ? "Blacksmith's Whetstone" : "Armourer's Scrap", n]]);
+    if ((base.d || base.p) && g.quality < 20) add({ kind: 'quality', place: `q:${slot}`, slot, from: Math.round(g.quality), try: { slot, quality: 20 } }, [[base.p ? "Blacksmith's Whetstone" : "Armourer's Scrap", n]]);
     if (JEWEL.test(cls) && !g.catalyst) CATALYST1.forEach((c, i) => add({ kind: 'catalyst', place: `c:${slot}`, slot, name: c, try: { slot, catalyst: i + 1 } }, [[c, uses(0, g.ilvl, /^(UNIQUE|RELIC)$/.test(g.rarity))]]));
     const r = room(game, g, info.level, P); if (!r) continue; const c0 = /Rapier|Foil|Estoc|Spike|Needle/i.test(g.base) && cls === 'One Handed Sword' ? 'Thrusting One Handed Sword' : cls, best = new Map();
     for (const m of game.data.bench) { if (!m.c.includes(c0) || m.l > Math.max(g.ilvl || 1, 1) || !(r.open[m.t] > 0) || clash(r.taken, { m, g: m.g })) continue; const p = costOf(cost, m, c0); if (!p) continue; const k = `${m.g}|${m.x.map(template).join('/')}`, o = best.get(k); if (!o || m.l > o.m.l) best.set(k, { m, p }); }

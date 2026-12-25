@@ -1,5 +1,6 @@
 // Gộp các file dữ liệu của Path of Building thành một gói nhỏ cho app.
 import { returned, assignments, list } from './luadata.js';
+import { fail } from './words.js';
 
 const ARMOUR = ['amulet', 'belt', 'body', 'boots', 'gloves', 'helmet', 'jewel', 'quiver', 'ring'];
 export const GAMES = {
@@ -57,7 +58,7 @@ const rolls = v => explicit(v) && list(v.weightVal).some(Boolean);
 function collect(files, game) {
   const mods = [], byId = {};
   return { mods, byId,
-    need: k => { if (!files[k]) throw new Error(`Thiếu file dữ liệu ${game}/${k}`); return files[k]; },
+    need: k => { if (!files[k]) throw fail(`Thiếu file dữ liệu ${game}/${k}`, `Data file ${game}/${k} is missing`); return files[k]; },
     push: m => { if (!byId[m.i]) { byId[m.i] = m; mods.push(m); } } };
 }
 
@@ -153,7 +154,7 @@ function buildPoe1(files) {
 
 export function buildData(game, files, meta) {
   const d = game === 'poe1' ? buildPoe1(files) : buildPoe2(files);
-  if (d.mods.length < 500 || d.bases.length < 300 || d.essences.length < 20) throw new Error('Dữ liệu tải về thiếu, giữ bản cũ');
+  if (d.mods.length < 500 || d.bases.length < 300 || d.essences.length < 20) throw fail('Dữ liệu tải về thiếu, giữ bản cũ', 'The download was incomplete, so the previous data is kept');
   return { meta: { game, ...meta, built: new Date().toISOString() }, ...d };
 }
 

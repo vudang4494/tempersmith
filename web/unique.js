@@ -1,5 +1,6 @@
 // Đồ Unique: mặc thử từng món đang có người bán lên đúng nhân vật này, trong Path of Building thật.
 import { broken, gain, polish, relink, sides, vector } from './plan.js';
+import { keyOf } from './prior.js';
 import { uses } from './quality.js';
 
 const ELE = ['Fire', 'Cold', 'Lightning', 'Chaos'], plain = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter(Boolean);
@@ -32,11 +33,14 @@ export function lack(r, b) {
   if (r.Spirit < b.Spirit - Math.max(5, b.Spirit * 0.02)) o.push(['Spirit', Math.ceil(b.Spirit - r.Spirit)]); if (r.EffectiveMovementSpeedMod < b.EffectiveMovementSpeedMod - 1e-6) o.push(['Speed', Math.round((b.EffectiveMovementSpeedMod - r.EffectiveMovementSpeedMod) * 100)]); return o;
 }
 /* Món làm chạy chậm đi tới 5% vẫn tính là mặc được, chỉ ghi chú */
+/** Mọi lần mặc thử: từng món, từng bản, từng ô. */
+export function jobsOf(L, worn, table, max) { const jobs = []; for (const u of L) { if (worn.has(u.name)) continue; for (const v of (u.variants || [{ i: null, name: null }]).slice(0, 10)) { const p = priceOf(table, u.name, u.base, v.name); if (!p || p.cost > max) continue; for (const slot of u.slots) jobs.push({ u, p, v, try: { slot, unique: u.key, ...(v.i && { variant: v.i }) } }); } } return jobs; }
 /** table: giá theo "Tên, Base". max: giá cao nhất còn xét. tick(xong, tổng) trả false thì dừng. */
-export async function uniques(ask, info, base, table, P, { max = Infinity, tick = () => {} } = {}) {
-  const names = [...new Set(Object.entries(table).filter(([, e]) => e[0] <= max).map(([k]) => k.slice(0, k.lastIndexOf(', '))))], L = [], worn = new Set(Object.values(info.gear).filter(g => /^(UNIQUE|RELIC)$/.test(g.rarity)).map(g => g.name.split(',')[0]));
+/** only: chỉ thử các lần mặc này (tập khoá của prior.js). rank(khoá): món hứa hẹn thử trước. */
+export async function uniques(ask, info, base, table, P, { max = Infinity, tick = () => {}, only = null, rank = null } = {}) {
+  const chosen = only && new Set([...only].map(k => k.split('|')[1])), names = [...new Set(Object.entries(table).filter(([, e]) => e[0] <= max).map(([k]) => k.slice(0, k.lastIndexOf(', '))))].filter(n => !chosen || chosen.has(n)), L = [], worn = new Set(Object.values(info.gear).filter(g => /^(UNIQUE|RELIC)$/.test(g.rarity)).map(g => g.name.split(',')[0]));
   const all = names.length * 2, wide = ask.n || 1; for (let i = 0; i < names.length; i += 12 * wide) { L.push(...await ask('uniques', { names: names.slice(i, i + 12 * wide) })); if (tick(Math.min(names.length, i + 12 * wide) / 2, all) === false) return null; }
-  const jobs = []; for (const u of L) { if (worn.has(u.name)) continue; for (const v of (u.variants || [{ i: null, name: null }]).slice(0, 10)) { const p = priceOf(table, u.name, u.base, v.name); if (!p || p.cost > max) continue; for (const slot of u.slots) jobs.push({ u, p, v, try: { slot, unique: u.key, ...(v.i && { variant: v.i }) } }); } }
+  let jobs = jobsOf(L, worn, table, max); if (only) jobs = jobs.filter(j => only.has(keyOf(j))); if (rank) { const v = new Map(jobs.map(j => [j, rank(keyOf(j))])); jobs.sort((a, b) => v.get(b) - v.get(a)); }
   const top = new Map(); for (let i = 0; i < jobs.length; i += 6 * wide) {
     const B = jobs.slice(i, i + 6 * wide), R = await ask('try', { list: B.map(j => j.try) }); B.forEach((j, n) => { const r = R[n]; if (r.error) return; const g = gain(r, base, 0.35), miss = lack(r, base), slow = miss.find(m => m[0] === 'Speed')?.[1] || 0, bad = broken(slow <= 5 ? { ...r, EffectiveMovementSpeedMod: base.EffectiveMovementSpeedMod } : r, base); const mob = base.mob > 0 && r.mob > 0 ? Math.log(r.mob / base.mob) : 0; g.sum += MOB * mob; if (!(g.dmg > 0.01 || g.tough > 0.01 || mob > 0.05)) return; const k = `${j.u.name}|${bad ? 1 : 0}`, was = top.get(k); if (was && was.sum >= g.sum) return;
       const q = polish(j.try.slot, { type: j.u.type }), dress = /Ring|Amulet|Belt|Quiver/.test(j.u.type) ? 0 : uses(0, 80, true) * (P[q] ?? 0), link = relink(info, j.try.slot, P), have = link && j.p.linked?.[link.n], bench = j.p.cost + (link?.cost || 0), ready = have > 0 && have <= bench; top.set(k, { key: j.u.key, name: j.u.name, base: j.u.base, slot: j.try.slot, level: j.u.level, cost: (ready ? have : bench) + dress, n: j.p.n, ...(link && { relink: ready ? { n: link.n, ready } : link }), ...(j.p.guess && { guess: true }), ...(j.v.name && { variant: j.v.i, vname: j.v.name }), dmg: g.dmg, tough: g.tough, sum: g.sum, ...vector(r, base), ...(r.drops && { drops: r.drops }), ...(slow && { slow }), ...sides(r, base), ...(bad && { bad, lack: slow <= 5 ? miss.filter(m => m[0] !== 'Speed') : miss }) }); });

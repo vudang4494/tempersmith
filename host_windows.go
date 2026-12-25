@@ -72,7 +72,7 @@ type monitorInfo struct {
 
 func fatal(err error) {
 	t, _ := windows.UTF16PtrFromString(title)
-	m, _ := windows.UTF16PtrFromString("Không mở được Tempersmith:\n" + err.Error())
+	m, _ := windows.UTF16PtrFromString("Tempersmith could not start / Không mở được Tempersmith:\n" + plain(err))
 	_, _ = windows.MessageBox(0, m, t, windows.MB_ICONERROR)
 	log.Fatal(err)
 }
@@ -386,11 +386,11 @@ func runHost(a *app, link string, browser bool) {
 			v.Run()
 			return
 		}
-		log.Print("không có WebView2, chuyển sang trình duyệt")
+		log.Print("WebView2 is missing, opening in the browser (không có WebView2)")
 	}
 	if err := openBrowser(link); err != nil {
 		fatal(err)
 	}
-	log.Print("Đang chạy tại ", link)
+	log.Print("Running at (đang chạy tại) ", link)
 	watchCopies(a, ctrlC, func(point) {}) // chạy tới khi người dùng đóng tiến trình
 }

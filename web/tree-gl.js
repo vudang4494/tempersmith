@@ -1,5 +1,6 @@
 // Cây passive đúng như trong Path of Building: hình gốc của game, vị trí, đường nối và màu do chính hàm vẽ của nó trả về (API.draw trong advise.lua).
 // Ở đây chỉ dán các hình đó lên bằng WebGL, thêm tên và vòng sáng cho điểm được khuyên, và khung thông tin khi rê chuột.
+import { fail } from './words.js';
 const VS = `#version 300 es
 in vec2 p; in vec2 t; in vec4 r; in vec4 c; in vec2 m; uniform vec4 v; out vec2 T; flat out vec4 R; flat out vec4 C; flat out vec2 M;
 void main() { gl_Position = vec4(p * v.xy + v.zw, 0., 1.); T = t; R = r; C = vec4(c.rgb * c.a, c.a); M = m; }`, FS = `#version 300 es
@@ -10,7 +11,7 @@ void main() { // tự tính mức thu nhỏ rồi chừa mép theo mức đó, �
 const books = new Map(), r5 = x => Math.round(x * 1e5) / 1e5;
 /** Các tấm hình của một game, tải một lần. */
 export function book(game) {
-  if (!books.has(game)) { const p = (async () => { const get = async f => { const r = await fetch(`tree/${f}`); if (!r.ok) throw new Error(`thiếu hình cây ${f}`); return r; }, j = await (await get(`tree-${game}.json`)).json(); return { ...j, img: await Promise.all(j.pages.map(async ([f]) => createImageBitmap(await (await get(f)).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }))), key: new Map() }; })(); p.catch(() => books.delete(game)); books.set(game, p); } return books.get(game);
+  if (!books.has(game)) { const p = (async () => { const get = async f => { const r = await fetch(`tree/${f}`); if (!r.ok) throw fail(`thiếu hình cây ${f}`, `tree image ${f} is missing`); return r; }, j = await (await get(`tree-${game}.json`)).json(); return { ...j, img: await Promise.all(j.pages.map(async ([f]) => createImageBitmap(await (await get(f)).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }))), key: new Map() }; })(); p.catch(() => books.delete(game)); books.set(game, p); } return books.get(game);
 }
 /** Lệnh vẽ của Path of Building thành đỉnh cho card đồ hoạ. Hình nào gói không có thì bỏ qua lệnh đó. */
 export function mesh({ tex, quads }, B) {

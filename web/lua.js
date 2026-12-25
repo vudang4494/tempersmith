@@ -1,4 +1,5 @@
 // Chạy Lua (biên dịch sang WebAssembly) với một gói file nằm trong bộ nhớ. Dùng cho cả app, trình duyệt và Node.
+import { fail } from './words.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 /** Đọc gói do pack.mjs tạo ra (đã giải nén). */
 export function unpack(bytes) { const n = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true), idx = JSON.parse(dec.decode(bytes.subarray(4, 4 + n))), at = 4 + n; return p => { const e = idx[p]; return e ? bytes.subarray(at + e[0], at + e[0] + e[1]) : null; }; }
@@ -14,7 +15,7 @@ export async function lua(wasm, file, log = () => {}, image = null) {
   const r = await WebAssembly.instantiate(wasm, { host, wasi_snapshot_preview1: wasi }); X = (r.instance || r).exports;
   if (image) { const more = Math.ceil(((image.size ?? image.mem.byteLength) - X.memory.buffer.byteLength) / 65536); if (more > 0) X.memory.grow(more); if (image.stream) { let n = 0; for (const rd = image.stream.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; if (n + value.length > image.size) throw new Error('ảnh bộ máy bị hỏng'); u8().set(value, n); n += value.length; } if (n !== image.size) throw new Error('ảnh bộ máy bị hỏng'); } else u8().set(new Uint8Array(image.mem)); X.__stack_pointer.value = image.sp; } else { X._initialize?.(); if (X.open()) throw new Error('không mở được Lua'); }
  
-  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s, p = X.alloc(b.length) >>> 0; if (!p) throw new Error('hết bộ nhớ'); u8().set(b, p); u8()[p + b.length] = 0; return [p, b.length]; };
+  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s, p = X.alloc(b.length) >>> 0; if (!p) throw fail('hết bộ nhớ', 'out of memory'); u8().set(b, p); u8()[p + b.length] = 0; return [p, b.length]; };
   const end = (code, ps) => { ps.forEach(X.release); const s = dec.decode(u8().slice(X.result() >>> 0, (X.result() >>> 0) + X.resultLen())); if (code) throw new Error(s); return s; };
   return { run(src, name = '=js') { const [p, n] = put(src), [q] = put(name); return end(X.run(p, n, q), [p, q]); }, call(fn, arg = '') { const [f] = put(fn), [p, n] = put(arg); return end(X.call(f, p, n), [f, p]); }, memory: () => X.memory.buffer.byteLength,
     /** Toàn bộ trạng thái Lua nằm trong bộ nhớ tuyến tính, nên chép nó là chép được cả bộ máy cùng nhân vật đang mở. */

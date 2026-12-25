@@ -5,8 +5,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -32,7 +30,7 @@ func (a *app) library(w http.ResponseWriter, r *http.Request) {
 			_ = os.WriteFile(keep, b, 0o600) // không ghi được thì lần sau tải lại
 		}
 	} else if b, _ = os.ReadFile(keep); !json.Valid(b) {
-		http.Error(w, "không tải được kho build: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, wrap("không tải được kho build", "could not download the build library", err), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -51,11 +49,11 @@ func libraryGet(r *http.Request, name string) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub trả mã %s", res.Status)
+		return nil, fail2("GitHub trả mã "+res.Status, "GitHub answered "+res.Status)
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
 	if err == nil && !json.Valid(b) {
-		err = errors.New("file tải về bị hỏng")
+		err = fail2("file tải về bị hỏng", "the downloaded file is damaged")
 	}
 	return b, err
 }

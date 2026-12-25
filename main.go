@@ -81,10 +81,10 @@ func (a *app) save(name string, r io.Reader, check func([]byte) error) error {
 		return err
 	}
 	if len(b) > maxBody {
-		return errors.New("dữ liệu quá lớn")
+		return fail2("dữ liệu quá lớn", "the data is too large")
 	}
 	if !json.Valid(b) {
-		return errors.New("không phải JSON hợp lệ")
+		return fail2("không phải JSON hợp lệ", "this is not valid JSON")
 	}
 	if check != nil {
 		if err := check(b); err != nil {
@@ -114,7 +114,7 @@ func checkData(game string) func([]byte) error {
 			return err
 		}
 		if m.Meta.Game != game || len(m.Mods) < 500 || len(m.Bases) < 300 {
-			return errors.New("dữ liệu game không đầy đủ")
+			return fail2("dữ liệu game không đầy đủ", "the game data is incomplete")
 		}
 		return nil
 	}
@@ -134,12 +134,12 @@ func (a *app) prices(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/vudang4494/tempersmith)")
 	res, err := client.Do(req)
 	if err != nil {
-		http.Error(w, "không tải được bảng giá: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, wrap("không tải được bảng giá", "could not download prices", err), http.StatusBadGateway)
 		return
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		http.Error(w, "GitHub trả mã "+res.Status, http.StatusBadGateway)
+		http.Error(w, two("GitHub trả mã "+res.Status, "GitHub answered "+res.Status), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -177,7 +177,7 @@ func (a *app) latest(w http.ResponseWriter, r *http.Request) {
 		Tag string `json:"tag_name"`
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&rel) != nil {
-		http.Error(w, "GitHub trả mã "+res.Status, http.StatusBadGateway)
+		http.Error(w, two("GitHub trả mã "+res.Status, "GitHub answered "+res.Status), http.StatusBadGateway)
 		return
 	}
 	out := map[string]string{"version": version, "newer": ""}
@@ -212,7 +212,7 @@ func newer(tag, have string) bool {
 func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	f, ok := w.(http.Flusher)
 	if !ok {
-		http.Error(w, "không hỗ trợ", http.StatusInternalServerError)
+		http.Error(w, two("không hỗ trợ", "not supported"), http.StatusInternalServerError)
 		return
 	}
 	c := make(chan event, 32)
@@ -308,11 +308,13 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /api/builds/{name...}", a.library)
 	m.HandleFunc("GET /api/snap/{name}", a.snapRead)
 	m.HandleFunc("POST /api/snap/{name}", a.snapWrite)
+	m.HandleFunc("GET /api/memo/{name}", a.memoRead)
+	m.HandleFunc("POST /api/memo/{name}", a.memoWrite)
 	m.HandleFunc("POST /api/build", a.build)
 	m.HandleFunc("POST /api/export", func(w http.ResponseWriter, r *http.Request) { // danh sách nhân vật, ghi vào thư mục Downloads
 		b, err := io.ReadAll(io.LimitReader(r.Body, maxBody))
 		if err != nil || !json.Valid(b) {
-			fail(w, errors.New("danh sách không hợp lệ"))
+			fail(w, fail2("danh sách không hợp lệ", "the list is not valid"))
 			return
 		}
 		dir := a.dir
@@ -359,7 +361,7 @@ func (a *app) routes() http.Handler {
 		link := "https://github.com/" + repo + "/releases/latest"
 		if err == nil && string(b) != "release" {
 			if link = tradeLink(string(b)); link == "" {
-				http.Error(w, "link không được phép", http.StatusBadRequest)
+				http.Error(w, two("link không được phép", "this link is not allowed"), http.StatusBadRequest)
 				return
 			}
 		}
@@ -398,8 +400,8 @@ func newApp(dir string) (*app, net.Listener, string, error) {
 }
 
 func main() {
-	browser := flag.Bool("browser", false, "mở bằng trình duyệt thay vì cửa sổ riêng")
-	show := flag.Bool("version", false, "in phiên bản rồi thoát")
+	browser := flag.Bool("browser", false, "open in the browser instead of its own window (mở bằng trình duyệt)")
+	show := flag.Bool("version", false, "print the version and exit (in phiên bản rồi thoát)")
 	flag.Parse()
 	if *show {
 		fmt.Println("Tempersmith", version)

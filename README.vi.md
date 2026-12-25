@@ -1,8 +1,8 @@
 # Tempersmith
 
-Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app nói nên tiêu tiền vào đâu; đặt chuột lên món đồ, bấm Ctrl+C, bảng cạnh chuột nói có nên mặc không và craft gì tiếp. [English](README.md)
+Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Đặt chuột lên món đồ, bấm Ctrl+C, bảng cạnh chuột nói có nên mặc không và craft gì tiếp. [English](README.md)
 
-![Kéo vạch ngân sách: đường cong là damage và độ trâu, danh sách là việc nên làm theo thứ tự](docs/character.png)
+![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.png)
 
 ![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.png)
 
@@ -12,7 +12,9 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 - **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
-- **Kéo ngân sách.** App đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
+- **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước, rồi hiện từng bậc map kèm giá: đã an toàn, miễn phí (điểm passive còn trống luôn được dùng trước), hoặc bộ việc rẻ nhất để tới đó. Bấm vào một bậc thì danh sách bên dưới thành danh sách mua cho bậc ấy, có vạch cho biết tới đâu là an toàn ở bậc nào. "An toàn" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
+- **Vài giây là có câu trả lời đầu tiên.** Một bảng học từ 28 build khác hẳn nhau của mỗi game (`ci/make-prior.mjs`) quyết định thử món nào trước. Khoảng 170 lượt thử đầu đã có phần lớn việc đáng làm nhất; phần còn lại vẫn được thử sau. Đã tính một lần thì app nhớ, nên lần sau mở lại hay có giá mới chỉ phải tính lại tiền.
+- **Kéo ngân sách.** Muốn bắt đầu từ số tiền thì app đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
 - **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.

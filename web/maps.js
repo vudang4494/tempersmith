@@ -117,6 +117,8 @@ export function threats(D, level, area = null) {
   const maps = Object.entries(D.areas).filter(([k, a]) => a.m || a.l >= 65 && /^map/i.test(k)), here = area ? maps.filter(([, a]) => a.n === area && a.q.length) : []; for (const [, a] of here.length ? here : maps) for (const i of a.q) ids.add(i);
   for (const i of ids) { const [who, H] = D.mon[i]; for (const h of H) out.push({ who, d: RARE * power(h, L, T), m: h.m }); } return out;
 }
+/** Đòn trung bình của boss map ở level này, theo thứ tự TYPES. */
+export const blows = (D, level) => TYPES.map(t => BOSS * D.dmg[Math.max(1, Math.min(100, level)) - 1] * (t === 'chaos' ? 0.4 : 1));
 /** Nhân vật chịu được mấy đòn trung bình của boss map, tính ở loại damage yếu nhất. */
 export function bossHits(st, D, level) { let low = null; TYPES.forEach(t => { const m = st[`${t[0].toUpperCase()}${t.slice(1)}MaximumHitTaken`]; if (!(m > 0)) return; const n = m / (BOSS * D.dmg[level - 1] * (t === 'chaos' ? 0.4 : 1)); if (!low || n < low.n) low = { n, t }; }); return low; }
 /** Một đòn lấy mất bao nhiêu phần máu (1 là vừa đủ chết). M: đòn to nhất chịu được của từng loại, đã gồm damage quái tăng thêm và kháng bị giảm. */
@@ -165,11 +167,12 @@ export function draw(D, game, band, kind, rnd) {
   const [n, cap] = KINDS[game][kind](rnd()), L = D.mods.filter(m => m.k !== 'U' && m.t[band] && m.w?.[band] > 0), out = [], used = new Set(), side = { P: 0, S: 0 };
   while (out.length < n) { const C = L.filter(m => !used.has(m.g) && side[m.k] < cap), all = C.reduce((a, m) => a + m.w[band], 0); if (!all) break; let x = rnd() * all; const m = C.find(m => (x -= m.w[band]) < 0) || C[C.length - 1]; used.add(m.g); side[m.k]++; const at = rnd(), raw = m.t[band]; out.push({ m, raw, list: raw.map(l => read(spot(l, at)) || stranger(l)), eff: (m.e?.[band] || 0) / 100 }); } return out;
 }
+/** dead: phần map giết nhân vật trong một đòn; stop còn gồm cả map tắt mất Mana, hồi máu, phản damage. */
 /** Chấm nhiều map đã rút ở một bậc. maps: map đã rút, runs: số từ bộ máy cho từng map, rows: từng mod một kèm số của nó, H: đòn quái ở bậc đó. avoid: mod người chơi muốn tránh (không có thì lấy các mod nguy hiểm). */
 export function tally(maps, runs, rows, b, H, avoid = null) {
   const w0 = weigh(b, b, force([]), H), by = new Map(rows.map(x => { const d = danger(joined(x.m), weigh(x.r, b, force(x.m.list), H), w0, b, x.r); return [x.m.src, { d, key: x.key }]; })), n = { go: 0, care: 0, stop: 0 }, kept = { go: 0, care: 0, stop: 0 }, bad = m => { const x = by.get(m); return !x ? false : avoid ? avoid(x) : x.d.s >= RED; };
-  maps.forEach((M, i) => { const all = M.flatMap(x => x.list), eff = M.reduce((a, x) => a + x.eff, 0), w = weigh(runs[i], b, force(all, eff), H), j = judge(w, w0, M.map(x => by.get(x.m)?.d).filter(Boolean)); n[j.at]++; if (!M.some(x => bad(x.m))) kept[j.at]++; });
-  const N = maps.length, K = kept.go + kept.care + kept.stop; return { w0, n: N, go: n.go / N, care: n.care / N, stop: n.stop / N, pass: K / N, left: K ? kept.stop / K : 0 };
+  let dead = 0; maps.forEach((M, i) => { const all = M.flatMap(x => x.list), eff = M.reduce((a, x) => a + x.eff, 0), w = weigh(runs[i], b, force(all, eff), H), j = judge(w, w0, M.map(x => by.get(x.m)?.d).filter(Boolean)); n[j.at]++; if (j.why.some(x => x === 'weak' || x === 'oneshot')) dead++; if (!M.some(x => bad(x.m))) kept[j.at]++; });
+  const N = maps.length, K = kept.go + kept.care + kept.stop; return { w0, n: N, go: n.go / N, care: n.care / N, stop: n.stop / N, dead: dead / N, pass: K / N, left: K ? kept.stop / K : 0 };
 }
 
 // ---------- Chuỗi tìm kiếm cho stash ----------

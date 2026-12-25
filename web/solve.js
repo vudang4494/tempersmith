@@ -5,6 +5,7 @@ import { rngFrom } from './core.js';
 import { fam } from './families.js';
 import { ADDERS, SACRED, kits, lockCost, losses, merge } from './meta.js';
 import { FOSSIL, HARVEST, LIFE, RESONATOR, benchCls } from './rules-poe1.js';
+import { fail } from './words.js';
 
 const N_RARE = { rare: [[4, 8 / 12], [5, 3 / 12], [6, 1 / 12]], jewel: [[3, 0.65], [4, 0.35]] };
 const GRADES = [['', 0], ['Greater ', 35], ['Perfect ', 50]], MAGIC = [['', 0], ['Greater ', 44], ['Perfect ', 70]];
@@ -25,7 +26,7 @@ export class Force {
   constructor(game, base, want, prices, { ilvl = 0, skip = () => false } = {}) {
     Object.assign(this, { game, base, want, P: prices, skip, poe2: game.id === 'poe2' }); this.cap = game.rules.caps('R', base); this.magic = game.rules.caps('M', base);
     const all = game.pool(base).filter(e => !e.d); want = this.want = want.map(w => ({ ...w, T: Math.max(w.T, Math.min(99, ...all.filter(e => e.f === w.f).map(e => e.T))) })); // bậc cao nhất có khi chỉ ra từ xương Abyss
-    const hit = want.map(w => all.filter(e => e.f === w.f && e.T <= w.T)); if (hit.some(L => !L.length)) throw new Error('base này không ra được dòng đã chọn');
+    const hit = want.map(w => all.filter(e => e.f === w.f && e.T <= w.T)); if (hit.some(L => !L.length)) throw fail('base này không ra được dòng đã chọn', 'this base cannot roll the modifiers you picked');
     // Item level càng thấp thì pool càng ít bậc cao, dòng cần càng dễ ra. Chỉ cần đủ cao cho các dòng đã chọn (và base phải rơi được).
     this.need = Math.max(base.r?.level || 1, ...hit.map(L => Math.min(...L.map(e => e.l)))); this.ilvl = Math.max(this.need, ilvl);
     this.desecPool = game.pool(base).filter(e => e.l <= this.ilvl); this.pool = all.filter(e => e.l <= this.ilvl); this.side = hit.map(L => L[0].s); this.goal = hit.map(L => L.find(e => e.l <= this.ilvl));

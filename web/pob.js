@@ -1,6 +1,7 @@
 // Nhập nhân vật từ mã Path of Building (nút Export trong Path of Building, hoặc nút copy mã trên trang nhân vật của poe.ninja).
 // Chỉ đọc những gì mã đó ghi sẵn: level, class, chỉ số, đồ đang mặc, gem. Mọi thứ chạy trên máy người chơi, không gửi mã đi đâu.
 import { TYPES, maxHit, sheetOf } from './survive.js';
+import { fail } from './words.js';
 
 const SLOT = { 'Weapon 1': 'weapon', 'Weapon 2': 'offhand', Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Amulet: 'amulet', 'Ring 1': 'ring', 'Ring 2': 'ring2', Belt: 'belt' };
 const XML = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }, plain = s => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (a, d, x, n) => d ? String.fromCodePoint(+d) : x ? String.fromCodePoint(parseInt(x, 16)) : XML[n] ?? a);
@@ -15,7 +16,7 @@ export const looksLikeCode = t => { const s = tidyCode(t); return s.length > 200
 export async function decode(code) {
   const raw = atob(tidyCode(code).replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
   const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), parts = []; let size = 0;
-  for (;;) { const { done, value } = await r.read(); if (done) break; if ((size += value.length) > 2e7) throw new Error('mã quá lớn'); parts.push(value); }
+  for (;;) { const { done, value } = await r.read(); if (done) break; if ((size += value.length) > 2e7) throw fail('mã quá lớn', 'the code is too large'); parts.push(value); }
   const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return new TextDecoder().decode(all);
 }
 

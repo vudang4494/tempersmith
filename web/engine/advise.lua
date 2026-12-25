@@ -170,13 +170,14 @@ function API.try(a) local out, temp = {}, nil
 end
 -- Áp dụng cùng lúc. keep = false thì tính xong trả mọi thứ về như cũ.
 local replant, branch
+local LAYER -- các điểm passive đang thử thêm, cho lượt đi map với cả bộ
 function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
   local ok, r = pcall(function() for _, c in ipairs(a.list) do
     if c.tree then if a.keep then replant(c.tree) else over = over or { add = {}, drop = {} }; for _, x in ipairs(c.tree.add or {}) do over.add[#over.add + 1] = x end; for _, x in ipairs(c.tree.drop or {}) do over.drop[#over.drop + 1] = x end end
     elseif c.gem then local L = build.skillsTab.socketGroupList[c.group].gemList; local i, old = c.index, L[c.index]; undo[#undo + 1] = function() L[i] = old end; gemSet(c)
     else MADE = {}; local it = item(c); MADE = {}; if grants(c.slot, it) ~= grants(c.slot, worn(c.slot)) then moved = true end; undo[#undo + 1] = put(c.slot, it) end
   end
-  build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; if a.run then return a.run() end; return calc(over and branch(over)) end)
+  build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; if a.run then LAYER = over and branch(over); local ok, r = pcall(a.run); LAYER = nil; if not ok then error(r, 0) end; return r end; return calc(over and branch(over)) end)
   if a.keep and ok then reset(); r = calc(); r.gear = gear(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
   else for i = #undo, 1, -1 do undo[i]() end; if moved then unsnap(S); sync(); reset() end; build.buildFlag = false end
   if not ok then error(r) end; return r
@@ -294,7 +295,7 @@ local function inside(c, f) local tab, was = build.configTab, {}; local M0, E0 =
 end
 function API.maps(a) local out = {}; if a.with then local L = a.with; return API.all({ list = L, run = function() return API.maps({ list = a.list }) end }) end -- with: đi thử map khi đã mặc cả bộ đồ của kế hoạch
   for i, c in ipairs(a.list) do
-    local ok, r = inside(c, function() local _, o = fresh(); local q, m = pack(o), o.Minion; local minion = m and num(m.CombinedDPS) * many(o) >= num(o.CombinedDPS)
+    local ok, r = inside(c, function() local f, o = fresh(); if LAYER then o = f(LAYER, false) end; local q, m = pack(o), o.Minion; local minion = m and num(m.CombinedDPS) * many(o) >= num(o.CombinedDPS)
       local t = { dps = q.dps, heal = q.heal, ehp = q.TotalEHP, life = q.Life, es = q.EnergyShield, pool = (q.Life > 1 and q.Life or 0) + q.EnergyShield, armour = q.Armour, M = {}, critCut = num(o.CritExtraDamageReduction), mana = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate) + num(o.ManaRecoupRecoveryAvg), cost = num(o.ManaPerSecondCost), move = q.EffectiveMovementSpeedMod, act = num(o.ActionSpeedMod), rate = num(o.HitSpeed or o.Speed), proxy = (minion or num(o.Bodies) > 0) and true or false, avoid = {} }
       for j, k in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t.M[j] = num(o[k .. 'MaximumHitTaken']) end; for _, k in ipairs({ 'Freeze', 'Shock', 'Ignite', 'Poison', 'Bleed', 'Stun' }) do t.avoid[k] = num(o[k .. 'AvoidChance']) end; return t end)
     out[i] = ok and r or { error = tostring(r):sub(1, 300) }

@@ -1,4 +1,5 @@
 // Phần dùng chung của cửa sổ chính và bảng cạnh chuột: trạng thái, chữ, hình và khối "dòng 1 đến dòng 6".
+import { pickText } from './words.js';
 import { advise, bestRunes, compare, prepare } from './advice.js';
 import { GAMES } from './build-data.js';
 import { sourceOf } from './catalog.js';
@@ -18,6 +19,10 @@ import { bigHits, breaksCap, change, foes, holes, itemGives, killers, linesGive,
 export const HOST = !!window.TEMPERSMITH, RULES = { poe1, poe2 }, G = {}, GEMS = {};
 const ME = Math.random().toString(36).slice(2);
 export const T = (vi, en) => S.lang === 'vi' ? vi : en, L = a => S.lang === 'vi' ? a[0] : a[1];
+/** Thứ tiếng của các dòng mod: người chơi tiếng Việt có thể giữ nguyên văn tiếng Anh như trong game. */
+export const ML = () => S.lang === 'vi' && !S.raw ? 'vi' : 'en';
+export const speak = v => { S.lang = v === 'en' ? 'en' : 'vi'; S.raw = v === 'raw'; document.documentElement.lang = S.lang; };
+export const LANGS = [['vi', 'Tiếng Việt'], ['raw', 'Tiếng Việt, dòng mod gốc'], ['en', 'English']], langNow = () => S.lang === 'en' ? 'en' : S.raw ? 'raw' : 'vi';
 export const h = (tag, props, ...kids) => {
   const e = tag === 'svg' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k in e && k !== 'list' && !e.ownerSVGElement && tag !== 'svg' && tag !== 'path') e[k] = v; else e.setAttribute(k === 'className' ? 'class' : k, v); }
@@ -28,14 +33,16 @@ export const h = (tag, props, ...kids) => {
 const DEFAULT = { lang: /^vi/i.test(globalThis.navigator?.language || 'vi') ? 'vi' : 'en', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {}, log: { on: false, paths: {} } };
 export let S = structuredClone(DEFAULT);
 let bundled = null, saveTimer;
-export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || r.status); return r; }
+/** Lỗi bằng đúng thứ tiếng đang dùng. */
+export const told = e => pickText(e, S.lang);
+export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 400) || r.status); return r; }
 /** Mở trang tìm đồ của GGG bằng trình duyệt của người chơi. */
 export const openLink = url => { if (HOST) api('open', { method: 'POST', body: url }).catch(() => {}); else { const a = h('a', { href: url, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); } };
 export async function load() {
   let raw = null; try { raw = HOST ? await (await api('state')).json() : JSON.parse(localStorage.getItem('tempersmith') || 'null'); } catch { /* lần đầu chạy */ }
   if (!raw && !HOST && 'preset' in document.documentElement.dataset) raw = await fetch('preset.json').then(r => r.ok ? r.json() : null).catch(() => null); // bản web có thể nạp sẵn một nhân vật
   S = { ...structuredClone(DEFAULT), ...raw }; S.log ??= { on: false, paths: {} };
-  for (const c of S.chars) { c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; c.deaths ??= []; if (c.ownBudget == null) { c.ownBudget = c.budget !== (c.game === 'poe2' ? 100 : 150); setLevel(c, c.level); } } // bản cũ đặt cứng 100 hoặc 150 cho mọi level
+  for (const c of S.chars) { if (/^(Mẫu|Sample) /.test(c.name)) { c.name = c.name.replace(/^(Mẫu|Sample) /, ''); c.sample = true; } c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; c.deaths ??= []; if (c.ownBudget == null) { c.ownBudget = c.budget !== (c.game === 'poe2' ? 100 : 150); setLevel(c, c.level); } } // bản cũ đặt cứng 100 hoặc 150 cho mọi level
   bundled ??= await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
@@ -68,7 +75,7 @@ export const has = (g, n) => !!S.have?.[g]?.includes(n);
 export function toggleHave(g, n) { S.have ??= {}; const L = S.have[g] ??= []; if (L.includes(n)) S.have[g] = L.filter(x => x !== n); else L.push(n); }
 /** Lúc lấy giá, theo giờ trên máy người chơi. */
 export const priceTime = g => new Date(priceSnap(g).date.replace(' UTC', 'Z').replace(' ', 'T'));
-export const clock = d => { const z = n => String(n).padStart(2, '0'); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${T('lúc ', '')}${z(d.getHours())}:${z(d.getMinutes())}`; };
+export const clock = d => { const z = n => String(n).padStart(2, '0'); const at = `${z(d.getHours())}:${z(d.getMinutes())}`; return S.lang === 'vi' ? `${z(d.getDate())}/${z(d.getMonth() + 1)} lúc ${at}` : `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}, ${at}`; };
 export const priceKey = g => [priceSnap(g).date, S.custom[g], S.have?.[g]];
 
 // ---------- Chữ ----------
@@ -76,7 +83,7 @@ export const unit = g => g === 'poe2' ? 'Exalted' : 'Chaos';
 export const fmt = (x, g) => { if (!Number.isFinite(x)) return '?'; if (x === 0) return T('có sẵn', 'owned'); const d = priceSnap(g).divine; return x >= d ? `${+(x / d).toFixed(x / d < 10 ? 1 : 0)} Divine` : `${x < 0.1 ? '< 0.1' : +x.toFixed(x < 10 ? 1 : 0)} ${unit(g)}`; };
 export const pct = p => p >= 0.995 ? '100%' : p < 0.001 ? '< 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
 export const useName = use => use.map(([n, q]) => `${q > 1 ? `${q} × ` : ''}${n === 'Bench' ? 'Crafting Bench' : n === BENCH ? T('Rèn ở Reforging Bench', 'Reforging Bench') : n}`).join(' + ');
-export const line = x => S.lang === 'vi' && viLine(x) ? viLine(x) : x;
+export const line = x => ML() === 'vi' && viLine(x) ? viLine(x) : x;
 const plain = x => x.replace(/(\d)\([^)]*\)/g, '$1');
 export const modText = m => (m.txt || m.m.x).map(x => line(plain(x))).join(', '), modEn = m => (m.txt || m.m.x).map(plain).join(' / ');
 const DEF = ['es', 'armour', 'evasion'];
@@ -84,7 +91,7 @@ const DEF = ['es', 'armour', 'evasion'];
 export function famName(e) {
   const form = new Map(); // khoá -> cộng số, cộng phần trăm, hay cả hai
   for (const x of e.m.x) for (const k of keysOf(x)) { const f = form.get(k) || new Set(); if (DEF.includes(k)) f.add(/increased/.test(x) ? '%' : T('số', 'flat')); form.set(k, f); }
-  return [...form].map(([k, f]) => keyName(k, S.lang) + (f.size ? ` (${[...f].sort().reverse().join(T(' và ', ' and '))})` : '')).join(' + ') || e.m.x[0];
+  return [...form].map(([k, f]) => keyName(k, ML()) + (f.size ? ` (${[...f].sort().reverse().join(T(' và ', ' and '))})` : '')).join(' + ') || e.m.x[0];
 }
 export const short = x => line(x).replace(/ đến /g, '–');
 export const givesText = m => m.x.map(short).join(', ');

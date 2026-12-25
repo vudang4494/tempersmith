@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -40,7 +39,7 @@ func (a *app) build(w http.ResponseWriter, r *http.Request) {
 	b, _ := io.ReadAll(io.LimitReader(r.Body, 500))
 	link := rawBuild(string(b))
 	if link == "" {
-		http.Error(w, "app không mở được link này", http.StatusBadRequest)
+		http.Error(w, two("app không mở được link này", "the app cannot open this link"), http.StatusBadRequest)
 		return
 	}
 	code, err := func() ([]byte, error) {
@@ -55,12 +54,12 @@ func (a *app) build(w http.ResponseWriter, r *http.Request) {
 		}
 		defer res.Body.Close()
 		if res.StatusCode != http.StatusOK {
-			return nil, errors.New("trang đó trả mã " + res.Status)
+			return nil, fail2("trang đó trả mã "+res.Status, "that site answered "+res.Status)
 		}
 		return io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	}()
 	if err != nil {
-		http.Error(w, "không tải được link: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, wrap("không tải được link", "could not open the link", err), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
