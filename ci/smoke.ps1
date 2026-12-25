@@ -60,8 +60,9 @@ Click 500 160 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.
 Click 49 $menu.kho 3; Shot "5-materials.png"
 # Sàn giá: app phải tự lấy những giờ còn thiếu từ GGG rồi cất trên máy
 Click 49 $menu.san 3; Shot "5-market.png"
-$mk = "$env:APPDATA\Tempersmith\market.json"; if (-not (Test-Path $mk)) { throw "App khong tu lay gia Currency Exchange" }
-$top = (Get-Content -Raw $mk | ConvertFrom-Json).poe2.h.PSObject.Properties.Name | % { [long]$_ } | Sort-Object | Select-Object -Last 1; $age = [int](([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $top) / 60); "Gia san: gio moi nhat bat dau cach day $age phut"; if ($age -gt 130) { throw "Gia san bi cu" }
+function Newest($f) { [long]((Get-Content -Raw $f | ConvertFrom-Json).poe2.h.PSObject.Properties.Name | % { [long]$_ } | Sort-Object | Select-Object -Last 1) }
+$mk = "$env:APPDATA\Tempersmith\market.json"; $due = [long][Math]::Floor([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() / 3600) * 3600 - 3600; $kit = Newest "web\market.json" # $due: giờ mới nhất GGG đã công bố
+if (Test-Path $mk) { $top = Newest $mk; "Gia san: gio moi nhat $top, GGG da co toi $due, ban kem app $kit"; if ($top -lt $due - 3600) { throw "Gia san bi cu" } } elseif ($kit -lt $due - 3600) { throw "App khong tu lay gia Currency Exchange" } else { "Gia san: ban kem app con moi, khong phai lay them" }
 Click 49 $menu.keo 20; Shot "5-finds.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
 Click 49 $menu.gem 2; Shot "5-gems.png"
