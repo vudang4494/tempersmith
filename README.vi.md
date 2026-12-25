@@ -2,11 +2,13 @@
 
 Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Đặt chuột lên món đồ, bấm Ctrl+C, bảng cạnh chuột nói có nên mặc không và craft gì tiếp. [English](README.md)
 
-![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.png)
+![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.webp)
 
-![Nhân vật đang ở act 4: các act phía trước, những bậc map đầu tiên và cần vá gì trước mỗi chặng](docs/campaign.png)
+![Rê chuột vào món đang mặc: hiện món đó cạnh món nên thay, như bảng đồ trong game](docs/hover.webp)
 
-![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.png)
+![Nhân vật đang ở act 4: các act phía trước, những bậc map đầu tiên và cần vá gì trước mỗi chặng](docs/campaign.webp)
+
+![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.webp)
 
 ## Tính thật trên nhân vật của bạn
 
@@ -28,9 +30,9 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 Đã kiểm: 1.440 con số trên 10 nhân vật Hardcore của cả hai game giống hệt bản gốc. Path of Building không tính được mọi thứ (ví dụ damage của Demon Magus và Spectre), chỗ nào như vậy app ghi rõ. Timeless Jewel chưa được đưa vào.
 
-![Cây passive do Path of Building vẽ, điểm nên lấy được khoanh sáng](docs/tree.png)
+![Cây passive do Path of Building vẽ, điểm nên lấy được khoanh sáng](docs/tree.webp)
 
-![Đồ Unique đang bán ở Hardcore, xếp theo lợi ích trên đúng nhân vật này](docs/uniques.png)
+![Đồ Unique đang bán ở Hardcore, xếp theo lợi ích trên đúng nhân vật này](docs/uniques.webp)
 
 **Tự cập nhật.** Sáu giờ một lần, hệ thống xem hai kho Path of Building có bản phát hành mới không. Có thì dựng lại bộ máy, cây, mod, gem, quái từ mã gốc, tính số chuẩn bằng bản gốc, mọi test đạt mới đăng. App tự tải gói đó, kiểm SHA-256 rồi dùng luôn, không phải cài lại.
 
@@ -38,9 +40,9 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được đưa vào Path of Building trên đúng nhân vật của bạn, rồi bảng cạnh chuột trả lời "Vào được", "Vào được, nhưng cẩn thận" hay "Đừng vào", kèm lý do từng mod.
 
-![Waystone vừa copy: kết luận, từng mod ảnh hưởng ra sao, và chuỗi tìm kiếm cho stash](docs/map.png)
+![Waystone vừa copy: kết luận, từng mod ảnh hưởng ra sao, và chuỗi tìm kiếm cho stash](docs/map.webp)
 
-![Tỉ lệ map Rare vào được ở từng bậc, trên đúng nhân vật này](docs/tiers.png)
+![Tỉ lệ map Rare vào được ở từng bậc, trên đúng nhân vật này](docs/tiers.webp)
 
 - **Nên chạy bậc nào?** App rút vài trăm map Rare ngẫu nhiên đúng luật của game (trọng số mod, nhóm mod, mỗi loại orb ra mấy mod), cho nhân vật của bạn đi thử, rồi hiện cho cả 16 bậc: bao nhiêu phần vào được, phải cẩn thận, đừng vào, trước và sau khi lọc bằng chuỗi tìm kiếm.
 - **Ngân sách tính bằng map.** Cạnh kế hoạch đồ có dòng kiểu "Đừng vào: đang 13%, tiêu 79 Chaos thì còn 8%".
@@ -53,9 +55,9 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 ## Trong game
 
-![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.png)
+![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.webp)
 
-<img src="docs/panel.png" width="460" align="right" alt="Bảng gợi ý cạnh chuột">
+<img src="docs/panel.webp" width="460" align="right" alt="Bảng gợi ý cạnh chuột">
 
 - **Từng dòng một.** Dòng 3 dùng Greater Essence of Grounding vì nhân vật này đang yếu Sét, dòng 4 dùng Exalted Orb hoặc Preserved Rib, kèm tỉ lệ ra từng dòng hữu ích.
 - **"Tôi muốn dòng này."** Chọn Life, kháng hay +level skill, app liệt kê mọi cách đáng làm, cách tốt nhất đứng đầu.
@@ -68,11 +70,11 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 <br clear="right">
 
-![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.png)
+![Kho craft: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.webp)
 
 ## Lò rèn: craft thử trước, tốn tiền sau
 
-![Cái đe: món đang rèn ở giữa, nguyên liệu bên trái kèm lời chấm, sổ chi phí và may rủi bên phải](docs/forge.png)
+![Cái đe: món đang rèn ở giữa, nguyên liệu bên trái kèm lời chấm, sổ chi phí và may rủi bên phải](docs/forge.webp)
 
 - **Đánh từng nhát với tỉ lệ thật.** Chọn loại đồ và 1 đến 3 dòng, bấm phím cách để đập, hoặc cho app tự rèn tới xong.
 - **Mỗi nguyên liệu đều được chấm.** Cái nào rẻ nhất lúc này, cái nào phí bao nhiêu nếu dùng.
@@ -94,14 +96,14 @@ Con số được đối chứng bằng cách craft thử từng dòng mod thậ
 
 ## Kèo: máy tự săn
 
-![Xếp hạng món đáng craft trước cho nhân vật](docs/finds.png)
+![Xếp hạng món đáng craft trước cho nhân vật](docs/finds.webp)
 
 - **Nên craft gì trước.** Máy thử mọi bộ 2 và 3 dòng hợp nhân vật trên từng ô đồ, giải ra giá, rồi xếp theo điểm được trên mỗi đồng.
 - **Harvest chắc 100% (PoE1).** Quét mọi loại đồ, mọi loại craft và mọi cách bịt chỗ trống để tìm lúc pool chỉ còn một dòng. Ví dụ +1 mọi Lightning Skill Gem trên Amulet.
 - **Omen chắc ăn (PoE2).** Omen vị chúa cộng omen chọn bên: những tổ hợp chỉ còn một hoặc hai dòng.
 - **Đổi 3 lấy 1 (PoE2).** So giá hai bên của Forgemaster's Bench theo giá Hardcore và số lượng giao dịch, để biết chỗ nào có lãi thật và chỗ nào nên mua thẳng.
 
-![Harvest chắc 100%: tỉ lệ, điều kiện và giá](docs/harvest.png)
+![Harvest chắc 100%: tỉ lệ, điều kiện và giá](docs/harvest.webp)
 
 ## Forgemark
 
@@ -115,13 +117,13 @@ Con số được đối chứng bằng cách craft thử từng dòng mod thậ
 
 ## Mẹo, đã kiểm
 
-![Mẹo của streamer kèm kết luận, bằng chứng và số liệu](docs/tricks.png)
+![Mẹo của streamer kèm kết luận, bằng chứng và số liệu](docs/tricks.webp)
 
 Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằng dữ liệu game và giá Hardcore hiện tại, rồi mới kết luận: đúng, nói quá, tuỳ lúc, hoặc hết tác dụng.
 
 ## Nhân vật này dễ chết vì gì?
 
-![Trang Sống sót: đòn to nhất chịu được của từng loại sát thương, so với boss và quái ở đúng khu đang đứng](docs/survival.png)
+![Trang Sống sót: đòn to nhất chịu được của từng loại sát thương, so với boss và quái ở đúng khu đang đứng](docs/survival.webp)
 
 - **Đòn to nhất bạn chịu được** của từng loại sát thương, đặt cạnh đòn của boss và quái Rare **ở đúng khu bạn đang đứng**. Dữ liệu của hơn 300 khu PoE2 và 700 khu PoE1.
 - **Nâng món nào trước.** App craft thử từng ô 40 lần, chỉ tính món thật sự hơn món đang mặc và không làm thiếu kháng hơn, rồi xếp theo phần chịu đòn thêm được cho mỗi đồng.
@@ -133,7 +135,7 @@ Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằ
 
 ## Gem nào hợp, gem nào vô ích?
 
-![Bộ Demon Magus: Remnant Resonance gắn được nhưng gần như vô ích, kèm lý do](docs/gems.png)
+![Bộ Demon Magus: Remnant Resonance không tác dụng lên gem nào trong bộ, app nói rõ](docs/gems.webp)
 
 - **Mọi support gắn được** cho một skill, giải thích bằng tiếng Việt, xếp theo mức tăng damage. Không còn sợ quên gem nào.
 - **Chỉ ra gem gắn vào cũng như không**, kèm lý do: sai loại damage, tắt mất Infusion, cần Charge mà không ai tạo.
@@ -167,5 +169,7 @@ PoE1 dùng tỉ lệ thật trong game, kể cả hệ số một nửa cho dòn
 App chỉ gợi ý cách nào đang có giá Hardcore, hoặc giá bạn tự nhập. Những thứ quá may rủi hoặc hiếm (Fracturing Orb, Vaal Orb, fossil đặc biệt, Awakener's Orb, imprint của Bestiary) chỉ được giải thích hoặc chưa tính, trong Kho craft, không đưa vào lời khuyên. Chưa có Recombinator.
 
 Cách tính, cách build và nguồn dữ liệu: xem [README tiếng Anh](README.md).
+
+Hình đồ, orb, rune, gem, map và tranh skill thuộc Grinding Gear Games, lấy từ dữ liệu game do [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) xuất ra; xem `web/art/README.txt`.
 
 Mã nguồn: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

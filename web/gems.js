@@ -27,6 +27,7 @@ const KINDS = [['trigger', /\btriggers?\b/i], ['resource', /infusion|remnant|cha
 const PRICE = /\bless\b|\breduced\b|\bcannot\b|\bno longer\b|take \d+% (more|increased) damage|damage taken|more cost|\d+% (more|increased) .*cost|\bshorter\b|\bslower\b|\blose\b|sacrifice|more .*penalty|corrupted blood on you/i;
 const GUARD = /leech .*life|life leech|recoup|recover .*life|gain \d+ life|life .*per enemy hit|\bguard\b|fortify|take \d+% less damage|all elemental resistances/i;
 const HURTS = /sacrifice|\blose\b.*life|life and energy shield|reserve/i; // nói về Life nhưng làm mình yếu đi, không phải để sống sót
+const PROXY = [['SummonsTotem', 'totem'], ['Trapped', 'trap'], ['RemoteMined', 'mine']];
 export const GROUPS = { damage: ['Tăng damage', 'More damage'], maybe: ['Tăng damage khi đủ điều kiện', 'More damage under a condition'], speed: ['Nhanh hơn', 'Faster'], area: ['Đánh rộng hơn, nhiều hơn', 'Wider and more hits'], resource: ['Infusion, Charge, Rage, Remnant', 'Infusions, Charges, Rage, Remnants'], trigger: ['Kích hoạt thêm skill', 'Trigger another skill'], debuff: ['Làm yếu và khống chế quái', 'Weaken and control enemies'], safety: ['Sống sót', 'Survival'], cost: ['Mana, thời lượng, level', 'Cost, duration, level'], other: ['Khác', 'Other'], useless: ['Gắn được nhưng gần như vô ích', 'Fits, but does next to nothing'] };
 
 export class Gems {
@@ -111,7 +112,9 @@ export class Gems {
     }
     const lack = p.sure <= 1.005 && kind !== 'useless' && this.lacks(sup, skill), no = lack?.miss; if (lack?.held) notes.push(['note', `Quái phải đang dính ${lack.held[0]} do skill khác gây ra.`, `Another skill has to apply ${lack.held[0]} first.`]);
     if (no) { kind = 'useless'; notes.push(['weak', `Cần gây ${no[0]}, mà ${skill.n} chỉ gây damage ${vn}. Chỉ có ích khi đồ của bạn thêm damage ${no[1].map(d => VN[d]).join(' hoặc ')}.`, `Needs ${no[0]}, but ${skill.n} deals only ${types.join(', ')} damage. Useful only if your gear adds ${no[1].join(' or ')} damage.`]); }
-    if (notes.some(n => n[0] === 'weak') || p.max < 0.5) kind = 'useless'; return { sup, skill, p, notes, kind, rank: p.sure > 1.005 ? p.sure : p.max };
+    // Totem, trap, mine: hệ số thấp là của một cái, không phải của cả cách đánh, nên không gọi là vô ích
+    const by = PROXY.find(([t]) => sup.a?.includes(t)); if (by) { kind = 'other'; notes.push(['note', `Đổi cách đánh: ${by[1]} dùng ${skill.n} thay bạn. Hệ số bên cạnh là của một ${by[1]}.`, `Changes how you play: a ${by[1]} uses ${skill.n} for you. The multiplier is for a single ${by[1]}.`]); }
+    else if (notes.some(n => n[0] === 'weak') || p.max < 0.5) kind = 'useless'; return { sup, skill, p, notes, kind, rank: p.sure > 1.005 ? p.sure : p.max };
   }
   /** Mọi support gắn được, xếp theo nhóm rồi theo mức tăng. */
   list(skill, extra = []) {

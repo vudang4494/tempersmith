@@ -2,7 +2,7 @@
 import { gradeOf } from './advice.js';
 import { CATALOG, fits, rowsOf } from './catalog.js';
 import { isLocked } from './core.js';
-import { L, S, T, famName, fmt, givesText, h, has, modText, pct, prices, short, toggleHave, useName } from './common.js';
+import { L, S, T, famName, fmt, givesText, h, has, modText, pct, prices, short, toggleHave, useCoins, useName } from './common.js';
 import { autoMarks, forge, markKit, markOf, nextTier, tryForge, upNeeds } from './rules-poe2.js';
 
 const picked = new Map(), tried = new Map(); // món đồ -> dấu người chơi tự chọn; bộ dấu -> kết quả rèn thử
@@ -106,7 +106,7 @@ export function allWays(d) {
   use.sort((p, q) => mine(q.a) - mine(p.a) || q.a.priced - p.a.priced || wipes(p.a) - wipes(q.a) || q.a.q - p.a.q); const top = use.find(q => !wipes(q.a))?.a.q ?? 0;
   const judge = a => !a.priced ? T('chưa có giá', 'no price') : mine(a) ? T('đang chọn', 'chosen') : wipes(a) && lost ? T(`mất ${lost} dòng tốt`, `loses ${lost} good`) : wipes(a) ? T('đập lại cả món', 'rerolls everything') : a.cost > ch.budget * 1.5 ? T('vượt ngân sách', 'over budget') : a.net <= 0.05 ? T('tốn hơn phần được', 'costs more than it gives') : T(`kém ${Math.max(0, (best ? best.q : top) - a.q).toFixed(0)} điểm`, `${Math.max(0, (best ? best.q : top) - a.q).toFixed(0)} points behind`);
   const by = new Map(); for (const [t, w] of no) by.set(w, [...(by.get(w) || []), t]);
-  return h('section', { className: 'allways' }, h('h2', null, T('So với mọi cách khác', 'Against every other way')), h('div', { className: 'scrollx' }, h('table', { className: 'mats' }, h('tbody', null, use.map(({ title, a }) => h('tr', { className: mine(a) ? 'found' : '' }, h('th', null, title), h('td', null, useName(a.use), a.gives ? h('span', { className: 'dim' }, `: ${givesText(a.gives)}`) : ''), h('td', { className: 'num r' }, a.priced ? fmt(a.cost, g) : ''), h('td', { className: 'r' }, judge(a))))))),
+  return h('section', { className: 'allways' }, h('h2', null, T('So với mọi cách khác', 'Against every other way')), h('div', { className: 'scrollx' }, h('table', { className: 'mats' }, h('tbody', null, use.map(({ title, a }) => h('tr', { className: mine(a) ? 'found' : '' }, h('th', null, title), h('td', null, useCoins(a.use, g), a.gives ? h('span', { className: 'dim' }, `: ${givesText(a.gives)}`) : ''), h('td', { className: 'num r' }, a.priced ? fmt(a.cost, g) : ''), h('td', { className: 'r' }, judge(a))))))),
     by.size > 0 && h('p', { className: 'dim' }, T('Lúc này không dùng: ', 'Not now: '), [...by].map(([w, t], i) => [i ? '; ' : '', t.join(', '), ' (', w, ')']), '.'));
 }
 

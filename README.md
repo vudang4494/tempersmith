@@ -2,11 +2,13 @@
 
 Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows, in English and Vietnamese. Paste your character and it answers three questions: what will kill you, which map tier you can run, and what to buy first. Point at an item, press Ctrl+C, and a panel next to your cursor says whether to wear it and what to craft next. [Tiếng Việt](README.vi.md)
 
-![What kills this character, the price of every map tier, and what to buy in which order](docs/character.png)
+![What kills this character, the price of every map tier, and what to buy in which order](docs/character.webp)
 
-![A character in act 4: the acts ahead, the first map tiers and what to fix before each](docs/campaign.png)
+![Pointing at an equipped item shows it next to its replacement, as in the game](docs/hover.webp)
 
-![First run: paste a code, drop a file or try a sample](docs/start.png)
+![A character in act 4: the acts ahead, the first map tiers and what to fix before each](docs/campaign.webp)
+
+![First run: paste a code, drop a file or try a sample](docs/start.webp)
 
 ## Your character, really calculated
 
@@ -28,17 +30,17 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 
 Checked: 1,440 numbers on ten Hardcore characters of both games are identical to the original program, and `test/engine.test.mjs` and `test/engine-poe1.test.mjs` repeat the comparison on made-up characters. Path of Building cannot value everything (Demon Magus and Spectre damage, for example); the app says so where it matters. Timeless Jewels are not included.
 
-![The passive tree drawn by Path of Building, with the points to take highlighted](docs/tree.png)
+![The passive tree drawn by Path of Building, with the points to take highlighted](docs/tree.webp)
 
-![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.png)
+![Uniques on sale in Hardcore, ranked by what they do for this character](docs/uniques.webp)
 
 ## Can I run this map?
 
 Press Ctrl+C on a map (PoE1) or a waystone (PoE2). Every modifier goes into Path of Building on your exact character, and the panel next to your cursor says "Safe to run", "Runnable, but be careful" or "Do not run it", with the reason for each modifier.
 
-![A copied waystone, the verdict, what each modifier does to this character, and a stash search string](docs/map.png)
+![A copied waystone, the verdict, what each modifier does to this character, and a stash search string](docs/map.webp)
 
-![Share of random rare maps this character can run, per tier](docs/tiers.png)
+![Share of random rare maps this character can run, per tier](docs/tiers.webp)
 
 - **Which tier should I run?** The app rolls a few hundred random rare maps by the rules of the game (modifier weights, groups, how many modifiers an orb gives), sends your character through them and shows for all 16 tiers how many are safe, how many need care and how many you should not run, with and without the search string.
 - **Your budget in maps.** Next to the gear plan: "Do not run: 13% now, 8% after spending 79 Chaos".
@@ -60,15 +62,15 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 - **Your way.** Prefer another ascendancy? The same code runs on your computer, starting from the strongest builds in the library. A first complete version shows after about half a minute, the finished one after 5 to 10 minutes.
 - **What it refuses to count.** Rage from sources that are not steady, Charges without a source, "maximum stacks" modes, Uniques that only work part of the time, skills that cost more Life or Mana than the character can keep up. Where Path of Building itself was too generous, the packaged engine is patched (`ci/engine/fixes.py`) and `test/fixes.test.mjs` checks the result.
 
-![A complete character built from nothing: skill, ascendancy, damage, resistances, gems and gear](docs/new-build.png)
+![A complete character built from nothing: skill, ascendancy, damage, resistances, gems and gear](docs/new-build.webp)
 
 **It keeps up by itself.** A job looks for new releases of both Path of Building projects every six hours, rebuilds engine, tree, modifiers, gems and monsters from their source, recalculates the reference numbers with the original program and publishes only when every test passes (`.github/workflows/pob.yml`). The app then fetches the package, checks its SHA-256 and uses it without reinstalling.
 
 ## In game
 
-![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.png)
+![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.webp)
 
-<img src="docs/panel.png" width="460" align="right" alt="The panel shown next to the cursor">
+<img src="docs/panel.webp" width="460" align="right" alt="The panel shown next to the cursor">
 
 - **Modifier by modifier.** Modifier 3 needs a Greater Essence of Grounding because this character is weak to lightning, modifier 4 an Exalted Orb or a Preserved Rib, each with the chance of every useful result.
 - **"I want this one."** Pick Life, a resistance or a skill level and see every sensible way to get it, best first.
@@ -81,11 +83,11 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 
 <br clear="right">
 
-![Materials by item state, with what each one does on your item type](docs/materials.png)
+![Materials by item state, with what each one does on your item type](docs/materials.webp)
 
 ## The forge: practise first, pay later
 
-![The anvil: the item in the middle, judged materials on the left, cost and luck on the right](docs/forge.png)
+![The anvil: the item in the middle, judged materials on the left, cost and luck on the right](docs/forge.webp)
 
 - **Strike with real odds.** Pick an item and 1 to 3 modifiers, press Space to craft, or let the app forge to the end.
 - **Every material is judged.** Which one is cheapest right now, and how much each of the others would waste.
@@ -107,14 +109,14 @@ The numbers are checked by rolling real modifiers one at a time (`web/craft.js`,
 
 ## Finds: the app hunts for you
 
-![Ranking of what to craft first for a character](docs/finds.png)
+![Ranking of what to craft first for a character](docs/finds.webp)
 
 - **What to craft first.** Every pair and trio of useful modifiers on every slot, solved for cost and ranked by gain per currency spent.
 - **100% Harvest crafts (PoE1).** All item types, all craft types and all ways of closing off slots, searched for the cases where one modifier family is left. For example +1 to all Lightning Skill Gems on an amulet.
 - **Near-certain omens (PoE2).** A lord omen plus a side omen: the combinations with only one or two outcomes.
 - **3 for 1 profit (PoE2).** Forgemaster's Bench upgrades compared at Hardcore prices and trade volume, so you see what really pays and what to buy outright.
 
-![100% Harvest crafts: odds, conditions and price](docs/harvest.png)
+![100% Harvest crafts: odds, conditions and price](docs/harvest.webp)
 
 ## Forgemarks
 
@@ -128,13 +130,13 @@ The numbers are checked by rolling real modifiers one at a time (`web/craft.js`,
 
 ## Tricks, checked
 
-![Tricks from streamers with a verdict, evidence and numbers](docs/tricks.png)
+![Tricks from streamers with a verdict, evidence and numbers](docs/tricks.webp)
 
 What a video says is only a claim. Each trick here is recalculated from game data and the current Hardcore prices, and gets a verdict: true, overstated, depends, or outdated.
 
 ## What kills this character?
 
-![The Survival page: the biggest hit you survive per damage type, against the boss and monsters of the area you are in](docs/survival.png)
+![The Survival page: the biggest hit you survive per damage type, against the boss and monsters of the area you are in](docs/survival.webp)
 
 - **The biggest hit you survive** of each damage type, next to the boss and Rare monster hits **of the area you are in**. Covers over 300 PoE2 areas and 700 PoE1 areas.
 - **What to upgrade first.** Every slot is test-crafted 40 times. Only crafts that beat the equipped item without leaving you shorter on resistances count, ranked by toughness gained per currency spent.
@@ -146,7 +148,7 @@ Boss hits are average values estimated by Path of Building. Critical hits and mo
 
 ## Which gems help, which do nothing?
 
-![A Demon Magus setup: Remnant Resonance fits but does next to nothing, and the app says why](docs/gems.png)
+![A Demon Magus setup: Remnant Resonance supports nothing here, and the app says so](docs/gems.webp)
 
 - **Every support that fits** a skill, explained and ranked by how much damage it adds.
 - **Supports that do nothing are called out**, with the reason: wrong damage type, turns off your Infusions, needs a Charge nobody makes.
@@ -210,10 +212,10 @@ node ci/follow.mjs build                # all of the above plus engine and refer
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/unique.js` tries on Uniques, `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
-Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Forge, workbench and material artwork generated with Canva.
+Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Item, currency, rune, gem, map and skill pictures are the property of Grinding Gear Games, exported from the game files by [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) and packed by `ci/make-art.py`; see `web/art/README.txt`. Forge and workbench artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

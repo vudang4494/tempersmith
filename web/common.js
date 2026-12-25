@@ -1,4 +1,5 @@
 // Phần dùng chung của cửa sổ chính và bảng cạnh chuột: trạng thái, chữ, hình và khối "dòng 1 đến dòng 6".
+import { coinPic, loadArt } from './art.js';
 import { died, entered } from './diary.js';
 import { pickText } from './words.js';
 import { advise, bestRunes, compare, prepare } from './advice.js';
@@ -47,6 +48,7 @@ export async function load() {
   bundled ??= await (await fetch('prices.json')).json();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
+  await Promise.all(Object.keys(GAMES).map(loadArt));
   await Promise.all(Object.keys(GAMES).map(async g => { G[g].foes ??= await (await fetch(`areas/${g}.json`)).json(); }));
   ensure();
   document.documentElement.lang = S.lang;
@@ -81,8 +83,12 @@ export const priceKey = g => [priceSnap(g).date, S.custom[g], S.have?.[g]];
 
 // ---------- Chữ ----------
 export const unit = g => g === 'poe2' ? 'Exalted' : 'Chaos';
+/** Số tiền kèm hình orb, như bảng giá trong game. */
+export const cash = (x, g) => { const t = fmt(x, g), m = /^(.*\d) (Exalted|Divine|Chaos)$/.exec(t), p = m && coinPic(g, `${m[2]} Orb`); return p ? h('span', { className: 'cash', title: t }, m[1], p, h('span', { className: 'sr' }, ` ${m[2]}`)) : h('span', { className: 'cash' }, t); };
 export const fmt = (x, g) => { if (!Number.isFinite(x)) return '?'; if (x === 0) return T('có sẵn', 'owned'); const d = priceSnap(g).divine; return x >= d ? `${+(x / d).toFixed(x / d < 10 ? 1 : 0)} Divine` : `${x < 0.1 ? '< 0.1' : +x.toFixed(x < 10 ? 1 : 0)} ${unit(g)}`; };
 export const pct = p => p >= 0.995 ? '100%' : p < 0.001 ? '< 0.1%' : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
+/** Tên nguyên liệu kèm hình gốc của từng thứ. */
+export const useCoins = (use, g) => [...use.map(([n]) => coinPic(g, n, 'ci')).filter(Boolean), useName(use)];
 export const useName = use => use.map(([n, q]) => `${q > 1 ? `${q} × ` : ''}${n === 'Bench' ? 'Crafting Bench' : n === BENCH ? T('Rèn ở Reforging Bench', 'Reforging Bench') : n}`).join(' + ');
 export const line = x => ML() === 'vi' && viLine(x) ? viLine(x) : x;
 const plain = x => x.replace(/(\d)\([^)]*\)/g, '$1');
@@ -152,7 +158,7 @@ export const head = (a, b) => h('div', { className: 'line' }, h('b', null, a), b
 export function rail(d, full = false, still = false) {
   const { r, it } = d, g = it.game, rows = [], drop = r.status === 'drop', show = !still && !r.blocked && (!drop || r.soft);
   r.mods.forEach(({ m, grade }, i) => rows.push(seg(grade === 'good' ? 'good' : grade === 'ok' ? 'good pale' : 'bad', i + 1, head(modText(m), [full ? (m.s === 'P' ? 'prefix' : 'suffix') : '', grade === 'bad' ? T('không cần', 'not needed') : tier(m), ...flags(m)].filter(Boolean).join(', ')), full && S.lang === 'vi' && h('p', { className: 'en' }, modEn(m)))));
-  if (show) r.steps.forEach((s, i) => rows.push(seg(i || drop ? 'raw' : 'hot', s.a.rm || s.a.all || s.a.marks || s.a.old ? '↻' : s.count > 1 ? `${s.from}–${s.from + 1}` : s.from, head(useName(s.use), s.a.priced ? fmt(s.cost, g) : T('chưa có giá', 'no price')),
+  if (show) r.steps.forEach((s, i) => rows.push(seg(i || drop ? 'raw' : 'hot', s.a.rm || s.a.all || s.a.marks || s.a.old ? '↻' : s.count > 1 ? `${s.from}–${s.from + 1}` : s.from, head(useCoins(s.use, g), s.a.priced ? fmt(s.cost, g) : T('chưa có giá', 'no price')),
     h('p', null, full && !i ? [explain(s), ' ', s.sure || s.a.marks ? '' : [odds(s), s.chance == null ? '' : '.']] : odds(s)), risk(s.risk), s.other && alt(s.other, g))));
   const left = r.open.P + r.open.S, planned = r.steps.reduce((a, s) => a + (s.a.rm || s.a.all || s.a.marks || s.a.old ? 0 : s.count), 0);
   if (show && left > planned && it.rarity === 'Rare' && r.status !== 'go') rows.push(seg('raw', '', h('p', { className: 'dim' }, T(`Còn trống ${r.open.P} prefix, ${r.open.S} suffix`, `${r.open.P} prefix and ${r.open.S} suffix open`))));

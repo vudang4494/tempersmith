@@ -1,4 +1,5 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
+import { itemPic, mapPic } from './art.js';
 import { trackCard } from './force-ui.js';
 import { forgeLine } from './forge-ui.js';
 import { gemPanel } from './gem-ui.js';
@@ -8,12 +9,14 @@ import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
 import { looksLikeMap, readMap } from './maps.js';
 import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
-import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
+import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
 const btn = (icon, label, f, on) => h('button', { className: 'tool', title: label, 'aria-label': label, 'aria-pressed': on == null ? null : String(on), onclick: f }, art(icon));
 
+/** Hình món đồ nằm bên trái tên. */
+const face = (p, r) => p ? h('span', { className: `tile r-${r}` }, p) : '';
 let shown = null;
 function foot(d) {
   const g = d.it.game, o = outlook(d, () => { if (shown === d) { const f = box.querySelector('.pfoot'); if (f) f.replaceWith(foot(d)); } }), F = outlookFacts(d, o), fix = d.r.status === 'stop' && d.r.repairs[0], more = extras(d)[0];
@@ -29,9 +32,9 @@ export function draw(d) {
   const v = verdict(d), { r } = d, mark = forgeLine(d), given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
   const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on;
   box.replaceChildren(...[
-    h('header', { className: `phead ${it.rarity}` }, bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1'), tools, h('p', null, `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
+    h('header', { className: `phead ${it.rarity}` }, face(itemPic(it.game, { name: it.name, base: it.base.n, rarity: it.rarity }), it.rarity.toLowerCase()), bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1'), tools, h('p', null, `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
     !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, rail(d, false, held),
-    wants.length && !held ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useName(w.ways[0].use)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && h('p', { className: 'pnote mark' }, mark), held ? '' : foot(d)].filter(Boolean));
+    wants.length && !held ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useCoins(w.ways[0].use, it.game)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && h('p', { className: 'pnote mark' }, mark), held ? '' : foot(d)].filter(Boolean));
 }
 let sent = 0;
 /** Chiều cao nội dung làm tròn lên, và kéo bảng cho đúng số đó để viền dưới nằm sát mép cửa sổ. */
@@ -41,7 +44,7 @@ const fit = () => { if (slim.of !== shown) slim = { of: shown, n: 0 }; LV.forEac
 const tall = () => { box.style.minHeight = ''; fit(); const n = Math.ceil(box.getBoundingClientRect().height); box.style.minHeight = `${n}px`; return n; };
 /** Map vừa copy: câu trả lời vào được hay không, tính trong cửa sổ chính. */
 function drawMap(text, s) {
-  const m = readMap(text), again = () => drawMap(text, s); shown = null; box.className = s === 'wait' || !s ? '' : { go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at] || ''; const head = h('header', { className: 'phead Rare' }, bar(m.game, 'rare', m.name, m.base !== m.name ? m.base : '', 'h1'), toolbar(again), h('p', null, m.level ? T(`level khu ${m.level}`, `area level ${m.level}`) : ''));
+  const m = readMap(text), again = () => drawMap(text, s); shown = null; box.className = s === 'wait' || !s ? '' : { go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at] || ''; const head = h('header', { className: 'phead Rare' }, face(m.tier && mapPic(m.game, m.tier), 'rare'), bar(m.game, 'rare', m.name, m.base !== m.name ? m.base : '', 'h1'), toolbar(again), h('p', null, m.level ? T(`level khu ${m.level}`, `area level ${m.level}`) : ''));
   box.replaceChildren(...(s === 'wait' ? [head, waiting()] : !s ? [head, h('p', { className: 'pfoot' }, T('Chưa tính được map này. Mở cửa sổ chính của app rồi copy lại.', 'Could not test this map. Open the main window and copy it again.'))] : s.none ? [head, h('p', { className: 'pfoot' }, T('Thêm mã Path of Building của nhân vật đang chơi thì app mới trả lời được.', 'Add a Path of Building code for the character you play to get an answer.'))]
     : [head, h('div', { className: `verdict ${{ go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at]}` }, h('h2', null, s.head), h('p', null, s.body)), s.rows.length ? h('ul', { className: 'mrows' }, s.rows.map(([a, b, red]) => h('li', { className: red ? 'bad' : 'mid' }, h('b', null, a), h('span', null, b)))) : '', s.other.length ? h('p', { className: 'pnote warn' }, T('App chưa biết: ', 'Unknown: '), s.other.join('. ')) : '', h('p', { className: 'pfoot' }, T(`${s.who}: chịu ${s.hits} đòn mạnh nhất, map trắng ${s.base}`, `${s.who}: ${s.hits} of the hardest hits, ${s.base} in a white map`))]).filter(Boolean));
 }

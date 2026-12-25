@@ -56,7 +56,7 @@ test('gợi ý ô trống không kèm tác hại đã biết và không trùng l
   const [m, fs] = get(P2, 'Demon Magus', 'Firestorm'); assert.equal(P2.suggest(m, [fs]).on, fs); assert.equal(P2.suggest(m, []).on, null);
 });
 test('mọi skill của hai game đều chấm được, không có số hỏng', () => {
-  for (const w of Object.values(G)) for (const s of w.skills) for (const j of w.list(s)) { assert.ok(GROUPS[j.kind], j.kind); assert.ok(Number.isFinite(j.p.sure) && j.p.sure >= 0 && j.p.sure < 4 && j.p.max < 6 && (j.p.max >= 0.5 || j.kind === 'useless'), `${s.n} + ${j.sup.n}: ${j.p.sure}..${j.p.max}`); for (const n of j.notes) assert.ok(!/undefined|NaN/.test(n[1] + n[2]), n[1]); }
+  for (const w of Object.values(G)) for (const s of w.skills) for (const j of w.list(s)) { assert.ok(GROUPS[j.kind], j.kind); assert.ok(Number.isFinite(j.p.sure) && j.p.sure >= 0 && j.p.sure < 4 && j.p.max < 6 && (j.p.max >= 0.5 || j.kind === 'useless' || /totem|trap|mine/i.test(j.sup.n) || j.sup.n === 'Earthbreaker'), `${s.n} + ${j.sup.n}: ${j.p.sure}..${j.p.max}`); for (const n of j.notes) assert.ok(!/undefined|NaN/.test(n[1] + n[2]), n[1]); }
 });
 test('đọc gem copy từ game', () => {
   assert.deepEqual(gemText('Item Class: Support Gems\r\nRarity: Gem\r\nRemnant Resonance\r\n--------\r\nSupport, Remnant\r\nLevel: 1'), { name: 'Remnant Resonance', level: 1 }); assert.deepEqual(gemText('Rarity: Gem\nDemon Magus\n--------\nMeta\nLevel: 14 (Max)'), { name: 'Demon Magus', level: 14 });
@@ -65,3 +65,8 @@ test('đọc gem copy từ game', () => {
   assert.equal(P1.get('Multistrike Support').n, 'Multistrike'); assert.equal(P1.get('Superior Fireball').n, 'Fireball'); assert.equal(P2.get('không có'), null);
 });
 test('gem chưa cắt: chỉ gợi ý support trong bậc cắt được', () => { const [fs] = get(P2, 'Firestorm'); for (const t of [1, 2, 3, 4, 5]) { const L = P2.suggest(fs, [], 4, t).list; assert.ok(L.length, t); assert.ok(L.every(q => q.sup.T <= t)); } });
+test('support biến skill thành totem, trap hay mine không bị gọi là vô ích', () => {
+  const T = P1.supports.filter(s => ['SummonsTotem', 'Trapped', 'RemoteMined'].some(t => s.a.includes(t))); assert.ok(T.length >= 5); let n = 0;
+  for (const s of T) for (const k of P1.skills) if (P1.fits(s, k).ok) { const j = P1.judge(s, k); assert.notEqual(j.kind, 'useless', `${s.n} trên ${k.n}`); assert.ok(j.notes.some(q => /Đổi cách đánh/.test(q[1]))); n++; }
+  assert.ok(n > 100); const [totem, burst] = get(P1, 'Spell Totem', 'Storm Burst'); assert.ok(!P1.check(burst, [totem]).warn.some(w => /vô ích/.test(w[1])));
+});
