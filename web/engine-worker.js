@@ -11,7 +11,7 @@ import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
 import { ahead, best, brief, idle, survey, whole } from './tree.js';
 import { Guess, cell, keyOf } from './prior.js';
-import { heldBack, keepsake, priceOf, swapsOf, uniques } from './unique.js';
+import { fitOne, wearsOf, heldBack, keepsake, priceOf, swapsOf, uniques } from './unique.js';
 import { fail, wrap } from './words.js';
 
 const at = p => new URL(p, import.meta.url), say = m => postMessage(m), R = { poe1, poe2 }; let trees = null, L = null, which = null, info = null, base = null, turn = 0;
@@ -56,7 +56,7 @@ async function start(game, host) {
   await breathe(); const l = await lua(wasm, unpack(pack)); l.run(init, '=boot'); l.run(api, '=advise'); if (name) { l.run('collectgarbage()'); keeps.put(name, l.image()).catch(() => {}); } return l;
 }
 /** Nhân vật vừa đổi hẳn: nhận đồ, chỉ số và danh sách skill mới. */
-const takeOn = r => { drop(); info.gear = r.gear; if (r.skills) { info.skills = r.skills; info.main = r.main; } for (const k of ['gear', 'skills', 'main']) delete r[k]; base = info.stats = r; };
+const takeOn = r => { drop(); info.gear = r.gear; info.jewels = r.jewels; if (r.skills) { info.skills = r.skills; info.main = r.main; } for (const k of ['gear', 'jewels', 'skills', 'main']) delete r[k]; base = info.stats = r; };
 const slim = ({ r, twins, bad, ...c }) => c, keyOf2 = c => c.kind === 'anoint' || c.kind === 'rune' ? keyOf(c) : '*';
 /* Lượt nhanh: vài chục món dò đường, rồi các món hứa hẹn nhất theo bảng học trước. Xong trong vài giây là đã có gần hết những việc đáng làm nhất. */
 const PRIOR = {}, QUICK = 170, STEP = 28; let hunch = null;
@@ -73,7 +73,7 @@ async function quick({ game, table, max, taste }, list, P, b, live) {
   };
   if (!await go(G.probes(STEP))) return null; while (tried.size < QUICK) { const L = G.next(STEP, weigh); if (!L.length) break; if (!await go(L)) return null; } G.next(0, weigh); hunch = { on: base, G };
   const good = await measure(wide, [...[...chore].filter(([k]) => tried.has(k)).flatMap(x => x[1]), ...other], b, { taste, tick: live }); if (!live()) return null;
-  const first = await uniques(wide, info, b, table, P, { max, only: new Set([...tried].filter(k => k[0] === 'u')), tick: live }); if (!first || !live()) return null; const held = heldBack(info.gear, table); for (const x of first.list) { const k = keepsake(held, x); if (k) x.keep = k; }
+  const first = await uniques(wide, info, b, table, P, { max, only: new Set([...tried].filter(k => k[0] === 'u')), tick: live }); if (!first || !live()) return null; const held = heldBack(wearsOf(info), table); for (const x of first.list) { const k = keepsake(held, x); if (k) x.keep = k; }
   return { good, first, tried };
 }
 const rankIn = (Q, c) => { const k = keyOf2(c); return k === '*' || Q.tried.has(k) ? 1 : 0; };
@@ -82,7 +82,7 @@ async function scanAll({ game, P: P0, taste, max, table }, b, live) {
   let P = P0;
   say({ ev: 'plan', manaF: b.manaF }); const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); if (game === 'poe1') P = filled(P);
   let list = game === 'poe1' ? await chores1(ask, info, P, data, await fetch(at('bench-cost.json')).then(r => r.json()), { max }) : await chores(ask, info, P, { max }), Q = null, swaps = [];
-  try { Q = await quick({ game, table, max, taste }, list, P0, b, live); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; if (Q) { swaps = swapsOf(Q.first, null, heldBack(info.gear, table)); say({ ev: 'plan', at: 'quick', first: Q.first, good: [...Q.good.map(slim), ...swaps] }); list = [...list].sort((x, y) => rankIn(Q, y) - rankIn(Q, x)); }
+  try { Q = await quick({ game, table, max, taste }, list, P0, b, live); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; if (Q) { swaps = swapsOf(Q.first, null, heldBack(wearsOf(info), table)); say({ ev: 'plan', at: 'quick', first: Q.first, good: [...Q.good.map(slim), ...swaps] }); list = [...list].sort((x, y) => rankIn(Q, y) - rankIn(Q, x)); }
   let sup = []; try { sup = await supports(wide, info, b, taste, (lab, d, n) => { say({ ev: 'plan', at: 'support', done: d, total: n }); return live(); }); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; say({ ev: 'plan', at: 'support', sup });
   const good = await measure(wide, list, b, { taste, tick: (d, n, g) => { say({ ev: 'plan', at: 'chores', done: d, total: n, ...(!(Q && d < Q.good.length) && { good: [...g.map(slim), ...swaps] }) }); return live(); } }); if (!live()) return null;
   const got = [], names = Object.keys(info.gear).filter(k => data.byName.get(info.gear[k].base)?.c), slots = () => names.map((_, i) => got[i]).filter(Boolean), tell = slot => say({ ev: 'plan', at: 'slots', done: slots().length, total: names.length, slot, slots: slots() }), tail = [], solve = pricing(game, P);
@@ -124,6 +124,8 @@ const OPS = {
   },
   /** Mặc thử mọi món Unique đang có người bán. */
   async unique({ table, P, max, manaF, part = 1 }) { if (part < 1 && hunch?.on !== base) return null; const my = turn, bb = base, live = () => my === turn && base === bb; await ask('uniques', { names: ['Tabula Rasa'] }); if (!live()) return null; drop(); await hire(); const r = await uniques(wide, info, { ...base, manaF }, table, P, { max, only: part < 1 ? hunch.G.head('u', part) : null, rank: hunch?.on === base ? k => hunch.G.rank(k) : null, tick: (d, n) => { say({ ev: 'unique', done: d, total: n }); return live(); } }); rest(); return r && live() ? r : null; },
+  /** Mặc thử đúng một món trong sổ tra, kể cả món không ai bán hay làm nhân vật yếu đi: từng bản, từng ô, kết quả tốt nhất trước. */
+  async fit({ name, key, foul }) { return fitOne(ask, info, base, { name, key, foul }); },
   /** Lệnh vẽ của Path of Building cho cây này, kèm điểm nên lấy và nên bỏ. */
   async draw({ add = [], drop = [] }) { return ask('draw', { add, drop }); },
   /** Tên, dòng của mọi điểm; điểm đã đo thì kèm lợi ích khi lấy (off) hoặc phần mất khi bỏ (on). */

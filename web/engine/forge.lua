@@ -162,7 +162,7 @@ local STOCK
 local function stock()
   if STOCK then return STOCK end; STOCK = {}; local seen = {}
   for _, L in pairs(data.uniques) do for _, r in pairs(L) do if type(r) == 'string' and not r:find('No longer obtainable') then local ok, it = pcall(function() return new('Item'):Item(r, 'UNIQUE', true) end)
-    if ok and it and it.base then local V = {}; for i, v in ipairs(it.variantList or {}) do if not v:find('^Pre ') and not v:find('^Legacy') and not v:find('%(Pre ') then V[#V + 1] = i end end; if #V == 0 then V = { it.variant or false } end; local id = (it.title or '') .. ', ' .. (it.baseName or '')
+    if ok and it and it.base then local V = {}; for i, v in ipairs(it.variantList or {}) do if not v:find('%f[%a]Pre %d') and not v:find('%f[%a]Legacy%f[%A]') then V[#V + 1] = i end end; if #V == 0 then V = { it.variant or false } end; local id = (it.title or '') .. ', ' .. (it.baseName or '')
       if it.title == 'Screams of the Desiccated' then V = {}; for i = 1, 13 do for j = i + 1, 13 do V[#V + 1] = { i, j } end end end
       if not seen[id] and #V <= 80 and not PARTLY[it.title or ''] then seen[id] = true; STOCK[#STOCK + 1] = { raw = r, probe = it, id = id, name = it.title, type = it.base.type, V = V, vl = it.variantList, lvl = it.requirements and it.requirements.level or 0, one = r:find('Limited to: 1') and true or nil } end end end end end
   table.sort(STOCK, function(a, b) return a.id < b.id end); return STOCK

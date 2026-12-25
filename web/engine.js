@@ -1,6 +1,6 @@
 // Phía cửa sổ của bộ máy Path of Building: mở đúng nhân vật, giữ kết quả quét, tự tắt khi lâu không dùng để nhả bộ nhớ cho game.
 import { G, HOST, S, api, market, priceSnap, save } from './common.js';
-import { heldBack, keepsake, swapsOf } from './unique.js';
+import { heldBack, keepsake, swapsOf, wearsOf } from './unique.js';
 import { sheetFrom } from './pob.js'; import { actOf, penaltyAt } from './road.js';
 import { fail, two } from './words.js';
 
@@ -39,12 +39,14 @@ const here = async ch => { await open(ch); if (!holds(ch)) throw fail('đã chuy
 export const tryMaps = async (ch, list, wear = null) => { await here(ch); return send('maps', { list, wear }); };
 export const fixMap = async (ch, scene, list, all) => { await here(ch); return send('fix', { scene, list, all }); };
 export const tryItems = async (ch, list) => { await here(ch); return send('try', { list }); };
-export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (!ch.byHand) sheetFrom(stats, ch); if (gear) E.info.gear = gear; if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
+export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, jewels, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (!ch.byHand) sheetFrom(stats, ch); if (gear) { E.info.gear = gear; E.info.jewels = jewels; } if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
+/** Mặc thử một món bất kỳ trong sổ tra Unique. */
+export const fit = async (ch, x) => { await here(ch); return send('fit', x); };
 export const checkPlan = async (ch, steps, list, taste, said) => { await here(ch); return send('check', { steps: steps.map(({ kind, slot, socket, name, place, dmg, tough, try: t }) => ({ kind, slot, socket, name, place, dmg, tough, try: t })), list, taste, said }); };
 export async function setMain(ch, i) { await here(ch); E.info.stats = await send('main', { i }); E.info.main = i; ch.picked = true; ch.mainSkill = E.info.skills.find(s => s.i === i)?.name; delete S.plans?.[ch.id]; E.scan = null; save(); return E.info; }
 /** Kết quả quét đã lưu còn dùng được không: cùng nhân vật, cùng skill, cùng lần cập nhật giá. */
 /* Số cuối: đổi khi cách tính tiền hay cách xếp kế hoạch đổi, để kế hoạch cũ được quét lại */
-export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).date}|4 ${pobVersion(ch.game)}`;
+export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).date}|5 ${pobVersion(ch.game)}`;
 export const saved = ch => { const p = S.plans?.[ch.id]; return p && p.key === planKey(ch) ? p : null; };
 export const stale = ch => { const p = S.plans?.[ch.id]; return p && p.key.split('|').slice(0, 4).join('|') === planKey(ch).split('|').slice(0, 4).join('|') ? p : null; };
 let scanning = null;
@@ -53,7 +55,7 @@ function byClass(ch, slots) { const out = {}; for (const { base, real } of slots
 export async function scan(ch, taste) {
   try { await here(ch); } catch { return; } // open() đã ghi lỗi vào E và vẽ lại
   const key = planKey(ch); if (scanning === key) return; scanning = key; E.scan = { at: 'quick', done: 0, total: 1, good: [], sup: [], slots: [] }; paint('scan');
-  try { const r = await send('plan', { game: ch.game, P: market(ch.game), taste, max: priceSnap(ch.game).divine * 25, table: uniqTable(ch.game) }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-7)), [ch.id]: { key, pen: E.info.penalty, base: { ...E.info.stats, manaF: r.manaF }, good: [...good, ...swapsOf(r.first, r.slots, heldBack(E.info.gear, uniqTable(ch.game)))], first: r.first, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now() } }; E.scan = null; save(); paint('done'); after(ch, taste); }
+  try { const r = await send('plan', { game: ch.game, P: market(ch.game), taste, max: priceSnap(ch.game).divine * 25, table: uniqTable(ch.game) }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-7)), [ch.id]: { key, pen: E.info.penalty, base: { ...E.info.stats, manaF: r.manaF }, good: [...good, ...swapsOf(r.first, r.slots, heldBack(wearsOf(E.info), uniqTable(ch.game)))], first: r.first, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now() } }; E.scan = null; save(); paint('done'); after(ch, taste); }
   catch (e) { if (scanning === key && holds(ch)) { E.error = e.message; E.scan = null; paint('error'); } } finally { if (scanning === key) scanning = null; }
 }
 /** Cây passive: chạy sau khi quét đồ xong, kết quả lưu theo từng mức ưu tiên. */
@@ -69,7 +71,7 @@ export async function seek(ch, part = 1) {
   const pl = S.plans?.[ch.id], table = uniqTable(ch.game), key = `${keyOf(ch)}|${ch.done?.length || 0}`; if (!pl || pl.uniq || part < 1 && pl.half || !table || E.scan || seeking === key) return; seeking = key; E.uniqError = null;
   try {
     await open(ch); if (S.plans?.[ch.id] !== pl || !holds(ch)) return; const r = await send('unique', { table, P: market(ch.game), max: priceSnap(ch.game).divine * 25, manaF: pl.base.manaF, part }); if (!r || S.plans?.[ch.id] !== pl || seeking !== key) return;
-    const held = heldBack(E.info.gear, table); for (const x of r.list) { const k = keepsake(held, x); if (k) x.keep = k; } if (part < 1) { pl.first = r; pl.half = true; } else { pl.uniq = { ...r, on: Date.now() }; delete pl.first; delete pl.half; } pl.good = [...pl.good.filter(c => !c.uniq), ...swapsOf(r, null, held)]; save();
+    const held = heldBack(wearsOf(E.info), table); for (const x of r.list) { const k = keepsake(held, x); if (k) x.keep = k; } if (part < 1) { pl.first = r; pl.half = true; } else { pl.uniq = { ...r, on: Date.now() }; delete pl.first; delete pl.half; } pl.good = [...pl.good.filter(c => !c.uniq), ...swapsOf(r, null, held)]; save();
   } catch (e) { if (seeking === key && holds(ch)) E.uniqError = e.message; } finally { if (seeking === key) { seeking = ''; E.uniq = null; paint('grown'); } }
 }
 /** Việc dài sau khi quét đồ: phần Unique hứa hẹn, cây passive, phần Unique ít hy vọng, rồi cây passive ưu tiên sống sót cho đường lên bậc map. Mục người chơi đang xem làm trước. */

@@ -88,11 +88,16 @@ local function copied(raw) if not raw:find('Unique ID: ') then raw = raw .. '\nU
 -- Món Unique trong kho của Path of Building: mỗi dòng lấy giữa khoảng roll, Quality 20, giữ dòng khắc của amulet đang đeo
 local STOCK, MADE = nil, {}
 local function stock() if STOCK then return STOCK end; STOCK = {}
-  for _, L in pairs(data.uniques) do for _, raw in pairs(L) do if type(raw) == 'string' then local a, b = raw:match('^%s*([^\n]+)\n%s*([^\n]+)'); if a then STOCK[a .. ', ' .. b:gsub('{[^}]*}', '')] = raw end end end end; return STOCK end
+  for _, L in pairs(data.uniques) do for _, raw in pairs(L) do if type(raw) == 'string' then raw = raw:gsub('^%s*Item Class:[^\n]*\n', ''):gsub('^%s*Rarity:[^\n]*\n', ''); local a, b = raw:match('^%s*([^\n]+)\n%s*([^\n]+)'); if a then STOCK[a .. ', ' .. b:gsub('{[^}]*}', '')] = raw end end end end; return STOCK end
+-- Kiểu ghi biến thể mới của Path of Building: chọn theo nhóm. Trả về nhóm nhận được biến thể này ở phiên bản hiện tại; nil là món dùng kiểu cũ.
+local function choice(it, v) for g in pairsSortByKey(it.variantGroups or {}) do if it:IsVariantGroupOptionEligible(g, v) then return g end end end
+local function grouped(it) local n = 0; for _ in pairs(it.variantGroups or {}) do n = n + 1 end; return n end
 local function unique(c)
-  local id = c.unique .. '|' .. (c.variant or '') .. '|' .. (c.slot == 'Amulet' and 'a' or ''); if MADE[id] and c.slot ~= 'Amulet' then return MADE[id] end
+  local id = c.unique .. '|' .. (c.variant or '') .. '|' .. (c.slot == 'Amulet' and 'a' or '') .. '|' .. table.concat(c.foul or {}, ','); if MADE[id] and c.slot ~= 'Amulet' then return MADE[id] end
   local raw = stock()[c.unique]; if not raw then error('kho không có món ' .. tostring(c.unique)) end; local it = new('Item'):Item(raw, 'UNIQUE', true); if not it.base then error('không nhận ra base của ' .. c.unique) end
-  if c.variant and it.variantList and it.variantList[c.variant] then it.variant = c.variant end; if it.base.armour or it.base.weapon then it.quality = 20 end
+  if c.variant and it.variantList and it.variantList[c.variant] then local g = choice(it, c.variant); if g then it.variantGroupSelections = it.variantGroupSelections or {}; it.variantGroupSelections[g] = c.variant; it:NormaliseVariantSelections() else it.variant = c.variant end end; if it.base.armour or it.base.weapon then it.quality = 20 end
+  -- Bản Foulborn: đổi đúng dòng mà game đổi, bằng bảng và hàm của chính Path of Building
+  for _, f in ipairs(c.foul or {}) do local hit; for _, m in ipairs(it.explicitModLines) do if m.newModId == f and not m.mutated and it:CheckModLineVariant(m) then hit = m.modId; break end end; if not hit then error('không có dòng Foulborn ' .. f) end; it:MutateMod(hit, f, true) end
   local old = c.slot and worn(c.slot); if old and old.enchantModLines and it.base.type == 'Amulet' and not it.corrupted then it.enchantModLines = old.enchantModLines end; it:BuildAndParseRaw(); MADE[id] = it; return it
 end
 local function item(c) if c.unique then return unique(c) end; if c.base then return blank(c) end; if c.raw then return copied(c.raw) end; return edit(c.slot, c) end
@@ -123,6 +128,11 @@ local function gear() local r = {}
     r[n] = { raw = it:BuildRaw(), name = it.title or it.name, base = it.baseName, type = it.base.type, rarity = it.rarity, quality = it.quality or 0, sockets = it.itemSocketCount or 0, runes = it.runes or {}, corrupted = (it.corrupted or it.mirrored) and true or false, ilvl = it.itemLevel or 0, catalyst = it.catalyst, anoint = an, silent = silent(it) } end end
   return r
 end
+-- Jewel đổi hẳn cây passive (Timeless, Thread of Hope, Impossible Escape, From Nothing, cluster): cắm thử một mình thì con số vô nghĩa
+local LEAPS = { 'conqueredBy', 'intuitiveLeapLike', 'impossibleEscapeKeystone', 'impossibleEscapeKeystones', 'fromNothingKeystone', 'fromNothingKeystones' }
+local function remakes(it) local d = it.jewelData or {}; for _, k in ipairs(LEAPS) do local v = d[k]; if v and (type(v) ~= 'table' or next(v) ~= nil) then return true end end; return it.baseName == 'Timeless Jewel' or it.base.subType == 'Cluster' or it.baseName:find('Cluster Jewel') ~= nil end
+-- Ổ jewel trên cây đang mở: ô nào, đang cắm gì
+local function sockets() local r = {}; for id, s in pairs(build.itemsTab.sockets or {}) do if build.spec.allocNodes[id] then local it = worn(s.slotName); r[#r + 1] = { slot = s.slotName, id = id, name = it and (it.title or it.name), base = it and it.baseName, rarity = it and it.rarity, raw = it and it:BuildRaw(), wide = it and it.jewelRadiusIndex and true or nil, tree = it and remakes(it) or nil, silent = it and silent(it) or nil } end end; table.sort(r, function(x, y) return x.id < y.id end); return r end
 local API = {}
 -- Build dùng cây passive mùa khác: gói chỉ mang cây mới nhất nên chuyển sang cây đó, như nút Convert của Path of Building.
 -- Class và ascendancy tìm theo tên ở thẻ Build, vì số thứ tự của chúng đổi theo mùa. Trả về XML mới và cây cũ của spec đang dùng.
@@ -149,18 +159,30 @@ function API.load(a)
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
   local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
-  return { moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), stats = calc() }
+  return { moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), jewels = sockets(), stats = calc() }
 end
 -- Mọi món Unique nhân vật này mặc được: ô nào, cần level mấy, dòng nào (số giữa khoảng roll), dòng nào Path of Building không đọc được
 local GEAR = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
-local OLD = { Pre = true, Legacy = true }
+-- Biến thể của phiên bản cũ: tên bắt đầu bằng "Pre 3.16.0", hoặc chỉ ghi ở cuối như "One Abyssal Socket (Pre 3.21.0)". Món rớt bây giờ không bao giờ như vậy.
+local function past(v) return v:find('%f[%a]Pre %d') or v:find('%f[%a]Legacy%f[%A]') end
 function API.uniques(a) local r, want = {}, a.names and {}; for _, k in ipairs(a.names or {}) do want[k] = true end
   for key, raw in pairs(stock()) do if not want or want[raw:match('^%s*([^\n]+)')] then local ok, x = pcall(function()
-    local it = unique({ unique = key }); if (it.requirements and it.requirements.level or 0) > build.characterLevel then return end; local S = {}; for _, s in ipairs(GEAR) do if build.itemsTab:IsItemValidForSlot(it, s) then S[#S + 1] = s end end; if #S == 0 then return end
-    local V, now = {}, it.variant; for i, v in ipairs(it.variantList or {}) do if v == 'Current' then V = {}; break end; if not OLD[v:match('^%a+') or ''] then V[#V + 1] = { i = i, name = v } end end
-    return { key = key, name = it.title or it.name, base = it.baseName, type = it.base.type, level = it.requirements and it.requirements.level or 0, slots = S, variants = #V > 1 and V or nil, variant = now } end)
+    local it = unique({ unique = key }); if (it.requirements and it.requirements.level or 0) > build.characterLevel then return end; local S = {}; local gem = it.base.type == 'Jewel'; if gem then for _, s in ipairs(sockets()) do if build.itemsTab:IsItemValidForSlot(it, s.slot) then S[#S + 1] = s.slot end end else for _, s in ipairs(GEAR) do if build.itemsTab:IsItemValidForSlot(it, s) then S[#S + 1] = s end end end; if #S == 0 then return end
+    local V, now = {}, it.variant; for i, v in ipairs(it.variantList or {}) do if v == 'Current' then V = {}; break end; if not past(v) and (grouped(it) == 0 or choice(it, i)) then V[#V + 1] = { i = i, name = v } end end
+    return { key = key, name = it.title or it.name, base = it.baseName, type = it.base.type, level = it.requirements and it.requirements.level or 0, slots = S, variants = #V > 1 and V or nil, variant = now, jewel = gem and { wide = it.jewelRadiusIndex and true or nil, limit = it.limit, mix = (it.hasAltVariant or grouped(it) > 1) and true or nil, tree = remakes(it) or nil, sub = it.base.subType } or nil } end)
     if ok and x then r[#r + 1] = x end end end
   table.sort(r, function(x, y) return x.key < y.key end); return r
+end
+-- Dòng Foulborn mà một món Unique có thể mang: mã và chữ, để khớp với món đang rao
+function API.fouls(a) local r, want = {}, {}; for _, k in ipairs(a.names or {}) do want[k] = true end; if not data.itemMods.Foulborn then return r end
+  for key, raw in pairs(stock()) do local n = raw:match('^%s*([^\n]+)'); if want[n] then pcall(function() local it, L, seen = unique({ unique = key }), {}, {}
+    for _, m in ipairs(it.explicitModLines) do local f = m.newModId; if f and not seen[f] and data.itemMods.Foulborn[f] and it:CheckModLineVariant(m) then seen[f] = true; local T = {}; for _, x in ipairs(data.itemMods.Foulborn[f]) do T[#T + 1] = x end; L[#L + 1] = { id = f, t = table.concat(T, ' ') } end end
+    if #L > 0 then r[#r + 1] = { key = key, name = n, list = L } end end) end end; return r
+end
+-- Nguyên văn mọi món Unique trong kho, để ci/make-uniques.mjs soạn sổ tra theo phiên bản
+function API.raws()
+  local T = {}; for n, b in pairs(build.data.itemBasesByName or build.data.itemBases) do b = b.type and b or b[1]; T[n] = b.type end
+  return { raw = stock(), type = T, v = latestTreeVersion:gsub('_', '.', 1) .. '' }
 end
 -- Chữ của một món Unique, đúng các số app đã tính
 function API.reads(a) local r = {}
@@ -214,7 +236,7 @@ function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
     else MADE = {}; local it = item(c); MADE = {}; if grants(c.slot, it) ~= grants(c.slot, worn(c.slot)) then moved = true end; undo[#undo + 1] = put(c.slot, it) end
   end
   build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; if a.run then LAYER = over and branch(over); local ok, r = pcall(a.run); LAYER = nil; if not ok then error(r, 0) end; return r end; return calc(over and branch(over)) end)
-  if a.keep and ok then reset(); r = calc(); r.gear = gear(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
+  if a.keep and ok then reset(); r = calc(); r.gear, r.jewels = gear(), sockets(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
   else for i = #undo, 1, -1 do undo[i]() end; if moved then unsnap(S); sync(); reset() end; build.buildFlag = false end
   if not ok then error(r) end; return r
 end

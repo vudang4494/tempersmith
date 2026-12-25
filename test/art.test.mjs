@@ -29,3 +29,7 @@ test('tên biến thể rơi về hình của món gốc', () => {
   const a = read('art/poe1.json'), b = read('art/poe2.json'), u = Object.keys(a.u)[0]; assert.deepEqual(itemCell('poe1', { name: `Foulborn ${u}`, unique: true }), a.u[u]); const w = Object.keys(b.b).find(n => b.b[n] && !/^Rune/.test(n) && !b.b[`Runeforged ${n}`]); assert.deepEqual(itemCell('poe2', { base: `Runeforged ${w}`, rarity: 'RARE' }), b.b[w]);
   assert.equal(itemCell('poe2', { name: 'Không có thật', base: 'Không có thật' }), null); assert.equal(itemCell('poe2', null), null);
 });
+test('Unique nào trong sổ cũng có hình của chính nó, không mượn hình base', () => {
+  for (const g of GAMES) { const a = read(`art/${g}.json`), N = Object.keys(read(`uniques/${g}.json`).u).map(k => [k.slice(0, k.lastIndexOf(', ')), k.slice(k.lastIndexOf(', ') + 2)]), miss = N.filter(([n]) => !a.u[n] && !a.u[n.replace(/^Replica /, '')]).map(x => x[0]), none = N.filter(([name, base]) => !itemCell(g, { name, base, unique: true })); assert.equal(none.length <= (LOOSE ? 20 : 0), true, `${g} không có hình nào: ${none}`); assert.ok(miss.length <= (LOOSE ? 80 : 14), `${g}: ${miss.join(', ')}`); }
+  for (const n of ['Mjölner', 'Atziri\'s Disfavour', 'Starforge']) assert.ok(read('art/poe1.json').u[n], n);
+});

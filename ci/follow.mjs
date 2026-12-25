@@ -3,7 +3,7 @@
 //   node ci/follow.mjs build            dựng cả hai game vào web/ và test/ (POE1_SRC, POE2_SRC: dùng bản clone có sẵn)
 //   node ci/follow.mjs out <thư mục>    gom các file đã dựng, kèm index.json có sha256
 import { execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
-const HOME = fileURLToPath(new URL('..', import.meta.url)), REPO = { poe1: 'PathOfBuilding', poe2: 'PathOfBuilding-PoE2' }, SKIP = { poe1: 'TradeSiteStats|QueryMods|LaunchInstall', poe2: '' }, FILES = g => [`engine/${g}.pack`, `data/${g}.json`, `gems/${g}.json`, `areas/${g}.json`, `tree/tree-${g}.json`, `maps/${g}.json`, ...readdirSync(join(HOME, 'web/tree')).filter(f => f.startsWith(`tree-${g}-`)).map(f => `tree/${f}`)];
+const HOME = fileURLToPath(new URL('..', import.meta.url)), REPO = { poe1: 'PathOfBuilding', poe2: 'PathOfBuilding-PoE2' }, SKIP = { poe1: 'TradeSiteStats|QueryMods|LaunchInstall', poe2: '' }, FILES = g => [`engine/${g}.pack`, `data/${g}.json`, `gems/${g}.json`, `areas/${g}.json`, `tree/tree-${g}.json`, `maps/${g}.json`, `uniques/${g}.json`, ...readdirSync(join(HOME, 'web/tree')).filter(f => f.startsWith(`tree-${g}-`)).map(f => `tree/${f}`)];
 const url = g => `https://github.com/PathOfBuildingCommunity/${REPO[g]}.git`, run = (c, a) => execFileSync(c, a, { cwd: HOME, stdio: ['ignore', 'inherit', 'inherit'] }), out = (c, a) => execFileSync(c, a, { cwd: HOME, encoding: 'utf8', maxBuffer: 1 << 26 }), info = () => JSON.parse(readFileSync(join(HOME, 'web/engine/info.json')));
 export const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 /** Bản phát hành mới nhất: số trong manifest.xml ở nhánh master, chính chỗ Path of Building tự kiểm bản mới. Không dùng thẻ git: kho PoE2 còn giữ thẻ cũ của PoE1. */
@@ -19,7 +19,7 @@ async function build() {
     const to = join(work, `${g}-lua`); run('python3', ['ci/engine/pack.py', `${src}/src`, to, 'auto']); run('node', ['ci/engine/pack.mjs', to, `web/engine/${g}.pack`, SKIP[g]]); run('node', ['ci/engine/uses.mjs', g, `web/engine/${g}.pack`, `test/${g === 'poe1' ? 'elementalist' : 'witch'}.xml`, join(work, `uses-${g}.json`)]); run('python3', ['ci/engine/art.py', g, src, join(work, `uses-${g}.json`), 'web/tree']);
     for (const f of ['test/make-data.mjs', 'ci/make-gems.mjs', 'ci/make-areas.mjs']) run('node', [f, `${g}=${src}`]); run('python3', ['ci/engine/ref.py', g, src]);
   }
-  try { run('node', ['ci/make-maps.mjs']); } catch (e) { console.error('giữ dữ liệu mod map cũ:', e.message); } // nguồn khác: hỏng thì không chặn bản mới của Path of Building
+  run('node', ['ci/make-uniques.mjs']); try { run('node', ['ci/make-maps.mjs']); } catch (e) { console.error('giữ dữ liệu mod map cũ:', e.message); } // nguồn khác: hỏng thì không chặn bản mới của Path of Building
 }
 function gather(dir) {
   const I = info(), index = { api: I.api, built: new Date().toISOString() };

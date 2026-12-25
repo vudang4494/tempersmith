@@ -15,8 +15,8 @@ for (const g of Object.keys(TYPES)) {
   if (!league) throw new Error(`${g}: không thấy league Hardcore`);
   for (const t of TYPES[g]) try { const j = await get(`${g}/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${t}`); replies.push(j); console.log(g, t, j.lines?.length || 0, 'món'); } catch (e) { if (t === 'Currency') throw e; console.log('bỏ qua', e.message); } // thiếu một loại thì vẫn có giá các loại khác
   out[g] = fromNinja(league, replies, bundled[g]);
-  const own = []; for (const t of UNIQUES[g]) try { const j = await get(`${g}/api/economy/stash/current/item/overview?league=${encodeURIComponent(league)}&type=${t}`); own.push(j); console.log(g, t, j.lines?.length || 0, 'Unique'); } catch (e) { console.log('bỏ qua', e.message); }
-  const u = uniquePrices(g, own, out[g].divine); if (own.length === UNIQUES[g].length && Object.keys(u).length > 20) out[g].u = u;
+  const own = [], got = new Set(); for (const t of UNIQUES[g]) try { const j = await get(`${g}/api/economy/stash/current/item/overview?league=${encodeURIComponent(league)}&type=${t}`); own.push(j); got.add(t); console.log(g, t, j.lines?.length || 0, 'Unique'); } catch (e) { console.log('bỏ qua', e.message); }
+  const u = uniquePrices(g, own, out[g].divine); if (UNIQUES[g].slice(0, 3).every(t => got.has(t)) && Object.keys(u).length > 20) { out[g].u = u; const miss = UNIQUES[g].filter(t => !got.has(t)); if (miss.length) out[g].part = miss; } // thiếu vũ khí, giáp hay trang sức thì thôi; thiếu jewel, flask thì ghi lại để app đừng nói là không ai bán
   console.log(g, league, `1 Divine = ${out[g].divine}`, `${Object.keys(out[g].p).length} giá,`, 'chưa có giá mới:', out[g].guess.join(', '));
 }
 mkdirSync('out', { recursive: true }); writeFileSync('out/prices.json', JSON.stringify(out));

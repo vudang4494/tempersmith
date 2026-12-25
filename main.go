@@ -254,7 +254,7 @@ func (a *app) routes() http.Handler {
 			_, _ = w.Write([]byte(strings.Replace(string(b), "<script", "<script>window.TEMPERSMITH=1</script>\n<script", 1)))
 		})
 	}
-	for _, d := range []string{"data", "gems", "areas", "engine", "tree", "maps"} { // bản đã tải về thay cho bản đi kèm
+	for _, d := range []string{"data", "gems", "areas", "engine", "tree", "maps", "uniques"} { // bản đã tải về thay cho bản đi kèm
 		m.HandleFunc("GET /"+d+"/{file}", func(w http.ResponseWriter, r *http.Request) {
 			name := d + "/" + r.PathValue("file")
 			b, err := a.asset(name)

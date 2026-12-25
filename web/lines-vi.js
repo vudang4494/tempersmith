@@ -54,3 +54,5 @@ export function vi(line) {
 }
 /** Dịch được thì trả tiếng Việt, không thì trả nguyên câu của game. */
 export const say = (line, lang) => lang === 'vi' ? vi(line) || line : line;
+/** Dòng còn ghi khoảng roll, như (20-25)%: dịch rồi trả khoảng về đúng chỗ. */
+export const ranged = (x, lang) => { const R = [...x.matchAll(/\((-?[\d.]+)-(-?[\d.]+)\)/g)], full = x.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1–$2'); if (lang !== 'vi') return full; let t = say(x, 'vi'); if (t === x) return full; for (const [, a, b] of R) t = t.replace(new RegExp(`(?<![\\d.–])${a.replace('.', '\\.')}(?![\\d.–])`), `${a}–${b}`); return t; };

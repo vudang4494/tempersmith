@@ -30,18 +30,18 @@ export function fromNinja(league, replies, old) {
   }
   if (Object.keys(p).length < 10) throw fail('poe.ninja không có đủ giá cho league này', 'poe.ninja does not have enough prices for this league');
   p[old.unit] = 1;
-  return { ...old, league, divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p }, ...(Object.keys(vol).length && { vol }) };
+  const last = old.last || old.league; return { ...old, league, ...(last !== league ? { last } : { last: undefined }), divine: +divine.toFixed(2) || old.divine, date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', guess: Object.keys(old.p).filter(n => p[n] == null), p: { ...old.p, ...p }, ...(Object.keys(vol).length && { vol }) };
 }
 
 /** Loại đồ Unique ở poe.ninja (tài liệu: https://poe.ninja/docs/api, mục stash item overview). */
-export const UNIQUES = { poe1: ['UniqueWeapon', 'UniqueArmour', 'UniqueAccessory'], poe2: ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories'] };
-/** Giá Unique theo "Tên, Base": [giá thấp nhất, số món đang rao, giá từng biến thể, giá bản có sẵn 5 và 6 link]. Giá thấp nhất không lấy từ bản nhiều link, trừ khi chỉ có bản đó. Bỏ bản Corrupted nếu còn bản thường. */
+export const UNIQUES = { poe1: ['UniqueWeapon', 'UniqueArmour', 'UniqueAccessory', 'UniqueJewel', 'UniqueFlask', 'UniqueTincture'], poe2: ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueJewels', 'UniqueFlasks', 'UniqueCharms'] };
+/** Giá Unique theo "Tên, Base": [giá thấp nhất, số món đang rao, giá từng biến thể, giá bản có sẵn 5 và 6 link, các dòng mà bản Foulborn đổi]. Giá thấp nhất không lấy từ bản nhiều link, trừ khi chỉ có bản đó. Bỏ bản Corrupted nếu còn bản thường. */
 export function uniquePrices(game, replies, divine) {
   const out = {}, long = {}, dirty = new Set(), n3 = x => +x.toPrecision(3);
   for (const j of replies) for (const l of j?.lines || []) {
     const c = j.core || {}, v = game === 'poe1' ? l.chaosValue : l.primaryValue * (c.primary === 'exalted' ? 1 : c.rates?.exalted || divine), k = `${l.name}, ${l.baseType}`; if (!(v > 0) || !l.name || !l.baseType) continue; if (l.links >= 5) { if (!l.corrupted) { const q = long[k] ??= { n: 0, p: {} }; q.n += l.listingCount || 0; q.p[l.links] = Math.min(q.p[l.links] ?? Infinity, n3(v)); } continue; }
     if (l.corrupted && out[k] && !dirty.has(k)) continue; if (!l.corrupted && dirty.delete(k)) delete out[k]; if (l.corrupted) dirty.add(k);
-    const o = out[k] ??= [Infinity, 0]; o[0] = Math.min(o[0], n3(v)); o[1] += l.listingCount || 0; if (l.variant) (o[2] ??= {})[l.variant] = Math.min(o[2][l.variant] ?? Infinity, n3(v));
+    const o = out[k] ??= [Infinity, 0]; o[0] = Math.min(o[0], n3(v)); o[1] += l.listingCount || 0; if (l.variant) (o[2] ??= {})[l.variant] = Math.min(o[2][l.variant] ?? Infinity, n3(v)); if (l.mutatedModifiers?.length) { o[2] ??= null; o[3] ??= null; (o[4] ??= {})[l.variant || ''] = l.mutatedModifiers.map(m => m.text.replace(/\s+/g, ' ')); }
   }
   for (const k in long) { const { n, p } = long[k], o = out[k] ??= [Math.min(...Object.values(p)), n]; o[2] ??= null; o[3] = p; } return out;
 }

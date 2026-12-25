@@ -12,7 +12,7 @@ export function modLines(text) {
 }
 /** Đồ đang mặc theo tên ô của Path of Building: từ bộ máy nếu đang mở đúng nhân vật, không thì từ mã đã dán. */
 export function wearing(ch) {
-  const g = ch.game, out = {}, cls = n => G[g].byName.get(n)?.c; if (holds(ch) && E.info?.gear) { for (const [p, x] of Object.entries(E.info.gear)) out[p] = { name: x.name?.split(', ')[0], base: x.base, rarity: x.rarity, text: itemText(x.raw, g, cls) }; return out; }
+  const g = ch.game, out = {}, cls = n => G[g].byName.get(n)?.c; if (holds(ch) && E.info?.gear) { for (const [p, x] of Object.entries(E.info.gear)) out[p] = { name: x.name?.split(', ')[0], base: x.base, rarity: x.rarity, text: itemText(x.raw, g, cls) }; for (const x of E.info.jewels || []) if (x.name) out[x.slot] = { name: x.name.split(', ')[0], base: x.base, rarity: x.rarity, text: itemText(x.raw, g, cls) }; return out; }
   for (const [s, p] of Object.entries(SLOT)) { const it = wornItem(ch, s); if (it && !it.error) out[p] = { name: it.name, base: it.base.n, rarity: it.rarity, text: ch.worn[s] }; } return out;
 }
 /** Bảng của một món như trong game: tên trong khung, hình lớn, rồi các dòng. */
@@ -21,11 +21,12 @@ export function itemCard(g, it, lines, { head = '', foot = '', most = 9 } = {}) 
 }
 const PLACE = new Map(SLOTS.map(([k, vi, en]) => [k, [vi, en]]));
 /** marks: ô (tên của Path of Building) -> { n: số thứ tự việc, pic, text, card: bảng của món nên thay }. pick(ô): bấm vào ô. */
-export function doll(ch, W, { marks = new Map(), chosen = null, pick = () => {} } = {}) {
+export function doll(ch, W, { marks = new Map(), chosen = null, pick = () => {}, sockets = null } = {}) {
   const g = ch.game, two = W['Weapon 1'] && !W['Weapon 2']; void S;
-  return h('div', { className: 'doll2' }, Object.entries(SLOT).map(([s, p]) => {
-    const it = W[p], m = marks.get(p), name = T(...PLACE.get(s)); if (!it && s === 'offhand' && two) return null;
-    const b = h('button', { className: `slot ${s} ${it ? `r-${rarityOf(it)}` : 'bare'}${m ? ' todo1' : ''}`, 'aria-pressed': String(chosen === p), 'aria-label': `${name}: ${it?.name || T('trống', 'empty')}${m ? `. ${m.text}` : ''}`, onclick: () => pick(p) }, it && itemPic(g, it) || h('span', { className: 'nm' }, it?.name || name), m ? h('span', { className: `mk${m.pic ? '' : ' no'}` }, h('b', null, m.n), m.pic || '') : '');
-    return it ? hint(b, () => { const mine = itemCard(g, it, it.lines || modLines(it.text), { head: it.lines ? name : `${T('Đang mặc', 'Equipped')}, ${name.toLowerCase()}` }), next = m?.card?.(); return [h('div', { className: 'pair' }, mine, next || ''), m && !next ? h('p', { className: 'inote' }, h('b', null, `${m.n}. `), m.text) : '']; }) : b;
-  }));
+  const cell = ([s, p]) => {
+    const it = W[p], m = marks.get(p), name = s === 'jewel' ? T('Jewel trên cây', 'Jewel on the tree') : T(...PLACE.get(s)); if (!it && s === 'offhand' && two) return null;
+    const b = h('button', { className: `slot ${s} ${it ? `r-${rarityOf(it)}` : 'bare'}${m ? ' todo1' : ''}`, 'aria-pressed': String(chosen === p), 'aria-label': `${name}: ${it?.name || T('trống', 'empty')}${m ? `. ${m.text}` : ''}`, onclick: () => pick(p) }, it && itemPic(g, it) || h('span', { className: 'nm' }, s === 'jewel' ? '' : it?.name || name), m ? h('span', { className: `mk${m.pic ? '' : ' no'}` }, h('b', null, m.n), m.pic || '') : '');
+    return it ? hint(b, () => { const mine = itemCard(g, it, it.lines || modLines(it.text), { head: it.lines ? name : `${T('Đang mặc', 'Equipped')}, ${name.toLowerCase()}` }), next = m?.card?.(); return [h('div', { className: 'pair' }, mine, next || ''), m && !next ? h('p', { className: 'inote' }, h('b', null, `${m.n}. `), m.text) : '']; }) : m?.card ? hint(b, () => [h('div', { className: 'pair' }, m.card())]) : b;
+  };
+  return h('div', { className: 'doll2' }, Object.entries(SLOT).map(cell), sockets?.length ? h('div', { className: 'gemrow' }, sockets.slice().sort((a, b) => !a.name - !b.name || a.id - b.id).slice(0, 12).map(j => cell(['jewel', j.slot]))) : '');
 }

@@ -24,7 +24,8 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
 - **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, ghép cả hai việc trong một bộ, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.
-- **Đồ Unique.** Mọi món đang có người bán ở Hardcore được mặc hẳn vào nhân vật trong Path of Building, tính cả skill món đó cho, kèm giá. Món tốt được đưa vào kế hoạch ngân sách cùng với craft và gem. Thay món đang cắm bộ 6 link thì giá gồm luôn tiền lên link. Món làm thiếu kháng, có dòng tự hại, không có lỗ gem hay ép gem thành trap, totem thì để riêng và nói rõ lý do.
+- **Đồ Unique.** Mọi món đang có người bán ở Hardcore được mặc hẳn vào nhân vật trong Path of Building, tính cả skill món đó cho, kèm giá. Món tốt được đưa vào kế hoạch ngân sách cùng với craft và gem. Thay món đang cắm bộ 6 link thì giá gồm luôn tiền lên link. Món làm thiếu kháng, có dòng tự hại, không có lỗ gem hay ép gem thành trap, totem thì để riêng và nói rõ lý do. Bản Foulborn của PoE1 được thử với đúng những dòng đang rao bán, jewel Unique được cắm thử vào ổ đang mở, món có hàng trăm bản (Replica Dragonfang's Flight, Prism of Belief) thì thử bản của đúng skill bạn dùng.
+- **Chỉ những gì có trong phiên bản này.** App không bao giờ gợi ý một món với chỉ số cũ, hay món đã ngừng rớt. *Kho Unique của mùa* là kho hình: món nào mới, món nào vừa đổi chỉ số (số cũ gạch ngang cạnh số mới), món nào đang có người bán, món nào đã bỏ, bấm một cái là mặc thử lên nhân vật. Mã bạn dán có món của phiên bản cũ thì app gọi tên món đó và các dòng đã lỗi thời.
 - **Nên mặc hay không.** Copy một món bất kỳ: damage và độ trâu đổi bao nhiêu, tụt kháng gì, giá rao có đáng hơn tiêu vào việc khác không.
 - **Lời khuyên craft theo cùng số đó.** Dòng nào đáng là do Path of Building đo trên nhân vật của bạn. Trên 6 nhân vật Hardcore, bộ 4 dòng chọn theo cách này đạt 95% lợi ích có thể có, bảng điểm chung chỉ đạt 84%.
 
@@ -33,6 +34,8 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 ![Cây passive do Path of Building vẽ, điểm nên lấy được khoanh sáng](docs/tree.webp)
 
 ![Đồ Unique đang bán ở Hardcore, xếp theo lợi ích trên đúng nhân vật này](docs/uniques.webp)
+
+![Mọi Unique của mùa: các món vừa đổi ở 3.30, chỉ số cũ và mới đứng cạnh nhau](docs/library.webp)
 
 **Tự cập nhật.** Sáu giờ một lần, hệ thống xem hai kho Path of Building có bản phát hành mới không. Có thì dựng lại bộ máy, cây, mod, gem, quái từ mã gốc, tính số chuẩn bằng bản gốc, mọi test đạt mới đăng. App tự tải gói đó, kiểm SHA-256 rồi dùng luôn, không phải cài lại.
 

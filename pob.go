@@ -40,9 +40,9 @@ var (
 
 const maxPack = 64 << 20
 
-var treePage = regexp.MustCompile(`^(?:tree/tree-(poe[12])-\d\.webp|maps/(poe[12])\.json)$`)
+var treePage = regexp.MustCompile(`^(?:tree/tree-(poe[12])-\d\.webp|(?:maps|uniques)/(poe[12])\.json)$`)
 
-// pobNames là các file của một game trong gói. Số tấm hình của cây passive thay đổi theo mùa, và gói cũ chưa có mod map, nên hai loại đó lấy theo mục lục.
+// pobNames là các file của một game trong gói. Số tấm hình của cây passive thay đổi theo mùa, và gói cũ chưa có mod map hay sổ Unique, nên các loại đó lấy theo mục lục.
 func pobNames(g string, x *pobGame) []string {
 	out := []string{"engine/" + g + ".pack", "data/" + g + ".json", "gems/" + g + ".json", "areas/" + g + ".json", "tree/tree-" + g + ".json", "tree/tree-" + g + "-0.webp"}
 	for n := range x.Files {

@@ -9,7 +9,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '..', 'web'); SITE = 'https://repoe-fork.github.io/'; UNIT, WIDE, TALL = 78, 1600, 3200
 GEAR = {'Amulet', 'Ring', 'Belt', 'Quiver', 'Jewel', 'AbyssJewel', 'Body Armour', 'Helmet', 'Gloves', 'Boots', 'Shield', 'TowerShield', 'Buckler', 'Focus', 'Targe', 'CrestShield', 'Sceptre', 'Wand', 'Staff', 'Warstaff', 'Bow', 'Crossbow', 'Spear', 'Flail', 'Talisman', 'Dagger', 'Rune Dagger', 'Claw',
         'One Hand Mace', 'Two Hand Mace', 'One Hand Sword', 'Thrusting One Hand Sword', 'Two Hand Sword', 'One Hand Axe', 'Two Hand Axe', 'LifeFlask', 'ManaFlask', 'HybridFlask', 'UtilityFlask', 'Tincture', 'TrapTool', 'FishingRod'}
-KIND = lambda c: 'body' if c == 'Body Armour' else 'small' if c in ('Amulet', 'Ring', 'Belt', 'Jewel', 'AbyssJewel') or 'Flask' in c or c in ('Tincture', 'Quiver') else 'worn' if c in ('Helmet', 'Gloves', 'Boots') or re.search('Shield|Buckler|Focus|Targe', c) else 'weapon'
+KIND = lambda c: 'body' if c == 'Body Armour' else 'small' if c in ('Amulet', 'Ring', 'Belt', 'Jewel', 'AbyssJewel') or 'Flask' in c or c in ('Tincture', 'Quiver') else 'worn' if c in ('Helmet', 'Gloves', 'Boots') or re.search('Shield|Buckler|Foc|Targe', c) else 'weapon'
+SHORT = {'Sword', 'Mace', 'Axe', 'Focii'} # bảng Unique gọi gọn hơn bảng base
 FLASK = {'Flask', 'LifeFlask', 'ManaFlask', 'HybridFlask', 'UtilityFlask', 'Tincture', 'Charm'}
 def whole(im, path):
     """Gem và flask của PoE1 lưu thành ba khung: phần trước, phần sau, viên đá hoặc nước bên trong. Chồng lại mới ra hình như trong game."""
@@ -38,7 +39,7 @@ def main(game, tmp, out):
         if (b['item_class'] in GEAR and b['name'] in known or b['item_class'] in FLASK and b.get('release_state') == 'released') and b['name'] not in seen and dds(b): seen.add(b['name']); add('b', b['name'], dds(b), KIND(b['item_class']))
     got = set()
     for u in sorted(uniq, key=lambda u: (u['is_alternate_art'], u['id'])): # tên trùng thì lấy hình thường, không lấy bản hình đổi
-        if (u['item_class'] in GEAR or u['item_class'] in FLASK) and u['name'] not in got: got.add(u['name']); add('u', u['name'], dds(u), 'u' + KIND(u['item_class']))
+        if (u['item_class'] in GEAR or u['item_class'] in FLASK or u['item_class'] in SHORT) and u['name'] not in got: got.add(u['name']); add('u', u['name'], dds(u), 'u' + KIND(u['item_class']))
     coins = set(price['p']) | {r['n'] for r in data.get('runes') or []} | {e['n'] for e in data.get('essences') or []} | {'Orb of Regret', 'Gold', "Armourer's Scrap", "Blacksmith's Whetstone", 'Orb of Scouring', "Gemcutter's Prism", "Artificer's Orb", 'Orb of Fusing', "Jeweller's Orb"}; have = set()
     for b in sorted(base, key=lambda b: b.get('release_state') != 'released'):
         if b['name'] in coins and b['name'] not in have and dds(b) and b['item_class'] not in ('HiddenItem', 'QuestItem'): have.add(b['name']); add('c', b['name'], dds(b), 'coin')
