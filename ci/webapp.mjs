@@ -2,7 +2,7 @@
 // Nơi đăng trang tĩnh thường không nhận file nhị phân lạ và .lua, nên gói được viết dạng base64 và script đổi đuôi .txt.
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url'; import { shard } from '../web/build-data.js'; import { bossHits, levelOf } from '../web/maps.js';
 const [out, preset, shelf] = process.argv.slice(2), web = fileURLToPath(new URL('../web/', import.meta.url)); if (!out) throw new Error('thiếu thư mục đích');
-rmSync(out, { recursive: true, force: true }); cpSync(web, out, { recursive: true }); for (const f of ['panel.html', 'panel.js']) rmSync(join(out, f));
+rmSync(out, { recursive: true, force: true }); cpSync(web, out, { recursive: true }); for (const f of ['panel.html', 'panel.js', 'dock.html', 'dock.js']) rmSync(join(out, f));
 const FOES = Object.fromEntries(['poe1', 'poe2'].map(g => [g, JSON.parse(readFileSync(join(web, 'areas', `${g}.json`)))])), E = f => join(out, 'engine', f), info = JSON.parse(readFileSync(E('info.json')));
 for (const g of ['poe1', 'poe2']) { const t = readFileSync(E(`${g}.pack`)).toString('base64'); writeFileSync(E(`${g}.txt`), t); rmSync(E(`${g}.pack`)); Object.assign(info[g], { size: t.length, file: `${g}.txt` }); }
 for (const f of ['boot', 'advise', 'forge']) renameSync(E(`${f}.lua`), E(`${f}.txt`)); writeFileSync(E('info.json'), JSON.stringify({ ...info, lua: '.txt' }));
