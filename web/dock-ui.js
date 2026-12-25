@@ -1,5 +1,5 @@
 // Bảng cạnh game: thẻ nhỏ ở mép màn hình, tin ngắn khi có chuyện, và bảng mở ra khi cần. Cùng một mã cho cửa sổ nổi trên game và cho phần xem thử trong app.
-import { T, art, h } from './common.js';
+import { T, art, calmly, h } from './common.js';
 import { coinPic, mapPic } from './art.js';
 import { picOf } from './me-ui.js';
 import { sellView } from './worth-ui.js';
@@ -63,5 +63,5 @@ export function makeBoard(root, { send, copy, onMode = () => {}, grab = null, ke
     onMode(mode, WIDE[mode], Math.ceil(el.scrollHeight), el);
   }
   return { el: root, draw, to, mode: () => mode, toggle: () => to(mode === 'open' ? 'handle' : 'open'), show: t => { tab = t; to('open'); },
-    feed: x => { const same = b && x.who?.id === b.who?.id; if (!same) open = null; if (wait && (!same || JSON.stringify(x.steps) !== JSON.stringify(b.steps) || JSON.stringify(x.tree) !== JSON.stringify(b.tree))) wait = null; b = x; const p = x.pulse; if (p && p.at > last) { last = p.at; if (p.k === 'calm' || p.k === 'zone') { if (mode === 'open') mode = 'handle'; } if (p.title && Date.now() - p.at < 5000) { say(p); return; } } draw(); } };
+    feed: x => calmly('board', () => { const same = b && x.who?.id === b.who?.id; if (!same) open = null; if (wait && (!same || JSON.stringify(x.steps) !== JSON.stringify(b.steps) || JSON.stringify(x.tree) !== JSON.stringify(b.tree))) wait = null; b = x; const p = x.pulse; if (p && p.at > last) { last = p.at; if (p.k === 'calm' || p.k === 'zone') { if (mode === 'open') mode = 'handle'; } if (p.title && Date.now() - p.at < 5000) { say(p); return; } } draw(); }) };
 }

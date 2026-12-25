@@ -32,7 +32,7 @@ import { PRICE_FILE, isGuess } from './prices.js';
 import { tradeUrl, uniqueUrl } from './trade.js';
 import { CLASSES, DEFENCES, LEVELS, OFFHANDS, STYLES, WEAPONS, levelOf, needsOffhand, newCharacter, setLevel, weaponsFor, weights } from './profiles.js';
 import { DEFEND, defend } from './survive.js';
-import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, bar, char, clock, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, head, importBuild, line, listen, load, openLink, outlook, outlookFacts, pct, priceKey, prices, priceSnap, priceTime, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useCoins, useName, verdict, versus, why, wornGrade, wornItem, told, LANGS, langNow, speak, keepMarket, loadMarket, boardOf, markets, paper, setMarket } from './common.js';
+import { G, GEMS, HOST, L, NOTE, RULES, S, SLOTS, T, analyse, api, areaName, art, bar, char, clock, explain, extras, famName, fmt, fromLog, full, gearOf, givesText, h, head, importBuild, line, listen, load, openLink, outlook, outlookFacts, pct, priceKey, prices, priceSnap, priceTime, rail, risk, save, seg, slotClass, slotName, sources, tooHigh, unit, useCoins, useName, verdict, versus, why, wornGrade, wornItem, told, LANGS, langNow, speak, keepMarket, loadMarket, boardOf, calmly, markets, paper, setMarket } from './common.js';
 
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', newer = null, pick = null, find = '', kind = null;
@@ -87,7 +87,7 @@ const meTools = { redraw: m => { if (typeof m === 'string' && m) { message = m; 
 const allowBar = () => h('div', { className: 'toast ask-bar' }, h('span', null, T('Cho app đọc món đồ mỗi khi bạn bấm copy trong game? App không gửi phím nào vào game.', 'Let the app read an item each time you press copy in game? It never sends input to the game.')), h('button', { className: 'main', onclick: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }); persist(); } }, T('Cho phép', 'Allow')));
 /** Vẽ lại mà không nhảy lên đầu trang. */
 /* Vẽ lại mà người chơi không mất chỗ: chỗ cuộn của trang và của bảng chi tiết, phần đang mở, ô tìm kiếm đang gõ */
-const keep = () => {
+const keep = () => calmly('page', repaint), repaint = () => {
   const v = $('view'), y = v.scrollTop, c = v.querySelector('.ucard'), was = c && [c.querySelector('h2')?.textContent, c.scrollTop, !!c.querySelector('details[open]')], f = document.activeElement?.closest?.('.vfind input'), at = f && f.selectionStart; render(); v.scrollTop = y;
   const n = was && v.querySelector('.ucard'); if (n && n.querySelector('h2')?.textContent === was[0]) { if (was[2]) n.querySelector('details')?.setAttribute('open', ''); n.scrollTop = was[1]; } if (f) { const i = v.querySelector('.vfind input'); i?.focus({ preventScroll: true }); i?.setSelectionRange(at, at); }
 };
@@ -141,7 +141,7 @@ function sidePane(d) {
     more.length > 0 && h('section', null, h('h2', null, r.status === 'stop' ? T('Hoàn thiện món này', 'Finish this item') : T('Khi các dòng đã xong', 'Once the modifiers are done')), h('ol', { className: 'ways' }, more.map(([n, t, c]) => h('li', null, h('div', null, h('b', null, n), h('p', { className: 'dim' }, t)), h('div', { className: 'chance' }, h('span', { className: 'num' }, c)))))));
 }
 function facts(d) {
-  const o = outlook(d, () => { if (page === 'item' && copied === d) render(); }), F = outlookFacts(d, o); if (!o || o !== 'wait' && !F.length) return null;
+  const o = outlook(d, () => { if (page === 'item' && copied === d) keep(); }), F = outlookFacts(d, o); if (!o || o !== 'wait' && !F.length) return null;
   return h('dl', { className: 'facts' }, o === 'wait' ? h('div', null, h('dt', null, T('Đang thử cả lộ trình 60 lần', 'Trying the whole route 60 times')), h('dd', null, '…')) : F.map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b))));
 }
 /** Từ món vừa copy sang cái đe: craft tiếp món thật, hoặc tính giá làm lại một món y như vậy từ base trắng, hoặc tìm món giống trên chợ. */
@@ -288,9 +288,9 @@ async function work(label, fn) { busy = label; message = ''; render(); try { mes
 /** Giá cũ hơn 3 giờ thì tự lấy bảng mới; mất mạng thì vẫn dùng giá đang có. */
 async function freshPrices() {
   const age = Math.min(...Object.keys(GAMES).map(g => new Date(paper(g).date.replace(' UTC', 'Z').replace(' ', 'T')))); if (Date.now() - age < 3 * 36e5) return;
-  try { await updatePrices(); save(); render(); } catch { /* góc trên vẫn ghi giờ của bảng giá đang dùng */ }
+  try { await updatePrices(); save(); keep(); } catch { /* góc trên vẫn ghi giờ của bảng giá đang dùng */ }
 }
-async function checkVersion() { if (!HOST) return; try { newer = (await (await api('version')).json()).newer || null; if (newer) render(); } catch { /* không có mạng thì thôi */ } }
+async function checkVersion() { if (!HOST) return; try { newer = (await (await api('version')).json()).newer || null; if (newer) keep(); } catch { /* không có mạng thì thôi */ } }
 
 onRedraw(keep);
 await load(); await ready(); page = 'me';

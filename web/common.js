@@ -32,6 +32,17 @@ export const h = (tag, props, ...kids) => {
   e.append(...kids.flat(9).filter(k => k != null && k !== false && k !== '').map(k => k.nodeType ? k : String(k))); return e;
 };
 
+// ---------- Vẽ lại đúng lúc ----------
+/* Vẽ lại trang giữa lúc nhấn và lúc thả chuột thì nút đang nhấn bị thay mất, trình duyệt bỏ luôn cú bấm. Máy đang quét thì trang vẽ lại mỗi giây vài lần, nên cú bấm hay bị nuốt.
+   Vì vậy lúc chuột còn nhấn thì việc vẽ lại do máy tự gọi được hoãn tới khi thả. Việc vẽ lại do chính cú bấm gọi thì chạy ngay. */
+let pressed = false; const postponed = new Map(), freed = () => { if (!pressed) return; pressed = false; setTimeout(() => { const L = [...postponed.values()]; postponed.clear(); for (const f of L) f(); }); };
+/** Chạy f ngay, hoặc khi thả chuột. Cùng key thì chỉ giữ việc mới nhất. */
+export const calmly = (key, f) => { if (pressed) postponed.set(key, f); else { postponed.delete(key); f(); } };
+if (globalThis.addEventListener && globalThis.document) {
+  addEventListener('pointerdown', e => { if (!e.button) pressed = true; }, true); for (const k of ['click', 'change', 'keydown', 'pointercancel', 'dragend', 'blur']) addEventListener(k, freed, true);
+  addEventListener('pointerup', () => setTimeout(freed), true); addEventListener('pointermove', e => { if (pressed && !e.buttons) freed(); }, true); // thả chuột ở ngoài cửa sổ thì không có pointerup
+}
+
 // ---------- Trạng thái ----------
 const DEFAULT = { lang: /^vi/i.test(globalThis.navigator?.language || 'vi') ? 'vi' : 'en', chars: [], cur: null, slot: null, prices: {}, custom: { poe1: {}, poe2: {} }, watch: null, ilvl: {}, base: {}, log: { on: false, paths: {} } };
 export let S = structuredClone(DEFAULT);

@@ -11,6 +11,8 @@
 - The 3-for-1 page counts supply per day.
 
 **Fixed**
+- **0.22.1:** a click could be lost when the page or the board redrew itself while you held the mouse button, which happened often during a scan. Redraws now wait until you let go.
+- **0.22.1:** the market list comes before the detail card in narrow windows.
 - Alt+F4 in game no longer opens the board.
 - Stopping a support gem scan halfway could end it with an error.
 
@@ -20,6 +22,7 @@
 - **Ctrl+C lên một chồng** orb, rune, essence, omen: hôm nay đổi bao nhiêu cái, giá đổi so với hôm qua, nên bán lấy orb nào. Bảng cạnh game có sẵn mấy món đáng bán nhất.
 - **Support gem có giá.** Support Lineage cũng được thử trên nhân vật của bạn, nhưng chỉ những viên có lợi ích không phụ thuộc Glory, flask hay mất Life.
 - Giá orb, omen, essence, rune, gem mới trong khoảng một giờ, trước đây có lúc trễ 2 tới 5 giờ.
+- **0.22.1:** sửa lỗi cú bấm bị mất khi app vẽ lại đúng lúc bạn nhấn chuột, hay gặp nhất lúc đang quét.
 
 **Limits.** The Hardcore market is thin: prices of rarely traded items jump around, orders can take a while to fill, and Gold fees are not subtracted. Hardcore PoE1 trades so little that orb advice is rare there. The value of a Rare is still an average crafting cost, not an asking price. Damage of Demon Magus and Spectres is still not calculated.
 

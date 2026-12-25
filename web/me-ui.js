@@ -1,7 +1,7 @@
 // Màn chính: nhân vật của bạn, tiêu bao nhiêu thì mạnh lên bao nhiêu, và làm việc gì trước. Mọi con số do Path of Building tính.
 import { kindOfMap, needs, readiness } from './map-ui.js';
 import { E, after, checkPlan, grow, holds, open as openEngine, packed, planKey, replant, saved, scan, setMain, stale, tryAll } from './engine.js';
-import { G, GEMS, S, SLOTS, T, bareHand, cash, char, fmt, givesText, h, linkNote, openLink, priceSnap, save, unit, told, ML, speak, prices } from './common.js';
+import { calmly, G, GEMS, S, SLOTS, T, bareHand, cash, char, fmt, givesText, h, linkNote, openLink, priceSnap, save, unit, told, ML, speak, prices } from './common.js';
 import { SLOT, bundle, conditional, correct, ladder, rung } from './plan.js';
 import { graft } from './tree.js';
 import { actOf, ahead as legsOf, ACTS, arrange, capOf, guard, hits, prowl, road, shift, wants, weakest } from './road.js'; import { tierFor } from './maps.js';
@@ -180,7 +180,7 @@ export function mePage(o) {
     if (!ex && list.length && !drag && info && E.at === 'ready') { clearTimeout(timer); timer = setTimeout(async () => { try { const r = await checkPlan(ch, list, bundle(list, info.gear), p.taste, sum), k2 = `${ch.id}|${D.good.length}|${onRoad ? `chặng ${aim.id}` : Math.round(p.budget)}|${p.taste}`; fixes = fixes.k === k2 ? fixes : { k: k2, n: 0 };
       if (onRoad) { const real = weakest(guard(shift(r, aim.by, g), aim.blow)).n, said = list[list.length - 1].hits1; if (aim.cost != null && real < aim.need * 0.99 && fixes.n < 5) { fixes.n++; bias.v[aim.id] = Math.max((bias.v[aim.id] || 1) * 1.02, Math.min(1.6, said / real)); o.redraw(); return; } } // cả bộ yếu hơn dự tính: nhắm cao hơn rồi thử lại
       else if (r.real && !D.live && fixes.n < 5) { fixes.n++; correct(D.good, list, r.real, r);
-        memo = { k: '' }; save(); paintSteps(); chartAgain(); return; } exact = r; exactKey = key; paintSteps(); } catch (e) { console.warn(e.message); } }, 220); }
+        memo = { k: '' }; save(); paintSteps(); chartAgain(); return; } exact = r; exactKey = key; calmly('steps', paintSteps); } catch (e) { console.warn(e.message); } }, 220); }
   };
   const move = b => { if (b != null) p.budget = b < 20 ? Math.round(b * 2) / 2 : Math.round(b); else save(); range.value = X(p.budget, g); amount.replaceChildren(cash(p.budget, g)); paintSteps(); };
   const amount = h('output', null, cash(p.budget, g)), range = h('input', { type: 'range', min: 0, max: 1, step: 0.005, value: X(p.budget, g), 'aria-label': T('Ngân sách', 'Budget'), oninput: e => { drag = true; move(money(+e.target.value, g)); }, onchange: () => { drag = false; move(null); } });
