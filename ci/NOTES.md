@@ -14,6 +14,7 @@
 - Mjölner, Taryn's Shiver, Precursor's Emblem and other names that the market spells differently now find their price.
 - An item worn from the app's own list could show lines of two versions at once.
 - About 210 unique weapons and foci, Mjölner and Atziri's Disfavour among them, showed the picture of their base. They have their own now.
+- Prices, builds and updates are asked for again when GitHub is busy for a moment, instead of showing an error at once.
 - Materials: a material nobody sells in this league says so and marks its price as an estimate. Harvest sources follow 3.30: Sacred Flora in maps, crafting at the Horticrafting Station in your hideout.
 
 **Tiếng Việt**

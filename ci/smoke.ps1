@@ -50,10 +50,11 @@ Start-Sleep 20; $b2 = Rect "Tempersmith panel"; "Bang sau khi thu do: $($b2 | Co
 $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Toạ độ = tâm nút trên trang rộng 1008 px, tiếng Việt, cộng khung cửa sổ (8, 31). Đổi chữ trên menu thì đo lại.
+# Vừa copy món nên cột nhân vật đẩy dãy nút sang phải: Lò rèn ở x = 465, vào rồi thì cột đó ẩn đi.
 # Mục Craft có dãy nút con ở y = 122: Soi một món, Lò rèn, Kèo, Nguyên liệu, Gem
 # Lò rèn: bấm nút, đợi giải xong, đánh vài nhát bằng phím cách, rồi cho tự rèn
 function Click($x, $y, $wait) { [void][W.U]::SetCursorPos($a.X + $x, $a.Y + $y); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep $wait }
-Click 305 60 2; Click 196 122 14; Shot "4-forge.png"
+Click 305 60 2; Click 465 122 14; Shot "4-forge.png"
 Click 500 200 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
 # Nguyên liệu, kèo (máy săn chạy ở luồng riêng), gem
 Click 406 122 3; Shot "5-materials.png"
@@ -76,6 +77,8 @@ Click 367 60 6; Shot "8-new-build.png"
 # Trang Nhân vật: bộ máy Path of Building chạy trong WebView2, quét xong phải có kế hoạch
 Click 202 60 9; Shot "9-first-list.png"; Start-Sleep 45; Shot "9-character.png"
 $st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if (-not $st.plans.w1.good.Count) { throw "Path of Building trong app khong ra ke hoach" }; "Ke hoach: $($st.plans.w1.tried) thay doi da thu, $($st.plans.w1.good.Count) co loi"
+# Kho Unique của mùa
+Click 199 622 2; Click 288 276 6; Shot "9-uniques.png"
 # Trang Map: cho nhân vật đi thử map ngẫu nhiên
 Click 260 60 14; Shot "10-map.png"
 Stop-Process $p

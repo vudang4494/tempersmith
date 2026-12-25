@@ -132,7 +132,7 @@ func (a *app) prices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/vudang4494/tempersmith)")
-	res, err := client.Do(req)
+	res, err := patient(client, req)
 	if err != nil {
 		http.Error(w, wrap("không tải được bảng giá", "could not download prices", err), http.StatusBadGateway)
 		return

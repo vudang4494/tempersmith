@@ -136,7 +136,7 @@ func pobGet(ctx context.Context, name string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/"+repo+")")
-	res, err := pobFetch.Do(req)
+	res, err := patient(pobFetch, req)
 	if err != nil {
 		return nil, err
 	}

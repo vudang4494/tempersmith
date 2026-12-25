@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"time"
 )
 
 var (
@@ -37,13 +38,34 @@ func (a *app) library(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(b)
 }
 
+// lull là các lần nghỉ trước khi thử tải lại.
+var lull = []time.Duration{600 * time.Millisecond, 2 * time.Second}
+
+// patient gọi một địa chỉ GET, GitHub trả 429 hay 5xx hoặc mạng đứt giữa chừng thì nghỉ một chút rồi thử lại. Các mã khác trả về ngay.
+func patient(c *http.Client, req *http.Request) (*http.Response, error) {
+	for i := 0; ; i++ {
+		res, err := c.Do(req)
+		if i == len(lull) || req.Context().Err() != nil || err == nil && res.StatusCode != http.StatusTooManyRequests && res.StatusCode < 500 {
+			return res, err
+		}
+		if err == nil {
+			res.Body.Close()
+		}
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(lull[i]):
+		}
+	}
+}
+
 func libraryGet(r *http.Request, name string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, buildBase+name, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "Tempersmith/"+version+" (+https://github.com/"+repo+")")
-	res, err := client.Do(req)
+	res, err := patient(client, req)
 	if err != nil {
 		return nil, err
 	}
