@@ -141,6 +141,9 @@ func TestPanelCommands(t *testing.T) {
 	if len(c) != 0 {
 		t.Fatal("lệnh lạ phải bị bỏ qua")
 	}
+	if code, b := get(t, link+"dock.html"); code != 200 || !strings.Contains(b, "window.TEMPERSMITH=1") { // thiếu dấu này thì bảng cạnh game không nhận phím mở
+		t.Fatal(code, b)
+	}
 	if code, b := get(t, link+"panel.html"); code != 200 || !strings.Contains(b, "window.TEMPERSMITH=1") {
 		t.Fatalf("bảng cạnh chuột: %d", code)
 	}

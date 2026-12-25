@@ -250,7 +250,7 @@ func (a *app) routes() http.Handler {
 	fail := func(w http.ResponseWriter, err error) { http.Error(w, err.Error(), http.StatusBadRequest) }
 	m := http.NewServeMux()
 	m.Handle("/", http.FileServerFS(sub))
-	for path, file := range map[string]string{"GET /{$}": "web/index.html", "GET /panel.html": "web/panel.html"} {
+	for path, file := range map[string]string{"GET /{$}": "web/index.html", "GET /panel.html": "web/panel.html", "GET /dock.html": "web/dock.html"} {
 		m.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
 			b, _ := webFS.ReadFile(file)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
