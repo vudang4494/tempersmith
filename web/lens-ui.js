@@ -51,16 +51,16 @@ async function word(text, W, H) { const k = H / 1080, hd = Math.round(32 * k), f
 /** Gửi hình trong suốt sang phần Windows. free: không gắn với nhãn nào nên di chuyển cũng không ẩn. Trả false nếu người chơi đã di chuyển, thẻ sẽ lệch chỗ. */
 async function lay({ box, draw }, ms, free, id) { const cv = document.createElement('canvas'); cv.width = box.w; cv.height = box.h; const c = cv.getContext('2d', { willReadFrequently: true }); draw(c); const r = await api(`tags?id=${id}&x=${box.x}&y=${box.y}&w=${box.w}&h=${box.h}&ms=${ms}&free=${free ? 1 : 0}`, { method: 'POST', body: c.getImageData(0, 0, box.w, box.h).data }); return r.status !== 202; }
 
-let busy = false, last = null;
+let busy = false, next = null, last = null;
 export const lastLoot = () => last;
 /** Phần Windows vừa chụp xong theo phím bấm của người chơi. done: báo cho bảng cạnh game vẽ lại. */
-export async function onShot({ id, w: W, h: H, game: g, blank }, done = () => {}) {
-  if (busy || !lootOf().on || !G[g]) return; busy = true; const t0 = performance.now();
+export async function onShot(d, done = () => {}) {
+  const { id, w: W, h: H, game: g, blank } = d; if (!lootOf().on || !G[g]) return; if (busy) { next = d; return; } busy = true; const t0 = performance.now();
   try {
     if (blank) { await lay(await word(T('Không chụp được cửa sổ game. Đặt hiển thị là Windowed Fullscreen.', 'Could not capture the game window. Set the display to Windowed Fullscreen.'), W, H), 5000, true, id); return; }
     const buf = await (await api(`shot?id=${id}`)).arrayBuffer(), hold = word(T('Đang đọc loot…', 'Reading loot…'), W, H).then(x => lay(x, 6000, true, id)); const r = await look(g, buf, W, H, true); await hold;
     last = { at: Date.now(), g, ms: Math.round(performance.now() - t0), items: [...r.loot].sort((a, b) => b.total - a.total), seen: r.all.length }; const t = await tags(g, r, W, H); if (!await lay(t, 7000, !r.loot.length, id)) await lay(await word(r.loot.length ? T(`Bạn đã di chuyển. Bấm ${lootOf().key} lại để xem giá.`, `You moved. Press ${lootOf().key} again for prices.`) : T('Không thấy món nào có giá.', 'No priced loot found.'), W, H), 2500, true, id); done();
-  } catch (e) { console.warn('loot', e); try { await lay(await word(T('Không đọc được lần này. Bấm lại thử.', 'Could not read it this time. Press again.'), W, H), 3000, true, id); } catch { /* cửa sổ game đã đóng */ } } finally { busy = false; }
+  } catch (e) { console.warn('loot', e); try { await lay(await word(T('Không đọc được lần này. Bấm lại thử.', 'Could not read it this time. Press again.'), W, H), 3000, true, id); } catch { /* cửa sổ game đã đóng */ } } finally { busy = false; if (next) { const d2 = next; next = null; onShot(d2, done); } }
 }
 
 // ---------- Thử bằng ảnh chụp ----------

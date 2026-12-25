@@ -97,6 +97,22 @@ The value is a crafting cost, not an asking price: it ranks crafts well, but dem
 
 <br clear="right">
 
+## Loot on the ground: what is worth picking up?
+
+![Prices drawn next to loot labels over the game](docs/loot.webp)
+
+*A scene drawn for this page, not a game screenshot.*
+
+Stand at a pile of loot and press **F3**. The app captures the game window once, reads the item names and draws a price next to each label, right on the game. Anything worth a Divine or more is ringed. The prices disappear when you move, or after 7 seconds.
+
+- **Every item with a price**: orbs, runes, essences, omens, splinters, uncut gems, Uniques. Stacks are multiplied: "12x Exalted Orb" shows the price of all twelve.
+- **An unidentified Unique** shows only its base, so you get the range of what it can be: a Heavy Belt says "4 Exalted to 106 Divine, 1 of 3 Uniques".
+- **Works with your loot filter** and without one. Your mouse and keys go straight through to the game.
+- **It does not guess.** Item names are a closed list and the game always writes them in one font, so the app compares whole names by shape instead of running general text recognition. The seven real screenshots used while building it hold 69 labels with known names: it reads 65 correctly and none wrongly. The four it skips are three stash or waypoint signs and one plain staff. Text that is too small or blurry is left without a price.
+- **Try it without the game**: paste a screenshot on the *Beside the game* page. Works in the browser too.
+
+Off until you turn it on, under *Beside the game* or on the board. English game client only. Rare and Magic items get no price here: point at them and press Ctrl+C. Prices come from the Hardcore market.
+
 ## Market: which orb pays more?
 
 Every hour GGG publishes a file with everything traded on the Currency Exchange, open to anyone. The app reads that file directly, so prices of orbs, omens, essences, runes and gems are about an hour old at most, and they are what people really paid, not what someone asks.
@@ -208,7 +224,9 @@ Run the game in *Windowed Fullscreen* so the board and the panel can appear on t
 ## Fair play
 
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
-- Never sends input to the game, never reads its memory or screen.
+- Never sends input to the game, never reads its memory.
+- Captures the game window **once per press of the loot key** (F3), only after you turn that feature on, to read item names. The image stays in this computer's memory, is deleted as soon as it has been read, and is never saved or sent. Nothing is captured on a timer or without a key press, which is what [GGG's rules](https://www.pathofexile.com/developer/docs#policy) ask for.
+- While prices are on screen, the app checks whether a mouse button or a movement key (WASD, arrows) is down, so that prices do not stay in the wrong place once you move.
 - To place the board it asks Windows which window is in front and where it is, by its title. It checks whether the hotkey you chose (F4) is down, only while the game is in front. After you click the board, it hands the keyboard back to the game.
 - Writes the clipboard only when you press a *Copy* button.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
@@ -248,6 +266,7 @@ A method only shows up in the advice when it has a current Hardcore price, or on
 node --test test/*.test.mjs             # Path of Building engine, plans, rules, odds, item reader, simulation, gems, survival, Forgemarks, tricks, route solver
 go test ./...                           # local server; on Windows also the clipboard rule
 node test/make-data.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>   # rebuild modifier data from local clones
+python3 ci/make-glyphs.py <PathOfBuilding>/runtime/SimpleGraphic/Fonts web/glyphs.json   # letter shapes for loot labels
 node ci/make-gems.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>     # rebuild gem data
 node ci/make-areas.mjs poe1=<PathOfBuilding> poe2=<PathOfBuilding-PoE2>    # rebuild areas and monster hits
 node ci/follow.mjs build                # all of the above plus engine and reference numbers, from the newest releases (needs python3 with lupa)
@@ -257,6 +276,8 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 `web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/worth.js` values a copied item, `web/brief.js` sums up the character for the board over the game (`web/dock-ui.js`, `dock_windows.go`), `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
+
+Letter shapes for reading loot labels: Fontin SmallCaps by Jos Buivenga (exljbris), from the bitmap font shipped with Path of Building.
 
 Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: the Currency Exchange data of Grinding Gear Games and [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Item, currency, rune, gem, map and skill pictures are the property of Grinding Gear Games, exported from the game files by [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) and packed by `ci/make-art.py`; see `web/art/README.txt`. Forge and workbench artwork generated with Canva.
 

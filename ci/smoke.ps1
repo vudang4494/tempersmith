@@ -28,6 +28,8 @@ function Rect($title = "Tempersmith") { $h = [W.U]::FindWindow([NullString]::Val
 $p = Start-Process $Exe -PassThru
 Start-Sleep 12
 if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
+# Máy chạy thử có lúc rất chậm: đợi cửa sổ vào đúng chỗ và trang đã vẽ (nền không còn trắng), tối đa 90 giây
+foreach ($i in 1..30) { $a = Rect; if ($a.X -ge 0) { $dot = New-Object Drawing.Bitmap 1, 1; [Drawing.Graphics]::FromImage($dot).CopyFromScreen($a.X + 20, $a.Y + 400, 0, 0, $dot.Size); if ($dot.GetPixel(0, 0).R -lt 120) { break } }; Start-Sleep 3 }; if ($i -gt 1) { Start-Sleep 6 }
 $a = Rect; "Cua so chinh: $($a | ConvertTo-Json -Compress)"; Shot "1-main.png"
 if ($a.X -lt 0 -or $a.Y -lt 0) { throw "Cua so tran ra ngoai man hinh" }
 $hide = Rect "Tempersmith panel"; if ($hide.X -gt -30000) { throw "Bang phai nam ngoai man hinh khi chua dung" }
