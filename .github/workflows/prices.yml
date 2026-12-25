@@ -1,4 +1,4 @@
-# Backend giá: lấy poe.ninja tối đa mỗi giờ một lần, đẩy một file vào nhánh "prices". App chỉ tải file đó.
+# Backend giá: mỗi giờ một lần lấy poe.ninja (Unique) và Currency Exchange do GGG công bố (orb, omen, rune, essence), đẩy hai file vào nhánh "prices". App tải hai file đó, giờ nào còn thiếu thì hỏi thẳng GGG.
 name: Prices
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [web/prices.js, ci/prices.mjs]
+    paths: [web/prices.js, ci/prices.mjs, web/market.js, ci/market.mjs]
 permissions:
   contents: write
   actions: write
@@ -15,7 +15,7 @@ concurrency: prices
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - id: age
         if: github.event_name == 'schedule'
@@ -31,10 +31,13 @@ jobs:
         with: { node-version: 22 }
       - run: node ci/prices.mjs
         if: steps.age.outputs.fresh != '1'
+      # GGG hay GitHub lỗi thoáng qua thì giữ file của lượt trước: thiếu vài giờ còn hơn mất cả lịch sử giá
+      - run: node ci/market.mjs || curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/prices/market.json" -o out/market.json
+        if: steps.age.outputs.fresh != '1'
       - name: Publish as a single commit on the prices branch
         if: steps.age.outputs.fresh != '1'
         run: |
-          cd out && git init -q -b prices && git add prices.json
+          cd out && git init -q -b prices && git add prices.json market.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Prices $(date -u +%FT%RZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" prices
       # Lịch riêng của hai việc kia hay bị GitHub bỏ (kho build đặt 4 giờ một lần, 9 giờ đầu không chạy lượt nào), còn việc này đặt dày nên vẫn chạy: quá hạn thì gọi hộ.

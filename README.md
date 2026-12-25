@@ -97,6 +97,19 @@ The value is a crafting cost, not an asking price: it ranks crafts well, but dem
 
 <br clear="right">
 
+## Market: which orb pays more?
+
+Every hour GGG publishes a file with everything traded on the Currency Exchange, open to anyone. The app reads that file directly, so prices of orbs, omens, essences, runes and gems are about an hour old at most, and they are what people really paid, not what someone asks.
+
+![The market page: what sells for more in another orb, how to set the order, and the price history](docs/market.webp)
+
+- **Which orb to sell for.** The same item sold for Divine or for Exalted can differ by tens of percent, because most people only sell it one way. The app compares every way from the last 24 hours of real trades and shows how to set the order, how many sell per day and how many are queued.
+- **Tested on real trades.** Standing at each hour from 18 to 25 December 2026 in Hardcore PoE2 and seeing only earlier data: 6 hours later the selling advice still held 86 to 90% of the time, the buying advice 76 to 91%. Run it again with `node ci/market.mjs check`. Ways that few people trade are listed apart as *Long shots*.
+- **Rising and falling.** Against 3 days ago, measured in Divine so a falling Exalted does not hide the picture. Every item has a daily price chart.
+- **Where you need it.** Ctrl+C on a stack of runes and the panel tells you what to sell them for. The board beside the game lists the best ones right now. The Materials page marks what costs less when paid in another orb.
+
+The Hardcore market is thin: prices of rarely traded items jump around, and every trade costs Gold that the app does not subtract. Hardcore PoE1 trades so little that such advice is rare there.
+
 ## In game
 
 ![The item drawn as a blade: gold segments are done, the glowing one is the next step](docs/item.webp)
@@ -107,7 +120,7 @@ The value is a crafting cost, not an asking price: it ranks crafts well, but dem
 - **Knows when to stop.** Continuing, stopping and starting over are compared within your budget, and checked by simulation.
 - **Fits your character.** Measured on it when you pasted a code, otherwise from class, level, damage type and what you wear.
 - **Plans from a white base** for any slot.
-- **Hardcore trade prices** of both games, taken from poe.ninja, refreshed every one to several hours (GitHub does not run schedules evenly), editable.
+- **Hardcore trade prices** of both games, orbs and materials from the Currency Exchange figures GGG publishes every hour, uniques from poe.ninja, editable.
 - English and Vietnamese. English shows modifiers, items and mechanics exactly as the game writes them. Vietnamese keeps every item, gem and currency name in English, because the game has no Vietnamese client, and can leave modifier lines in the original English too.
 
 ![Materials by item state, with what each one does on your item type](docs/materials.webp)
@@ -200,7 +213,7 @@ Run the game in *Windowed Fullscreen* so the board and the panel can appear on t
 - Writes the clipboard only when you press a *Copy* button.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
 - The trade button only opens the real trade site with a prepared link, in a window beside the game or in your browser. The app does not call the trade API and does not read the page. GGG's terms do not allow undocumented endpoints, so there are no live asking prices in the panel itself.
-- Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
+- Everything runs on your PC. The app downloads from GitHub: unique prices, a ready-made 48 hours of the Currency Exchange, the build library and new modifier data. Hours still missing are read straight from GGG's public files ([documentation](https://www.pathofexile.com/developer/docs/reference#currencyexchange)): one file per hour, at most 24 at a time, with the app named in the request. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
 Grinding Gear Games does not approve individual tools and can change its policy. You use this at your own risk.
 
@@ -245,6 +258,6 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 
 ## Credits
 
-Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Item, currency, rune, gem, map and skill pictures are the property of Grinding Gear Games, exported from the game files by [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) and packed by `ci/make-art.py`; see `web/art/README.txt`. Forge and workbench artwork generated with Canva.
+Character calculations: [Path of Building Community](https://github.com/PathOfBuildingCommunity) (MIT) on [Lua](https://www.lua.org) (MIT), licences in `web/engine/LICENSE.txt`. Modifier and gem data: [Path of Building](https://github.com/PathOfBuildingCommunity) (MIT), game data © Grinding Gear Games. Prices: the Currency Exchange data of Grinding Gear Games and [poe.ninja](https://poe.ninja). PoE2 weight estimates follow figures published by [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/mod-weights/), based on Prohibited Library measurements. For deep manual simulation use [Craft of Exile](https://www.craftofexile.com); none of its data is included here. Fossil weights: [RePoE](https://github.com/lvlvllvlvllvlvl/RePoE). PoE1 bench costs: [poedb.tw](https://poedb.tw/us/Crafting_Bench). Modifier families and item texts checked on [poe2db.tw](https://poe2db.tw) and [poedb.tw](https://poedb.tw). Fonts: Be Vietnam Pro and Grenze (OFL). Item, currency, rune, gem, map and skill pictures are the property of Grinding Gear Games, exported from the game files by [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) and packed by `ci/make-art.py`; see `web/art/README.txt`. Forge and workbench artwork generated with Canva.
 
 Code: MIT. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

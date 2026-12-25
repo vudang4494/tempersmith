@@ -308,6 +308,9 @@ func (a *app) routes() http.Handler {
 		a.emit("state", r.Header.Get("X-Client")) // cửa sổ kia đọc lại nhân vật, giá
 	})
 	m.HandleFunc("GET /api/prices", a.prices)
+	m.HandleFunc("GET /api/market", a.marketRead)
+	m.HandleFunc("POST /api/market", a.marketWrite)
+	m.HandleFunc("GET /api/exchange", a.marketHour)
 	m.HandleFunc("GET /api/builds/{name...}", a.library)
 	m.HandleFunc("GET /api/snap/{name}", a.snapRead)
 	m.HandleFunc("POST /api/snap/{name}", a.snapWrite)

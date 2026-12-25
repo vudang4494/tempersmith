@@ -8,10 +8,11 @@ import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
 import { listed, priceView, sellView } from './worth-ui.js';
+import { hintFor } from './market-ui.js';
 import { uniqueUrl } from './trade.js';
 import { looksLikeMap, readMap } from './maps.js';
 import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
-import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, openTrade, outlook, outlookFacts, pct, priceSnap, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus } from './common.js';
+import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, openTrade, outlook, outlookFacts, pct, priceSnap, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus, loadMarket } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -20,7 +21,7 @@ const btn = (icon, label, f, on) => h('button', { className: 'tool', title: labe
 /** Hình món đồ nằm bên trái tên. */
 const face = (p, r) => p ? h('span', { className: `tile r-${r}` }, p) : '';
 /** Giá ở chợ của món vừa copy, nếu bảng giá có. */
-const priced = (text, g) => { const x = listed(text, priceSnap(g)); if (x?.unique) x.url = uniqueUrl(g, priceSnap(g).league, x.name, x.base); return x; };
+const priced = (text, g) => { const x = listed(text, priceSnap(g)); if (x && !x.unique && !x.unknown) x.mk = hintFor(g, x.name); if (x?.unique) x.url = uniqueUrl(g, priceSnap(g).league, x.name, x.base); return x; };
 /** Thứ không phải đồ mặc: orb, rune, essence… chỉ cần giá. */
 function drawPrice(x, text) { const g = char().game, n = x.name || x.base; shown = null; box.className = ''; box.replaceChildren(h('header', { className: 'phead' }, face(coinPic(g, n) || itemPic(g, { name: x.name, base: x.base, unique: true }), 'normal'), bar(g, x.unique || x.unknown ? 'unique' : 'normal', n, x.unique ? x.base : '', 'h1'), toolbar(() => drawPrice(x, text))), priceView(x, g, openTrade)); }
 let shown = null;
@@ -81,6 +82,6 @@ function onLog(e) {
 // Font phải có sẵn trước lần hiện đầu, vì chiều cao được đo ngay khi vẽ
 await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
 await Promise.all([load(), ready()]);
-listen({ item: show, state: load, log: onLog, pob: () => location.reload() });
+listen({ item: show, state: load, market: loadMarket, log: onLog, pob: () => location.reload() });
 window.tempersmith = { show, draw, S, log: onLog };
 document.body.dataset.ready = '1';

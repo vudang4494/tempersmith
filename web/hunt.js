@@ -50,9 +50,9 @@ const RUNES = 'Desert Glacial Storm Iron Body Mind Rebirth Inspiration Stone Vis
 const ESSENCES = ['the Body', 'the Mind', 'Enhancement', 'Abrasion', 'Flames', 'Ice', 'Electricity', 'Ruin', 'Battle', 'Sorcery', 'Haste', 'the Infinite', 'Seeking', 'Insulation', 'Thawing', 'Grounding', 'Alacrity', 'Opulence', 'Command'].map(n => [`Lesser Essence of ${n}`, `Essence of ${n}`, `Greater Essence of ${n}`]);
 const EMOTIONS = [['Diluted Liquid Ire', 'Diluted Liquid Guilt', 'Diluted Liquid Greed', 'Liquid Paranoia', 'Liquid Envy', 'Liquid Disgust', 'Liquid Despair', 'Concentrated Liquid Fear', 'Concentrated Liquid Suffering', 'Concentrated Liquid Isolation']];
 export const CHAINS = { emotion: EMOTIONS, rune: RUNES, essence: ESSENCES };
-/** So giá mua thẳng với giá ghép. seen: số lượng đã giao dịch theo poe.ninja; quá ít thì giá chỉ là một người rao, đánh dấu thin. */
+/** So giá mua thẳng với giá ghép. n: mỗi ngày chợ đủ hàng cho bao nhiêu lần ghép, theo số món đã đổi trong 24 giờ; quá ít thì giá chỉ là một người rao, đánh dấu thin. */
 export function swaps(snap) {
   const P = snap.p, V = snap.vol || {}, old = new Set(snap.guess || []), out = [];
-  for (const [kind, chains] of Object.entries(CHAINS)) for (const C of chains) for (let i = 1; i < C.length; i++) { const a = C[i - 1], b = C[i]; if (!(P[a] > 0) || !(P[b] > 0) || old.has(a) || old.has(b)) continue; const cost = 3 * P[a], n = Math.min((V[a] ?? 0) / 3, V[b] ?? 0); out.push({ kind, from: a, to: b, cost, get: P[b], gain: P[b] - cost, rate: P[b] / cost - 1, n, thin: !(n >= 1) }); }
+  for (const [kind, chains] of Object.entries(CHAINS)) for (const C of chains) for (let i = 1; i < C.length; i++) { const a = C[i - 1], b = C[i]; if (!(P[a] > 0) || !(P[b] > 0) || old.has(a) || old.has(b)) continue; const cost = 3 * P[a], n = Math.min((V[a] ?? 0) / 3, V[b] ?? 0); out.push({ kind, from: a, to: b, cost, get: P[b], gain: P[b] - cost, rate: P[b] / cost - 1, n, thin: !(n >= 5) }); }
   return out.sort((a, b) => a.thin - b.thin || b.gain - a.gain);
 }

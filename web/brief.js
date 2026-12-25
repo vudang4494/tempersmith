@@ -12,6 +12,7 @@ import { uniqueUrl } from './trade.js';
 import { treeOf } from './tree-ui.js';
 import { graft } from './tree.js';
 import { swaps } from './hunt.js';
+import { bestRoutes } from './market-ui.js';
 import { say } from './lines-vi.js'; import { glue } from './lines-gram.js';
 
 const flat = x => h('p', null, x).textContent.replace(/\s+/g, ' ').trim(), gain = c => ({ dmg: Math.abs(c.dmg) >= 0.001 ? pct1(c.dmg) : null, tough: Math.abs(c.tough) >= 0.001 ? pct1(c.tough) : null });
@@ -31,7 +32,7 @@ function danger(ch, P) {
 /** Việc cần làm, gọn: tên, được gì, giá, và chữ để dán vào ô tìm trong game. */
 function stepsOf(ch, P) {
   const g = ch.game, free = gift(P.D), L = [...(free ? [{ ...free, free: true }] : []), ...fold(P.list())];
-  return L.slice(0, 12).map((c, i) => { const need = c.free ? '' : buy(c, g), copy = c.kind === 'tree' ? c.goals?.[0] : c.kind === 'swap' ? c.uniq ? c.name : null : c.kind === 'support' ? c.name : c.use?.[0]?.[0] || null; return { id: `${c.free ? 'free|' : ''}${idOf(c)}`, n: i + (free ? 0 : 1), free: !!c.free, kind: c.kind, title: title(c), why: c.free ? T('Đổi gem này không tốn tiền.', 'This gem swap costs nothing.') : flat(detail(c, P.base)), need: c.kind === 'swap' || c.kind === 'tree' ? '' : need, pic: specOf(c), hits: c.hits1 != null ? near2(c.hits0, c.hits1) : null, ...gain(c), price: c.free ? T('miễn phí', 'free') : c.cost ? fmt(c.cost, g) : c.gold ? T('tốn vàng', 'gold') : T('miễn phí', 'free'), copy, link: c.kind === 'swap' && c.uniq ? uniqueUrl(g, priceSnap(g).league, c.name, c.base) : null }; });
+  return L.slice(0, 12).map((c, i) => { const need = c.free ? '' : buy(c, g), copy = c.kind === 'tree' ? c.goals?.[0] : c.kind === 'swap' ? c.uniq ? c.name : null : c.kind === 'support' ? c.name : c.use?.[0]?.[0] || null; return { id: `${c.free ? 'free|' : ''}${idOf(c)}`, n: i + (free ? 0 : 1), free: !!c.free, kind: c.kind, title: title(c), why: c.free ? c.near >= 0.05 ? T('Chỉ cần một Uncut Support Gem.', 'All it takes is an Uncut Support Gem.') : T('Đổi gem này không tốn tiền.', 'This gem swap costs nothing.') : flat(detail(c, P.base)), need: c.kind === 'swap' || c.kind === 'tree' ? '' : need, pic: specOf(c), hits: c.hits1 != null ? near2(c.hits0, c.hits1) : null, ...gain(c), price: c.free ? c.near >= 0.05 ? fmt(c.near, g) : T('miễn phí', 'free') : c.cost ? fmt(c.cost, g) : c.gold ? T('tốn vàng', 'gold') : T('miễn phí', 'free'), copy, link: c.kind === 'swap' && c.uniq ? uniqueUrl(g, priceSnap(g).league, c.name, c.base) : null }; });
 }
 const lineOf = q => glue(q.sd).map(x => say(x, ML())).join('. ');
 /** Điểm passive kế tiếp theo thứ tự đáng lấy nhất. */
@@ -50,7 +51,7 @@ function mapStrings(ch, P, again) {
 /** Toàn bộ những gì bảng cần. pulse: việc vừa xảy ra trong game. recent: các món vừa copy. */
 export function brief({ game = null, pulse = null, recent = [], again = () => {} } = {}) {
   const ch = playing(game?.game), dock = S.dock || {}; if (!ch) return { lang: S.lang, g: game?.game, none: true, dock };
-  const g = ch.game, base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', watch: !!S.watch, log: !!S.log?.on, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, money: g === 'poe2' ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
+  const g = ch.game, base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', watch: !!S.watch, log: !!S.log?.on, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, routes: bestRoutes(g), money: g === 'poe2' ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
   if (!ch.code) return { ...base, blank: true }; const P = planOf(ch); if (!P.base) return { ...base, wait: E.error && E.at === 'error' ? 'error' : 'load' };
   const { aim, now, R } = P, d = danger(ch, P), steps = stepsOf(ch, P), sum = steps.length ? P.onRoad ? aim.leg ? T(`Để đủ trâu cho ${spot(aim)}`, `To be ready for ${spot(aim)}`) : T(`Để an toàn ở bậc ${aim.t}`, `To be safe at tier ${aim.t}`) : T(`Đáng tiền nhất trong ${fmt(P.p.budget, g)}`, `Best value within ${fmt(P.p.budget, g)}`) : '';
   return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '' };

@@ -53,11 +53,15 @@ if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Toạ độ = tâm nút trên trang rộng 1008 px, tiếng Việt, cộng khung cửa sổ (8, 31). Menu trái đổi thì đo lại.
 # Lò rèn: bấm nút, đợi giải xong, đánh vài nhát bằng phím cách, rồi cho tự rèn
 function Click($x, $y, $wait) { [void][W.U]::SetCursorPos($a.X + $x, $a.Y + $y); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep $wait }
-$menu = @{ viec = 141; unique = 180; cay = 220; gem = 260; map = 305; khu = 345; soi = 391; loren = 430; keo = 470; kho = 510; dung = 555; canh = 664 }
+$menu = @{ viec = 141; unique = 180; cay = 220; gem = 260; map = 305; khu = 345; soi = 391; loren = 430; keo = 470; kho = 510; san = 549; dung = 595; canh = 664 }
 Click 49 $menu.loren 14; Shot "4-forge.png"
 Click 500 160 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
 # Nguyên liệu, kèo (máy săn chạy ở luồng riêng), gem
 Click 49 $menu.kho 3; Shot "5-materials.png"
+# Sàn giá: app phải tự lấy những giờ còn thiếu từ GGG rồi cất trên máy
+Click 49 $menu.san 3; Shot "5-market.png"
+$mk = "$env:APPDATA\Tempersmith\market.json"; if (-not (Test-Path $mk)) { throw "App khong tu lay gia Currency Exchange" }
+$top = (Get-Content -Raw $mk | ConvertFrom-Json).poe2.h.PSObject.Properties.Name | % { [long]$_ } | Sort-Object | Select-Object -Last 1; $age = [int](([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $top) / 60); "Gia san: gio moi nhat bat dau cach day $age phut"; if ($age -gt 130) { throw "Gia san bi cu" }
 Click 49 $menu.keo 20; Shot "5-finds.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
 Click 49 $menu.gem 2; Shot "5-gems.png"
@@ -114,6 +118,10 @@ Key 0x73; $k = Rect "Tempersmith board"; if ($k.W -gt 60) { Shot "error.png"; th
 Start-Sleep 14; $s1 = Rect "Tempersmith panel"; "Bang gia ban: $($s1 | ConvertTo-Json -Compress)"; Shot "9-sell-in-game.png"; if ($s1.X -lt 0) { throw "Bang gia ban khong hien" }; InGame "Soi mon trong game"
 $q = Orange $s1; Tap $q[0] $q[1]; Start-Sleep 9; $tr = Rect "Tempersmith trade"; "Trang trade: $($tr | ConvertTo-Json -Compress)"; Shot "9-trade-in-game.png"; if (-not $tr.Top -or $tr.X -lt 0) { throw "Trang trade khong mo canh game" }
 [void][W.U]::PostMessage([W.U]::FindWindow([NullString]::Value, "Tempersmith trade"), 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3; if ($p.HasExited) { throw "Dong trang trade lam tat ca app" }; if ([W.U]::FindWindow([NullString]::Value, "Tempersmith trade") -ne [IntPtr]::Zero) { throw "Trang trade khong dong" }; InGame "Dong trang trade"
+[void][W.U]::SetCursorPos($scr.Width - 200, $scr.Height - 200); Start-Sleep 2
+# Ctrl+C lên một chồng rune: giá theo giao dịch thật, kèm orb nên đổi
+[void][W.U]::SetCursorPos(420, 330); [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero); Set-Clipboard -Value "Item Class: Augments`r`nRarity: Currency`r`nMasterwork Rune`r`n--------`r`nStack Size: 3/20"; Start-Sleep -Milliseconds 120; [W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+Start-Sleep 3; $s2 = Rect "Tempersmith panel"; "Bang gia rune: $($s2 | ConvertTo-Json -Compress)"; Shot "9-price-in-game.png"; if ($s2.X -lt 0) { throw "Bang gia rune khong hien" }
 [void][W.U]::SetCursorPos($scr.Width - 200, $scr.Height - 200); Start-Sleep 2
 # Vào khu nguy hiểm: tin ngắn hiện ra rồi tự thu
 Add-Content $log '2026/12/23 09:10:00 2000 2caa05ff [DEBUG Client 1] Generating level 80 area "MapBackwash" with seed 2'

@@ -84,6 +84,19 @@ Con số là tiền craft lại, không phải giá rao: dùng để so các cá
 
 <br clear="right">
 
+## Sàn giá: đổi lấy orb nào thì được giá hơn?
+
+GGG công bố mỗi giờ một file ghi mọi lần đổi trên Currency Exchange, ai cũng đọc được. App đọc thẳng file đó, nên giá orb, omen, essence, rune, gem lúc nào cũng mới trong khoảng một giờ và là giá người ta đã đổi thật, không phải giá rao.
+
+![Sàn giá: món nào bán lấy orb khác thì được nhiều hơn, cách đặt lệnh, và lịch sử giá](docs/market-vi.webp)
+
+- **Bán lấy orb nào.** Cùng một món mà bán lấy Divine hay lấy Exalted có thể chênh nhau vài chục phần trăm, vì phần lớn mọi người chỉ bán theo một cách. App so từng cách theo giao dịch thật trong 24 giờ, ghi luôn cách đặt lệnh, mỗi ngày bán được mấy cái và đang có bao nhiêu cái xếp hàng.
+- **Đã thử lại trên giao dịch thật.** Đứng ở từng giờ từ 18/12 tới 25/12/2026 ở Hardcore PoE2, chỉ nhìn dữ liệu trước đó: 6 giờ sau, lời khuyên bán vẫn đúng 86 tới 90%, lời khuyên mua đúng 76 tới 91%. Chạy lại được bằng `node ci/market.mjs check`. Kiểu đổi ít người dùng thì xếp riêng vào mục *Thả câu*.
+- **Đang lên, đang xuống.** So với 3 ngày trước, tính bằng Divine để không lẫn phần Exalted mất giá. Món nào cũng có đường giá từng ngày.
+- **Có mặt ở mọi chỗ cần.** Ctrl+C lên một chồng rune thì cạnh chuột ghi luôn nên bán lấy gì. Bảng cạnh game có mấy món đáng bán nhất lúc này. Trang Nguyên liệu ghi thứ nào mua bằng orb khác thì rẻ hơn.
+
+Chợ Hardcore mỏng: món ít người đổi thì giá nhảy mạnh, và mỗi lần đổi còn tốn Gold mà app chưa trừ. PoE1 Hardcore hiện quá ít giao dịch nên hiếm khi có lời khuyên đổi orb.
+
 ## Trong game
 
 ![Món đồ được vẽ như lưỡi kiếm: đốt vàng là dòng tốt, đốt nung đỏ là việc cần làm ngay](docs/item.webp)
@@ -94,7 +107,7 @@ Con số là tiền craft lại, không phải giá rao: dùng để so các cá
 - **Biết lúc nào nên dừng.** So giữa làm tiếp, dừng lại và làm món mới theo ngân sách, có mô phỏng để kiểm lại.
 - **Theo đúng nhân vật.** Class, level, kiểu damage, món đang mặc và loại sát thương dễ giết bạn nhất.
 - **Kế hoạch từ base trắng** cho mọi ô đồ.
-- **Giá Hardcore trade** của cả hai game, lấy từ poe.ninja, làm mới từ 1 đến vài giờ một lần (GitHub không chạy lịch đều), sửa tay được.
+- **Giá Hardcore trade** của cả hai game, orb và nguyên liệu lấy từ số liệu Currency Exchange GGG công bố mỗi giờ, Unique lấy từ poe.ninja, sửa tay được.
 - Tiếng Việt và tiếng Anh.
 
 ![Nguyên liệu: nguyên liệu theo trạng thái món đồ, kèm tác dụng trên đúng loại đồ của bạn](docs/materials.webp)
@@ -187,7 +200,7 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 - Chỉ ghi clipboard khi bạn bấm nút *Chép*.
 - Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Từ đó app đếm số map theo bậc cho từng nhân vật. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
 - Nút tìm trên trang trade chỉ mở trang trade thật với đường link đã điền sẵn, trong cửa sổ cạnh game hoặc bằng trình duyệt. App không gọi API của trang trade và không đọc trang đó. Điều khoản của GGG không cho dùng các cổng không có trong tài liệu, nên bảng không tự hiện giá người ta đang rao.
-- Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
+- Mọi thứ chạy trên máy bạn. App tải từ GitHub: bảng giá Unique, bản gom sẵn 48 giờ của Currency Exchange, kho build, dữ liệu mod mới. Những giờ còn thiếu của Currency Exchange thì đọc thẳng file công khai của GGG ([tài liệu](https://www.pathofexile.com/developer/docs/reference#currencyexchange)): mỗi giờ một file, tối đa 24 file một lần, có ghi rõ tên app. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 
 Grinding Gear Games không duyệt riêng công cụ nào và có thể đổi chính sách. Bạn tự chịu trách nhiệm khi dùng.
 

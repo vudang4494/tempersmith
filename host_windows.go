@@ -47,6 +47,7 @@ const (
 	title         = "Tempersmith"
 	panelTitle    = "Tempersmith panel"
 	vkControl     = 0x11
+	vkMenu        = 0x12 // Alt
 	cfUnicode     = 13
 	wsPopup       = 0x80000000
 	exNoActivate  = 0x08000000

@@ -26,7 +26,7 @@ export function fromNinja(league, replies, old) {
     const u = inPrimary(unit); if (!u) continue; // không quy đổi được thì bỏ qua, không đoán
     divine ||= (inPrimary('divine') || 0) / u;
     for (const [id, x] of v) if (names.get(id) && x > 0) p[names.get(id)] = +(x / u).toFixed(4);
-    if (unit === 'exalted') for (const l of j.lines) if (CHAINED.test(names.get(l.id)) && l.primaryValue > 0) vol[names.get(l.id)] = +((l.volumePrimaryValue || 0) / l.primaryValue).toFixed(1); // số món đã giao dịch: chỉ cần cho phần đổi 3 lấy 1
+    if (unit === 'exalted') for (const l of j.lines) if (CHAINED.test(names.get(l.id)) && l.primaryValue > 0) vol[names.get(l.id)] = +(24 * (l.volumePrimaryValue || 0) / l.primaryValue).toFixed(1); // poe.ninja ghi theo giờ, app dùng số món một ngày: chỉ cần cho phần đổi 3 lấy 1
   }
   if (Object.keys(p).length < 10) throw fail('poe.ninja không có đủ giá cho league này', 'poe.ninja does not have enough prices for this league');
   p[old.unit] = 1;

@@ -11,6 +11,7 @@ import { Gems } from './gems.js';
 import { keyName, keysOf, viLine } from './keys.js';
 import { parseItem } from './parse.js';
 import { route, simulate } from './planner.js';
+import { board, lastHour, overlay } from './market.js';
 import { table } from './prices.js';
 import { decode, itemText, maxFrom, ownerOf, read as readBuild, statsFrom, encode, tidyCode, tuneFrom } from './pob.js';
 import { CLASSES, DEFENCES, SLOTS, STYLES, budgetFor, needsOffhand, newCharacter, setLevel, slotClass, weaponsFor } from './profiles.js';
@@ -47,7 +48,7 @@ export async function load() {
   if (!raw && !HOST && 'preset' in document.documentElement.dataset) raw = await fetch('preset.json').then(r => r.ok ? r.json() : null).catch(() => null); // bản web có thể nạp sẵn một nhân vật
   S = { ...structuredClone(DEFAULT), ...raw }; S.log ??= { on: false, paths: {} };
   for (const c of S.chars) { if (/^(Mẫu|Sample) /.test(c.name)) { c.name = c.name.replace(/^(Mẫu|Sample) /, ''); c.sample = true; } c.want ??= {}; c.stats ??= {}; c.worn ??= {}; c.gems ??= []; c.deaths ??= []; if (c.ownBudget == null) { c.ownBudget = c.budget !== (c.game === 'poe2' ? 100 : 150); setLevel(c, c.level); } } // bản cũ đặt cứng 100 hoặc 150 cho mọi level
-  bundled ??= await (await fetch('prices.json')).json();
+  bundled ??= await (await fetch('prices.json')).json(); if (!MK) await loadMarket();
   await Promise.all(Object.keys(GAMES).map(async g => { G[g] ??= new Game(await (await fetch(`data/${g}.json`)).json(), RULES[g]); }));
   await Promise.all(Object.keys(GAMES).map(async g => { GEMS[g] ??= new Gems(await (await fetch(`gems/${g}.json`)).json()); }));
   await Promise.all(Object.keys(GAMES).map(loadArt));
@@ -65,14 +66,25 @@ export function save() {
 }
 export function listen(on) {
   if (!HOST) return; const ev = new EventSource('api/events');
-  for (const [k, f] of Object.entries(on)) ev.addEventListener(k, e => { const d = JSON.parse(e.data); if (k !== 'state' || d !== ME) f(d); });
+  for (const [k, f] of Object.entries(on)) ev.addEventListener(k, e => { const d = JSON.parse(e.data); if (k !== 'state' && k !== 'market' || d !== ME) f(d); });
 }
 export const char = () => S.chars.find(c => c.id === S.cur) || S.chars[0];
-const merged = new Map();
-/** Bảng giá đang dùng. Món nào bảng mới tải về không có thì lấy giá kèm app và đánh dấu là ước tính. */
-export function priceSnap(g) {
+const merged = new Map(); let MK = null;
+/** Chợ Currency Exchange của từng game: bản cất trên máy hay bản kèm app, bản nào mới hơn thì dùng. */
+export async function loadMarket() {
+  const read = async f => { try { return await f(); } catch { return null; } }, mine = HOST ? await read(async () => (await api('market')).json()) : null, kit = await read(async () => (await fetch('market.json')).json()); MK = {};
+  for (const g of Object.keys(GAMES)) MK[g] = [mine?.[g], kit?.[g]].filter(M => M?.names && M.h).sort((a, b) => lastHour(b) - lastHour(a))[0] || null;
+}
+export const markets = () => MK, marketOf = g => MK?.[g] || null, boardOf = g => { const M = marketOf(g); return M && M.league === paper(g).league ? board(M, g) : null; };
+export const setMarket = (g, M) => { MK[g] = M; }, keepMarket = () => HOST ? api('market', { method: 'POST', body: JSON.stringify(MK), headers: { 'X-Client': ME } }).catch(() => {}) : null;
+/** Bảng giá từ poe.ninja (Unique, và những món Currency Exchange không có). Món nào bảng mới tải về không có thì lấy giá kèm app và đánh dấu là ước tính. */
+export function paper(g) {
   const b = bundled[g], s = S.prices[g]; if (!(s?.date > b.date)) return b; const k = g + s.date;
   if (!merged.has(k)) { const lost = Object.keys(b.p).filter(n => s.p[n] == null); merged.set(k, lost.length || !s.u ? { ...s, u: s.u || b.u, p: { ...b.p, ...s.p }, guess: [...(s.guess || []), ...lost] } : s); } return merged.get(k);
+}
+/** Bảng giá đang dùng: giá chính thức của GGG đè lên bảng trên. plan: mốc để tính lại kế hoạch, 3 giờ một lần cho đỡ nặng máy lúc đang chơi. */
+export function priceSnap(g) {
+  const s = paper(g), M = marketOf(g), k = `${g}|${s.date}|${M ? lastHour(M) : 0}`; if (!merged.has(k)) { if (merged.size > 24) merged.clear(); const o = overlay(s, M, g); merged.set(k, { ...o, plan: o === s ? s.date : `${s.date} ${Math.floor(lastHour(M) / 10800)}` }); } return merged.get(k);
 }
 /** Giá mua trên chợ, kể cả thứ người chơi đã có sẵn: dùng để so các cách tốn hàng nghìn nguyên liệu. */
 export function market(g) { const P = prices(g), out = { ...P }, p = priceSnap(g).p; for (const n in out) if (out[n] === 0 && p[n]) out[n] = p[n]; return out; }
@@ -83,7 +95,7 @@ export function toggleHave(g, n) { S.have ??= {}; const L = S.have[g] ??= []; if
 /** Lúc lấy giá, theo giờ trên máy người chơi. */
 export const priceTime = g => new Date(priceSnap(g).date.replace(' UTC', 'Z').replace(' ', 'T'));
 export const clock = d => { const z = n => String(n).padStart(2, '0'); const at = `${z(d.getHours())}:${z(d.getMinutes())}`; return S.lang === 'vi' ? `${z(d.getDate())}/${z(d.getMonth() + 1)} lúc ${at}` : `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}, ${at}`; };
-export const priceKey = g => [priceSnap(g).date, S.custom[g], S.have?.[g]];
+export const priceKey = g => [priceSnap(g).date, S.custom[g], S.have?.[g]], planPrice = g => [priceSnap(g).plan, S.custom[g], S.have?.[g]];
 
 // ---------- Chữ ----------
 export const unit = g => g === 'poe2' ? 'Exalted' : 'Chaos';

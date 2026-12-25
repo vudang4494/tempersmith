@@ -78,19 +78,19 @@ async function quick({ game, table, max, taste }, list, P, b, live) {
 }
 const rankIn = (Q, c) => { const k = keyOf2(c); return k === '*' || Q.tried.has(k) ? 1 : 0; };
 /** Quét hết một lượt: lượt nhanh, support, mọi việc trên đồ đang mặc, rồi từng ô. b: chỉ số gốc kèm đường cong Mana. */
-async function scanAll({ game, P: P0, taste, max, table }, b, live) {
+async function scanAll({ game, P: P0, lin = [], taste, max, table }, b, live) {
   let P = P0;
   say({ ev: 'plan', manaF: b.manaF }); const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); if (game === 'poe1') P = filled(P);
   let list = game === 'poe1' ? await chores1(ask, info, P, data, await fetch(at('bench-cost.json')).then(r => r.json()), { max }) : await chores(ask, info, P, { max }), Q = null, swaps = [];
   try { Q = await quick({ game, table, max, taste }, list, P0, b, live); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; if (Q) { swaps = swapsOf(Q.first, null, heldBack(wearsOf(info), table)); say({ ev: 'plan', at: 'quick', first: Q.first, good: [...Q.good.map(slim), ...swaps] }); list = [...list].sort((x, y) => rankIn(Q, y) - rankIn(Q, x)); }
-  let sup = []; try { sup = await supports(wide, info, b, taste, (lab, d, n) => { say({ ev: 'plan', at: 'support', done: d, total: n }); return live(); }); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; say({ ev: 'plan', at: 'support', sup });
+  let sup = []; try { sup = await supports(wide, info, b, taste, (lab, d, n) => { say({ ev: 'plan', at: 'support', done: d, total: n }); return live(); }, P, new Set(lin.filter(n => P[n] > 0 && P[n] <= max))); } catch (e) { say({ ev: 'note', text: String(e.message || e) }); } if (!live()) return null; say({ ev: 'plan', at: 'support', sup });
   const good = await measure(wide, list, b, { taste, tick: (d, n, g) => { say({ ev: 'plan', at: 'chores', done: d, total: n, ...(!(Q && d < Q.good.length) && { good: [...g.map(slim), ...swaps] }) }); return live(); } }); if (!live()) return null;
   const got = [], names = Object.keys(info.gear).filter(k => data.byName.get(info.gear[k].base)?.c), slots = () => names.map((_, i) => got[i]).filter(Boolean), tell = slot => say({ ev: 'plan', at: 'slots', done: slots().length, total: names.length, slot, slots: slots() }), tail = [], solve = pricing(game, P);
   try {
     for (const [i, k] of names.entries()) { tell(k); const put = r => { got[i] = r; if (live()) tell(k); }, fail = e => put({ slot: k, none: true, err: String(e.message || e) }); try { const r = await renew(wide, info, data, P, k, data.byName.get(info.gear[k].base).c, b, { taste, solve, later: true }); if (!live()) return null; if (r.later) tail.push(r.later.then(put, fail)); else put(r); } catch (e) { fail(e); } }
     await Promise.all(tail); if (!live()) return null;
   } finally { COST.forEach(close); }
-  return { good: good.map(slim), first: Q?.first || null, sup, slots: slots(), tried: list.length, manaF: b.manaF };
+  return { good: [...good.map(slim), ...sup.filter(c => c.li)], first: Q?.first || null, sup, slots: slots(), tried: list.length, manaF: b.manaF };
 }
 async function grow({ taste, manaF, groups }) {
   const my = turn, bb = base, live = () => my === turn && base === bb, b = { ...base, manaF }; if (trees?.on !== base) { await hire(); const V = await survey(wide, b, { tick: (d, n) => { say({ ev: 'tree', at: 'survey', done: d, total: n }); return live(); } }); if (!V || !live()) return null; trees = { on: base, V }; } const { V } = trees;

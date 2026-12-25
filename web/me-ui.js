@@ -119,6 +119,7 @@ const partly = c => c.part ? T(`Con số bên cạnh chưa tính phần có đi�
 export function detail(c, base) {
   if (c.kind === 'tree') return [T('Lấy ', 'Take '), c.goals.slice(0, 5).join(', '), c.goals.length > 5 ? T(`, và ${c.goals.length - 5} điểm nữa`, `, and ${c.goals.length - 5} more`) : '', '. ', c.use.length ? `${c.back} × Orb of Regret.` : ''];
   if (c.kind === 'swap') { const P = S.plans?.[char().id], x = c.uniq ? (P?.uniq || P?.first || E.scan?.first)?.list.find(u => u.name === c.name && u.slot === c.slot) : null, L = x ? lead(x, 99) : linesOfIds(char().game, c.ids || []).map(m => m.x.join('. ')); return [L.slice(0, 3).map(l => say(l, ML()).replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1–$2')).join('. '), L.length > 3 ? T(`, và ${L.length - 3} dòng nữa`, `, and ${L.length - 3} more ${L.length === 4 ? 'line' : 'lines'}`) : '', '. ', c.uniq ? '' : T('Giá là số tiền craft trung bình; thấy bán rẻ hơn thì mua. ', 'The price is the average cost to craft it; buy one if it is cheaper. '), x && banned(x.lines).length ? h('b', { className: 'ban' }, `${banned(x.lines).map(l => say(l, ML())).join('. ')}. `) : '', c.mute ? T(`Con số bên cạnh chưa trừ dòng này của ${c.mute.name} đang mặc: ${viLines(c.mute.lines)}. `, `The gain does not subtract what you lose from ${c.mute.name}: ${c.mute.lines.join('. ')}. `) : '', c.guess ? T('Giá là của bản rẻ nhất, bản này có thể đắt hơn. ', 'The price is for the cheapest version; this one may cost more. ') : '', c.relink ? linkNote(c.relink) : '', c.drops ? bareHand() : '', c.slow ? T(`Chạy chậm đi ${c.slow}%. `, `${c.slow}% slower movement. `) : '', c.heal ? T(`Hồi máu giảm ${Math.round(-c.heal * 100)}%. `, `${Math.round(-c.heal * 100)}% less recovery. `) : '']; }
+  if (c.kind === 'support') { const x = GEMS[char().game]?.get(c.name); return [x ? gemLines(x) : '', '. ', c.li ? T('Support Lineage: mỗi nhân vật chỉ gắn được một viên cùng loại.', 'Lineage support: one of each per character.') : '']; }
   const w = waste(c, base); if (c.kind === 'quality') return T('Mọi chỉ số gốc của món tăng theo Quality.', 'Raises the base stats of the item.'); if (c.kind === 'gemq' || c.kind === 'catalyst') return T('Làm mạnh thêm thứ đang có, không đổi dòng nào.', 'Strengthens what you have, changes no modifier.');
   if (c.kind === 'bench') { const at = c.side === 'P' ? 'prefix' : 'suffix'; return [partly(c), c.over ? T(`Chiếm 1 ${at}. Phải bỏ dòng craft cũ: ${viLines(c.over)}. Con số đã trừ phần mất đi.`, `Uses a ${at}. Replaces your current craft: ${c.over.join('. ')}. The gain already subtracts it.`) : T(`Món này còn trống ${at}, craft vào là có, không ảnh hưởng dòng khác.`, `This item has an open ${at}; nothing else changes.`)]; }
   if (c.kind === 'anoint') { return [viLines(c.lines), '. ', partly(c), c.was ? T(`Đổi lại mất: ${viLines(c.was)}. `, `You lose: ${dotted(c.was)}. `) : ''].filter(Boolean); }
@@ -138,8 +139,8 @@ export function planOf(ch) {
   const R = wayOf(ch, { good: [], ...D, base }), first = R.find(x => !x.ok), mode = !first ? 'money' : p.mode || 'road', aim = first ? R.find(x => x.id === p.goal && !x.ok) || ahead(R, tierFor(g, ch.level)) : null, now = aim || R[R.length - 1], onRoad = mode === 'road' && !!aim;
   return { g, D, info, p, base, R, first, mode, aim, now, onRoad, tier: now?.t || capOf(g), safe: first?.t ? first.t - 1 : first ? 0 : capOf(g), list: () => !D?.good ? [] : onRoad ? listFor(ch, D, aim) : rung(rungs(ch, D), p.budget).list };
 }
-/** Đổi support không tốn đồng nào, và Path of Building so được với gem đang gắn: việc này luôn nên làm trước. */
-export const gift = D => [...(D?.sup || [])].filter(c => !c.blind && c.dmg > 0.005).sort((a, b) => b.dmg - a.dmg)[0] || null;
+/** Đổi support gần như không tốn gì (một Uncut Support Gem), và Path of Building so được với gem đang gắn: việc này luôn nên làm trước. */
+export const gift = D => [...(D?.sup || [])].filter(c => !c.li && !c.blind && c.dmg > 0.005).sort((a, b) => b.dmg - a.dmg)[0] || null;
 /** Mở bộ máy cho nhân vật này nếu chưa mở, rồi quét những gì còn thiếu. */
 export function wakeUp(ch) {
   if (!ch.code || !packed(ch.game)) return; const go = () => openEngine(ch).then(() => { if (saved(ch)) after(ch, prefs(ch).taste, view); else scan(ch, prefs(ch).taste); }, () => {});
@@ -191,7 +192,7 @@ export function mePage(o) {
   return h('div', { className: 'me home' }, h('header', { className: 'mtop' }, base ? answer(base, aim, now, g) : h('div', { className: 'answer' }, h('h1', null, ch.name)), ctl), alerts, base ? bygone(ch, W, o) : '', pasting,
     R ? rail(R, mode === 'road' ? aim?.id : 0, g, t => { p.goal = t; p.mode = 'road'; opened = null; save(); o.redraw(); }) : '', progress(D, ch, o),
     !base ? '' : h('div', { className: 'desk' }, h('section', { className: 'dleft' }, h('div', { className: 'planby' }, how, mode === 'money' ? taste : '', list.length ? h('button', { className: 'quiet', onclick: e => shop(list, e.currentTarget) }, T('Chép danh sách mua', 'Copy shopping list')) : ''), purse, sumLine, steps, more, undo, lived(ch, R, o)),
-      h('section', { className: 'dright' }, stand, slotsPane(ch, D, base, o), read, doubt(ch, D, info))));
+      h('section', { className: 'dright' }, stand, slotsPane(ch, D, base, o), read, doubt(ch, D, info), lineage(ch, D, onRoad))));
 }
 /** Đồ Unique đang mặc mà mùa này không còn như vậy: chỉ số của phiên bản cũ, hoặc đã ngừng rớt. Hay gặp khi dán mã build của mùa trước. */
 function bygone(ch, W, o) {
@@ -235,7 +236,7 @@ async function finish(ch, L, D) {
 }
 /** Một việc là một dòng: hình, tên, được gì, giá. Bấm vào mới mở phần giải thích và các nút. */
 function row(c, i, g, base, done, o, W, { open, toggle, D, info }) {
-  const now = c.slot && W[c.slot], art = thing(c, g) || orb(ICON[c.kind]), price = c.free ? T('miễn phí', 'free') : [c.guess ? T('từ ', 'from ') : '', c.cost ? cash(c.cost, g) : c.kind === 'tree' ? c.gold ? T('tốn vàng', 'costs gold') : T('miễn phí', 'free') : T('không tốn orb', 'no orbs')], cls = c.kind === 'swap' ? c.uniq ? 'unique' : 'rare' : 'coin';
+  const now = c.slot && W[c.slot], art = thing(c, g) || orb(ICON[c.kind]), price = c.free ? c.near >= 0.05 ? cash(c.near, g) : T('miễn phí', 'free') : [c.guess ? T('từ ', 'from ') : '', c.cost ? cash(c.cost, g) : c.kind === 'tree' ? c.gold ? T('tốn vàng', 'costs gold') : T('miễn phí', 'free') : T('không tốn orb', 'no orbs')], cls = c.kind === 'swap' ? c.uniq ? 'unique' : 'rare' : 'coin';
   const pic = h('span', { className: `sp r-${cls}` }, art, c.all?.length > 1 ? h('b', { className: 'x' }, `×${c.all.length}`) : ''); if (now || c.kind === 'swap') hint(pic, () => [h('div', { className: 'pair' }, now ? itemCard(g, now, modLines(now.text), { head: T('Đang mặc', 'Equipped') }) : '', wantCard(c, g) || '')]);
   const link = (n, f) => h('button', { className: 'link', onclick: f }, n), skip = c.free ? '' : link(T('Bỏ qua', 'Skip'), () => { skipStep(char(), c); o.redraw(); });
   const acts = c.kind === 'tree' ? [link(T('Xem trên cây', 'See it on the tree'), () => { prefs(char()).taste = c.taste; view = 'tree'; showWay(c.way); save(); o.redraw(); })] : c.kind !== 'swap' ? [] : c.uniq ? [h('button', { className: 'small', onclick: () => openLink(uniqueUrl(g, priceSnap(g).league, c.name, c.base)) }, T('Tìm trên trang trade', 'Find on trade')), link(T('Xem đủ dòng', 'All lines'), () => { showUnique(c.name); view = 'unique'; o.redraw(); })] : [h('button', { className: 'small', onclick: () => o.start(c.base, c.want) }, T('Craft thử trên đe', 'Try it on the anvil'))];
@@ -265,13 +266,18 @@ function progress(D, ch, o) {
 }
 /** Giải thích cho việc đổi support miễn phí. */
 function freeText(c, D, info, ch) {
-  const sk = info?.skills.find(s => s.i === info.main)?.name || ch.mainSkill, x = GEMS[ch.game]?.get(c.name), rest = (D?.sup || []).filter(y => !y.blind && y.name !== c.name && y.dmg > 0.005).sort((a, b) => b.dmg - a.dmg);
-  return [h('p', null, T(`Trong ${sk}. `, `In ${sk}. `), x ? [h('b', null, `${c.name}: `), gemLines(x), '. '] : ''), h('p', { className: 'dim' }, c.tier ? T(`Cần Uncut Support Gem bậc ${c.tier}.`, `Needs an Uncut Support Gem of tier ${c.tier}.`) : T(`Cùng màu socket nên gắn thẳng vào được. Tính với ${ch.level < 70 ? 'level gem cao nhất bạn dùng được lúc này' : 'gem level 20'}.`, `Same socket colour, so it fits as is. Assumes ${ch.level < 70 ? 'the highest gem level you can use now' : 'a level 20 gem'}.`), rest.length ? [T(' Cách khác: ', ' Also: '), rest.slice(0, 3).map((y, i) => [i ? ', ' : '', `${y.name} ${pct1(y.dmg)}`]), '.'] : '')];
+  const sk = info?.skills.find(s => s.i === info.main)?.name || ch.mainSkill, x = GEMS[ch.game]?.get(c.name), rest = (D?.sup || []).filter(y => !y.li && !y.blind && y.name !== c.name && y.dmg > 0.005).sort((a, b) => b.dmg - a.dmg);
+  return [h('p', null, T(`Trong ${sk}. `, `In ${sk}. `), x ? [h('b', null, `${c.name}: `), gemLines(x), '. '] : ''), h('p', { className: 'dim' }, c.tier ? T(`Cần Uncut Support Gem bậc ${c.tier}${c.near ? `, trên sàn khoảng ${fmt(c.near, ch.game)}` : ''}.`, `Needs an Uncut Support Gem of tier ${c.tier}${c.near ? `, about ${fmt(c.near, ch.game)} on the exchange` : ''}.`) : T(`Cùng màu socket nên gắn thẳng vào được. Tính với ${ch.level < 70 ? 'level gem cao nhất bạn dùng được lúc này' : 'gem level 20'}.`, `Same socket colour, so it fits as is. Assumes ${ch.level < 70 ? 'the highest gem level you can use now' : 'a level 20 gem'}.`), rest.length ? [T(' Cách khác: ', ' Also: '), rest.slice(0, 3).map((y, i) => [i ? ', ' : '', `${y.name} ${pct1(y.dmg)}`]), '.'] : '')];
 }
 /** Ô support mà app không so được: nêu ra để người chơi tự quyết, không xếp vào việc cần làm. */
 function doubt(ch, D, info) {
-  if (gift(D)) return ''; const c = [...(D?.sup || [])].filter(x => x.blind).sort((a, b) => b.dmg - a.dmg)[0]; if (!c) return ''; const sk = info?.skills.find(s => s.i === info.main)?.name || ch.mainSkill, old = GEMS[ch.game]?.get(c.old);
+  if (gift(D)) return ''; const c = [...(D?.sup || [])].filter(x => x.blind && !x.li).sort((a, b) => b.dmg - a.dmg)[0]; if (!c) return ''; const sk = info?.skills.find(s => s.i === info.main)?.name || ch.mainSkill, old = GEMS[ch.game]?.get(c.old);
   return h('details', { className: 'doubt' }, h('summary', null, T(`Một support nên xem lại: ${c.old}`, `A support worth checking: ${c.old}`)), h('p', null, T(`Trong ${sk}, thay bằng `, `In ${sk}, replacing it with `), h('b', null, c.name), T(' thì được ', ' gives '), h('b', { className: 'gd' }, `${pct1(c.dmg)} damage`), T(' so với để trống. ', ' over an empty slot. '), T(`App không so được với ${c.old}, vì Path of Building không tính phần lợi của gem đó`, `The app cannot compare it with ${c.old}: Path of Building does not count what that gem gives`), old ? [': ', gemLines(old)] : '', T('. Đang cần tác dụng này thì giữ nguyên.', '. Keep it if you rely on that.')));
+}
+/** Support Lineage đang có người bán mà lợi ích lúc nào cũng có. Theo bậc map thì chúng không giúp trâu hơn, nên để riêng ở đây. */
+function lineage(ch, D, onRoad) {
+  const L = onRoad ? (D?.sup || []).filter(c => c.li) : []; if (!L.length) return ''; const g = ch.game;
+  return h('details', { className: 'doubt' }, h('summary', null, T(`Muốn thêm damage: support ${L[0].name}, ${pct1(L[0].dmg)}, ${fmt(L[0].cost, g)}`, `For more damage: ${L[0].name}, ${pct1(L[0].dmg)}, ${fmt(L[0].cost, g)}`)), L.slice(0, 3).map(c => h('p', null, h('b', null, c.name), T(` thay ${c.old}: `, ` over ${c.old}: `), h('b', { className: 'gd' }, `${pct1(c.dmg)} damage`), ', ', cash(c.cost, g), '. ', detail(c))));
 }
 const gemLines = g => (g.l || []).slice(0, 3).map(t => ML() === 'vi' ? supVi(t, char().game) || t : t).join('. ');
 // ---------- Từng ô đồ ----------

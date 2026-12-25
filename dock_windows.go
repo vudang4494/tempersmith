@@ -144,7 +144,7 @@ func (d *dock) watch(a *app, ours func(uintptr) bool, do func(func())) {
 		}
 
 		d.mu.Lock()
-		key := near && d.set.On && down(uintptr(d.set.Key))
+		key := near && d.set.On && down(uintptr(d.set.Key)) && !down(vkMenu) // Alt+F4 là phím tắt game, không phải gọi bảng
 		if key && !held {
 			a.emit("dock", map[string]any{"toggle": true})
 		}

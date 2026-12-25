@@ -40,7 +40,7 @@ def main(game, tmp, out):
     got = set()
     for u in sorted(uniq, key=lambda u: (u['is_alternate_art'], u['id'])): # tên trùng thì lấy hình thường, không lấy bản hình đổi
         if (u['item_class'] in GEAR or u['item_class'] in FLASK or u['item_class'] in SHORT) and u['name'] not in got: got.add(u['name']); add('u', u['name'], dds(u), 'u' + KIND(u['item_class']))
-    coins = set(price['p']) | {r['n'] for r in data.get('runes') or []} | {e['n'] for e in data.get('essences') or []} | {'Orb of Regret', 'Gold', "Armourer's Scrap", "Blacksmith's Whetstone", 'Orb of Scouring', "Gemcutter's Prism", "Artificer's Orb", 'Orb of Fusing', "Jeweller's Orb"}; have = set()
+    coins = set(price['p']) | set(web('market.json')[game]['ids'].values()) | {r['n'] for r in data.get('runes') or []} | {e['n'] for e in data.get('essences') or []} | {'Orb of Regret', 'Gold', "Armourer's Scrap", "Blacksmith's Whetstone", 'Orb of Scouring', "Gemcutter's Prism", "Artificer's Orb", 'Orb of Fusing', "Jeweller's Orb"}; have = set()
     for b in sorted(base, key=lambda b: b.get('release_state') != 'released'):
         if b['name'] in coins and b['name'] not in have and dds(b) and b['item_class'] not in ('HiddenItem', 'QuestItem'): have.add(b['name']); add('c', b['name'], dds(b), 'coin')
     names = {x['n'] for k in ('skills', 'supports') for x in gems[k]}; pics = {}

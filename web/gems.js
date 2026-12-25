@@ -30,6 +30,10 @@ const HURTS = /sacrifice|\blose\b.*life|life and energy shield|reserve/i; // nó
 const PROXY = [['SummonsTotem', 'totem'], ['Trapped', 'trap'], ['RemoteMined', 'mine']];
 export const GROUPS = { damage: ['Tăng damage', 'More damage'], maybe: ['Tăng damage khi đủ điều kiện', 'More damage under a condition'], speed: ['Nhanh hơn', 'Faster'], area: ['Đánh rộng hơn, nhiều hơn', 'Wider and more hits'], resource: ['Infusion, Charge, Rage, Remnant', 'Infusions, Charges, Rage, Remnants'], trigger: ['Kích hoạt thêm skill', 'Trigger another skill'], debuff: ['Làm yếu và khống chế quái', 'Weaken and control enemies'], safety: ['Sống sót', 'Survival'], cost: ['Mana, thời lượng, level', 'Cost, duration, level'], other: ['Khác', 'Other'], useless: ['Gắn được nhưng gần như vô ích', 'Fits, but does next to nothing'] };
 
+/* Support Lineage mà con số của Path of Building chỉ đúng khi đủ điều kiện khó giữ: phải góp Glory hay Combo, phải mất Life hay Rage, phải vừa dùng flask, vừa đỡ đòn... */
+const SHAKY = /glory|combo|cooldown|\bcannot\b|if able to pay|life costs?\b|sacrifice|consum|lose |recently|in the past|isolated|weapon set|less damage|low life|full life/i;
+/** Support Lineage có thể khuyên mua theo damage: lợi ích lúc nào cũng có. */
+export const steady = s => !!s.li && (s.e || []).length > 0 && !s.l.some(l => SHAKY.test(l));
 export class Gems {
   constructor(data) {
     // Trùng tên: giữ bản người chơi tự gắn được, bỏ bản do đồ hoặc skill khác kích hoạt
