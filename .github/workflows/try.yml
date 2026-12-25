@@ -1,0 +1,36 @@
+name: Try
+on:
+  push:
+    branches: [loot-lens]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go vet ./...
+      - run: go test -v -timeout 90s ./...
+        timeout-minutes: 5
+      - name: Build
+        shell: bash
+        env: { VERSION: "" }
+        run: |
+          v=${VERSION:-dev-${GITHUB_SHA::7}}
+          mkdir -p dist && go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$v" -o dist/Tempersmith.exe .
+          cp ci/NOTES.md dist/
+          cd dist && sha256sum Tempersmith.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Run the real program and take screenshots
+        shell: pwsh
+        run: ./ci/smoke.ps1
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempersmith-windows
+          path: |
+            dist/
+            shots/
