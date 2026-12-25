@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { advise, plan, prepare } from '../web/advice.js';
 import { entryOf, otherUse } from '../web/catalog.js';
 import { Ctx, Game, rngFrom, untilGood } from '../web/core.js';
+import { Gems } from '../web/gems.js';
 import { parseItem } from '../web/parse.js';
 import { simulate } from '../web/planner.js';
 import { table } from '../web/prices.js';
@@ -79,7 +80,8 @@ test('đọc món đang có dấu chưa rèn và yêu cầu level ghi trên món
 });
 
 test('mọi nguyên liệu có giá trên chợ đều được giải thích ở Kho craft', () => {
-  for (const g of ['poe2', 'poe1']) { const runes = new Set((G[g].data.runes || []).map(r => r.n)), miss = Object.keys(snap[g].p).filter(n => !['Base', 'Bench'].includes(n) && !runes.has(n) && !entryOf(g, n) && !otherUse(g, n)); assert.deepEqual(miss, []); }
+  const W = new Gems(J('gems/poe2.json')), lineage = { has: n => !!W.get(n)?.li }; assert.ok(lineage.has("Mórrigan's Insight")); // support Lineage có giá nhưng không phải đồ craft
+  for (const g of ['poe2', 'poe1']) { const runes = new Set((G[g].data.runes || []).map(r => r.n)), miss = Object.keys(snap[g].p).filter(n => !['Base', 'Bench'].includes(n) && !lineage.has(n) && !runes.has(n) && !entryOf(g, n) && !otherUse(g, n)); assert.deepEqual(miss, []); }
 });
 
 test('mẹo đã kiểm: kết luận ghi trong app khớp với phép tính', () => {
