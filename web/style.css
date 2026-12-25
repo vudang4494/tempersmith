@@ -469,3 +469,4 @@ html:has(body.dockwin) { background: #0c0e0d; } body.dockwin .dk-tab { border-ra
 @container view (max-width: 1080px) { .mkrow { grid-template-columns: 38px minmax(100px, 1fr) minmax(150px, 1fr) 62px; } .mkrow > small { display: none; } }
 @container view (max-width: 640px) { .mkrow { grid-template-columns: 34px minmax(0, 1fr) auto; } .mkway { grid-column: 2 / -1; grid-row: 2; } .mkrow > .num { grid-column: 3; grid-row: 1; } .market .ulist { padding-inline: 18px; } }
 .cheap { display: block; color: #9fdc8e; font-size: 12.5px; }
+.market > .ucard.mkcard { order: 1; } /* màn hẹp: danh sách trước, thẻ chi tiết sau */
