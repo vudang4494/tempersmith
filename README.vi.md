@@ -72,15 +72,20 @@ Bảng tự theo game đang mở, PoE1 hay PoE2, và lấy đúng nhân vật b�
 
 ## Món vừa nhặt đáng bao nhiêu?
 
-<img src="docs/panel.webp" width="460" align="right" alt="Nhặt được Sceptre +4 Level Minion: đáng khoảng 2.9 Divine, nên craft thêm gì, tỉ lệ và lời trung bình">
+<img src="docs/panel-vi.webp" width="460" align="right" alt="Nhặt được một cây sceptre: craft một lần rồi bán. Dùng gì, mấy lần trúng, trúng thì bán được bao nhiêu">
 
-Bấm **Ctrl+C** lên món đồ trong game.
+Bấm **Ctrl+C** lên món đồ trong game. Thẻ trả lời bằng một câu, món nào cũng cùng một bố cục:
 
-- **Unique, orb, rune, essence…** hiện ngay giá Hardcore, tính theo số lượng đang cầm. Unique chưa giám định thì liệt kê các món có thể ra.
-- **Đồ Magic và Rare** hiện số tiền trung bình phải bỏ ra để craft lại đúng các dòng tốt đó. Nếu bạn không mặc món này, bảng chỉ một cách craft thêm có lời trung bình cao nhất: dùng gì, tỉ lệ ra từng dòng bán được, trúng thì món đáng bao nhiêu, trượt có mất gì không. Không cách nào có lời thì app bảo bán luôn.
-- **Xem giá đang rao** mở trang trade thật trong một cửa sổ cạnh game, đã điền sẵn các dòng đó. App không đọc trang này. Nếu bước kiểm tra bảo mật của trang không qua được ở đó, chọn mở bằng trình duyệt trong mục *Cạnh game*.
+- **Câu trả lời** nằm trên cùng: *Mặc vào*, *Bán*, *Craft thêm rồi bán*, *Bỏ lại*. Con số bên cạnh là số tiền bạn được.
+- **Ba cửa** ở dưới: *Mặc*, *Bán*, *Craft*. Cửa nên chọn mở sẵn, bấm cửa khác để xem vì sao nó thua.
+  - *Mặc* so với món đang mặc: damage, độ trâu, kháng nào tụt dưới mức tối đa.
+  - *Bán* nói người mua trả tiền vì dòng nào, và mở được trang giá đang rao.
+  - *Craft* chỉ đúng một cách: dùng gì, mấy lần thì trúng ("khoảng 4 trên 10 lần"), trúng bán được bao nhiêu, trượt mất gì, tính chung mỗi lần lời bao nhiêu.
+- **Phần còn lại gấp gọn** trong *Xem từng dòng trên món*.
 
-Con số là tiền craft lại, không phải giá rao: dùng để so các cách craft thì tốt, còn người mua trả bao nhiêu là do nhu cầu. Phần lời được tính dè dặt, mỗi dòng chỉ được cộng tới một mức trần.
+Unique, orb, rune, essence và support Lineage hiện ngay giá Hardcore, nhân theo số lượng đang cầm, kèm giá 14 ngày qua nếu GGG có công bố. Unique chưa giám định thì liệt kê các món có thể ra.
+
+Với đồ Magic và Rare, con số là tiền trung bình phải bỏ ra để craft lại đúng các dòng tốt đó: dùng để so món này với món kia thì tốt, còn người mua trả bao nhiêu là do nhu cầu. Phần lời khi craft được tính dè dặt, mỗi dòng chỉ được cộng tới một mức trần. **Xem giá đang rao** mở trang trade thật trong một cửa sổ cạnh game; app không đọc trang này.
 
 <br clear="right">
 

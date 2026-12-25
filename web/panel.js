@@ -1,18 +1,18 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
 import { coinPic, itemPic, mapPic } from './art.js';
 import { trackCard } from './force-ui.js';
-import { forgeLine } from './forge-ui.js';
+import { card, priceCard } from './card.js';
 import { gemPanel } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
-import { askMain, strip, waiting } from './wear.js';
-import { listed, priceView, sellView } from './worth-ui.js';
+import { askMain, waiting } from './wear.js';
+import { listed } from './worth.js';
 import { hintFor } from './market-ui.js';
 import { uniqueUrl } from './trade.js';
 import { looksLikeMap, readMap } from './maps.js';
 import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
-import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, openTrade, outlook, outlookFacts, pct, priceSnap, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus, loadMarket } from './common.js';
+import { G, S, T, analyse, api, areaName, art, bar, char, fromLog, h, listen, load, openTrade, pct, priceSnap, rail, survival, typeName, upper, loadMarket } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -23,26 +23,17 @@ const face = (p, r) => p ? h('span', { className: `tile r-${r}` }, p) : '';
 /** Giá ở chợ của món vừa copy, nếu bảng giá có. */
 const priced = (text, g) => { const x = listed(text, priceSnap(g)); if (x && !x.unique && !x.unknown) x.mk = hintFor(g, x.name); if (x?.unique) x.url = uniqueUrl(g, priceSnap(g).league, x.name, x.base); return x; };
 /** Thứ không phải đồ mặc: orb, rune, essence… chỉ cần giá. */
-function drawPrice(x, text) { const g = char().game, n = x.name || x.base; shown = null; box.className = ''; box.replaceChildren(h('header', { className: 'phead' }, face(coinPic(g, n) || itemPic(g, { name: x.name, base: x.base, unique: true }), 'normal'), bar(g, x.unique || x.unknown ? 'unique' : 'normal', n, x.unique ? x.base : '', 'h1'), toolbar(() => drawPrice(x, text))), priceView(x, g, openTrade)); }
-let shown = null;
-function foot(d) {
-  const g = d.it.game, o = outlook(d, () => { if (shown === d) { const f = box.querySelector('.pfoot'); if (f) f.replaceWith(foot(d)); } }), F = outlookFacts(d, o), fix = d.r.status === 'stop' && d.r.repairs[0], more = extras(d)[0];
-  if (o) return h('p', { className: 'pfoot' }, o === 'wait' ? T('Đang tính cả lộ trình…', 'Working out the whole route…') : F.length ? (o.fresh ? `${F[0][0]}: ${F[0][1]}` : T(`Làm hết: ${F[0][1]}, thường được ${F[1][1]}`, `Whole route: ${F[0][1]}, usually ${F[1][1]}`)) : T('Chưa đủ dữ liệu để tính cả lộ trình', 'Not enough data for the whole route'));
-  if (fix) return h('p', { className: 'pfoot' }, T('Thay dòng kém: ', 'Replace the weak one: '), useName(fix.use), `, ${fmt(fix.cost, g)}, `, fix.sure ? T('chắc chắn', 'guaranteed') : T(`${pct(fix.chance)} ra dòng có ích`, `${pct(fix.chance)} for a useful one`));
-  return more ? h('p', { className: 'pfoot' }, h('b', null, more[0]), `. ${more[1]}`) : null;
-}
+function drawPrice(x, text) { const g = char().game, n = x.name || x.base; shown = null; const c = priceCard(x, g, openTrade); box.className = `tone-${c.tone}`; box.replaceChildren(h('header', { className: 'phead' }, face(coinPic(g, n) || itemPic(g, { name: x.name, base: x.base, unique: true }), 'normal'), bar(g, x.unique || x.unknown ? 'unique' : 'normal', n, x.unique ? x.base : '', 'h1'), toolbar(() => drawPrice(x, text))), ...c.nodes); }
+let shown = null, state = {};
 const toolbar = again => h('div', { className: 'tools' }, btn('pin', T('Ghim bảng', 'Pin'), () => { pinned = !pinned; send(pinned ? 'pin' : 'unpin'); again(); }, pinned), btn('open', T('Xem đầy đủ', 'Full view'), () => send('main')), btn('close', T('Đóng', 'Close'), () => { pinned = false; send('hide'); }));
 const drawGem = info => { shown = null; box.className = 'stop'; box.replaceChildren(...gemPanel(info, toolbar(() => drawGem(info))).flat(9).filter(Boolean)); };
 export function draw(d) {
-  shown = d; const it = d.it, tools = toolbar(() => draw(d));
-  box.className = ''; if (d.error) { box.replaceChildren(h('header', { className: 'phead' }, h('h1', null, it.name || '?'), tools), h('p', { className: 'pfoot' }, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.'))); return; }
-  const v = verdict(d), { r } = d, mark = forgeLine(d), given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
-  const sell = d.sell, cost = it.rarity === 'Unique' ? priced(d.text, it.game) : null, wearIt = d.wear?.good || !d.wear && v.tone === 'go' && d.ch.style === d.x.ctx.ch.style, forSale = sell && sell !== 'wait' && !sell.none && d.wear !== 'wait' && !wearIt; // không mặc thì điều cần biết là bán được bao nhiêu
-  const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on, sale = forSale && !held;
-  box.replaceChildren(...[
-    h('header', { className: `phead ${it.rarity}` }, face(itemPic(it.game, { name: it.name, base: it.base.n, rarity: it.rarity }), it.rarity.toLowerCase()), bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1'), tools, h('p', null, `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
-    cost && priceView(cost, it.game, openTrade), !held && !cost && !sale && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), cost?.unknown ? '' : d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, sale ? sellView(sell, openTrade) : cost ? '' : rail(d, false, held),
-    !sale && sell && sell !== 'wait' && !sell.none && !held ? h('p', { className: 'pnote' }, T('Nếu bán: khoảng ', 'If sold: about '), h('b', null, sell.now)) : '', wants.length && !held && !sale ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useCoins(w.ways[0].use, it.game)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && !sale && h('p', { className: 'pnote mark' }, mark), held || sale || cost ? '' : foot(d)].filter(Boolean)); settle();
+  if (shown !== d) state = {}; shown = d; const it = d.it, tools = toolbar(() => draw(d)), head = p => h('header', { className: `phead ${it.rarity || ''}` }, it.base?.n ? face(itemPic(it.game, { name: it.name, base: it.base.n, rarity: it.rarity }), it.rarity.toLowerCase()) : '', it.base?.n ? bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1') : h('h1', null, it.name || '?'), tools, p ? h('p', null, p) : '');
+  if (d.error) { box.className = ''; box.replaceChildren(head(), h('p', { className: 'pfoot' }, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.'))); return; }
+  const goal = trackCard(d, () => { if (shown === d) draw(d); }), ilvl = it.ilvl ? `item level ${it.ilvl}` : '';
+  if (goal?.dataset.on) { box.className = 'stop'; box.replaceChildren(head(ilvl), goal, rail(d, false, true)); settle(); return; } // đang theo mục tiêu Ép dòng thì chỉ nói về mục tiêu đó
+  if (it.rarity === 'Unique') d.cost ??= priced(d.text, it.game) || undefined;
+  const c = card(d, { state, link: openTrade, go: () => send('main'), again: () => { if (shown === d) draw(d); } }); box.className = `tone-${c.tone}`; box.replaceChildren(...[head(ilvl), ...c.nodes, goal].filter(Boolean)); settle();
 }
 /** Vẽ lại mà nội dung ngắn đi thì cửa sổ phải thu theo, không để trống ở đáy. */
 function settle() { requestAnimationFrame(() => { if (!sent || !box.childElementCount) return; const n = tall(); if (n !== sent) send(`size ${sent = n}`); }); }

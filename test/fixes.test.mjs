@@ -44,3 +44,9 @@ test('nhiều con cùng đánh: đòn trúng cộng dồn, Ignite và Decay thì
   for (const g of ['poe1', 'poe2']) { const L = await lua(raw('../web/engine/lua.wasm'), unpack(new Uint8Array(gunzipSync(raw(`../web/engine/${g}.pack`))))); L.run(raw('../web/engine/boot.lua'), '=boot'); L.run(raw('../web/engine/advise.lua'), '=advise');
     const n = s => +L.run(`return tostring(${s})`); assert.equal(n('crowd({}, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 0, DotRoom = 10 }, 4, 100)'), 250); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 10 }, 4, 100)'), 400); assert.equal(n('crowd({ DotShare = 0.5, DotStack = 1, DotRoom = 2 }, 4, 100)'), 300); assert.equal(n('crowd({ DotShare = 1, DotStack = 0, DotRoom = 1 }, 1, 100)'), 100); }
 });
+test('Knight để Squire đánh: không lấy damage của chính Knight làm thước đo, trừ khi người chơi tự chọn skill', async () => {
+  const K = await open('poe2'), ask = a => JSON.parse(K.call('advise', JSON.stringify(a))), xml = raw('./knight.xml').toString(), x = ask({ op: 'load', xml }); assert.equal(x.asc, 'Knight'); assert.equal(x.squire, true); assert.equal(x.stats.dps, 0); assert.ok(x.stats.Str > 700);
+  const mine = x.skills.find(s => s.dps > 0); assert.ok(mine, 'vẫn phải liệt kê skill của Knight'); assert.ok(ask({ op: 'main', i: mine.i }).dps > 0); assert.equal(ask({ op: 'main', i: mine.i, none: true }).dps, 0);
+  assert.ok(ask({ op: 'load', xml, main: mine.name }).stats.dps > 0, 'đã chọn skill thì mở lại vẫn đo skill đó');
+  const off = ask({ op: 'load', xml: xml.replace(/\b52006,/, '') }); assert.ok(!off.squire); assert.ok(off.stats.dps > 0);
+});

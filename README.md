@@ -85,15 +85,20 @@ The board follows whichever game is in front, PoE1 or PoE2, and shows the charac
 
 ## What is this drop worth?
 
-<img src="docs/panel.webp" width="460" align="right" alt="A looted sceptre with +4 to Level of all Minion Skills: worth about 2.9 Divine, which craft to add, its odds and average gain">
+<img src="docs/panel.webp" width="460" align="right" alt="A looted sceptre: craft it once, then sell. What to use, how often it hits, what each outcome sells for">
 
-Press **Ctrl+C** on any item in game.
+Press **Ctrl+C** on any item in game. The card answers with one line, in the same layout for every item:
 
-- **Uniques, orbs, runes, essences and the like** show their Hardcore price at once, with the size of the stack. An unidentified unique lists what it could be.
-- **Magic and Rare items** show what it costs on average to craft the same good modifiers again. If you would not wear the item, the panel shows the one craft with the best average gain: what to use, the odds of each modifier that sells, the value after it, and whether a miss can hurt the item. When no craft pays off on average, it says to sell.
-- **See live listings** opens the real trade site in a window beside the game with those modifiers filled in. The app does not read that page. If its security check does not pass there, choose your browser under *Beside the game*.
+- **The answer** is at the top: *Wear it*, *Sell it*, *Craft it, then sell*, *Leave it*. The number next to it is what you gain, in coins.
+- **Three doors** below it: *Wear*, *Sell*, *Craft*. The recommended one is open. Click another to see why it lost.
+  - *Wear* compares the item with the one you have on: damage, toughness, resistances that drop below the cap.
+  - *Sell* names the modifiers a buyer pays for and opens the live listings.
+  - *Craft* names one craft: what to use, how often it hits ("about 4 in 10"), what a hit sells for, what a miss costs you, and what one try earns on average.
+- **Everything else stays folded** under *Show every modifier*.
 
-The value is a crafting cost, not an asking price: it ranks crafts well, but demand decides what a buyer pays. The gain is counted cautiously, with a cap on how much one modifier may add.
+Uniques, orbs, runes, essences and Lineage supports show their Hardcore price at once, multiplied by the stack, with the last 14 days of prices when GGG publishes them. An unidentified Unique lists what it could be.
+
+For Magic and Rare items the value is what it costs on average to craft the same good modifiers again. It ranks items well, but demand decides what a buyer pays. The gain from a craft is counted cautiously, with a cap on how much one modifier may add. **See live listings** opens the real trade site in a window beside the game; the app does not read that page.
 
 <br clear="right">
 

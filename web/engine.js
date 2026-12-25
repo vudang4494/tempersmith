@@ -43,7 +43,7 @@ export const tryAll = async (ch, list, keep = false) => { await here(ch); const 
 /** Mặc thử một món bất kỳ trong sổ tra Unique. */
 export const fit = async (ch, x) => { await here(ch); return send('fit', x); };
 export const checkPlan = async (ch, steps, list, taste, said) => { await here(ch); return send('check', { steps: steps.map(({ kind, slot, socket, name, place, dmg, tough, try: t }) => ({ kind, slot, socket, name, place, dmg, tough, try: t })), list, taste, said }); };
-export async function setMain(ch, i) { await here(ch); E.info.stats = await send('main', { i }); E.info.main = i; ch.picked = true; ch.mainSkill = E.info.skills.find(s => s.i === i)?.name; delete S.plans?.[ch.id]; E.scan = null; save(); return E.info; }
+export async function setMain(ch, i) { await here(ch); E.info.stats = await send('main', { i }); if (i != null) E.info.main = i; ch.picked = i != null; ch.mainSkill = E.info.skills.find(s => s.i === i)?.name; delete S.plans?.[ch.id]; E.scan = null; save(); return E.info; }
 /** Kết quả quét đã lưu còn dùng được không: cùng nhân vật, cùng skill, cùng lần cập nhật giá. */
 /* Số cuối: đổi khi cách tính tiền hay cách xếp kế hoạch đổi, để kế hoạch cũ được quét lại */
 export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).plan}|5 ${pobVersion(ch.game)}`;

@@ -10,7 +10,7 @@ export const isGuess = (snap, name) => !!snap.guess?.includes(name) || (snap.p[n
 
 const CHAINED = /^(?!Ancient|Potent).*Liquid (Ire|Guilt|Greed|Paranoia|Envy|Disgust|Despair|Fear|Suffering|Isolation)$|^((Lesser|Greater) )?(\w+ Rune|Essence of .+)$/;
 /** Loại giá cần lấy ở poe.ninja (tài liệu: https://poe.ninja/docs/api). */
-export const TYPES = { poe2: ['Currency', 'Essences', 'Ritual', 'Abyss', 'Forgemarks', 'Verisium', 'Breach', 'Delirium', 'Runes', 'SoulCores', 'Idols'], poe1: ['Currency', 'Essence', 'Fossil', 'Resonator', 'Omen', 'Oil'] };
+export const TYPES = { poe2: ['Currency', 'Essences', 'Ritual', 'Abyss', 'Forgemarks', 'Verisium', 'Breach', 'Delirium', 'Runes', 'SoulCores', 'Idols', 'LineageSupportGems'], poe1: ['Currency', 'Essence', 'Fossil', 'Resonator', 'Omen', 'Oil'] };
 /** Bảng giá do .github/workflows/prices.yml cập nhật, nhanh nhất mỗi giờ một lần. App không gọi thẳng poe.ninja, đúng yêu cầu trong tài liệu của họ. */
 export const PRICE_FILE = 'https://raw.githubusercontent.com/vudang4494/tempersmith/prices/prices.json';
 /** League Hardcore có trade của mùa hiện tại; danh sách của poe.ninja xếp mùa hiện tại lên đầu. */

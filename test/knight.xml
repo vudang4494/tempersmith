@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2><Build level="90" targetVersion="0_1" className="Duelist" ascendClassName="Knight" mainSocketGroup="1" viewMode="TREE"/><Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Resonating Shield" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Rage III" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Uruk&#x27;s Smelting" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="War Banner" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Prolonged Duration II" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Magnified Area II" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Defiance Banner" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Prolonged Duration II" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/><Gem nameSpec="Magnified Area II" level="1" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Time of Need" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Magma Barrier" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill><Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Pain Offering" level="20" quality="0" enabled="true" enableGlobal1="true" count="1"/></Skill></SkillSet></Skills><Tree activeSpec="1"><Spec title="Squire" ascendClassId="2" ascendancyInternalId="Duelist2" classId="3" classInternalId="3" treeVersion="1_0" nodes="39383,15395,52006,3731,36189,30474,52121,19198,60095,10305,11786,12817,12893,13075,13279,14761,14926,16168,17029,17702,17750,18157,1861,18629,20952,21205,21670,21762,22057,22967,22975,23961,24287,24646,24736,24786,25374,25482,27082,27439,28142,28175,28304,28414,2847,28510,29358,29447,30143,30657,30910,31826,31903,3191,32799,34015,34201,3446,34702,35265,36808,37258,37612,38463,38876,41657,42280,42350,43064,44176,44684,45215,45272,45586,45969,45992,47853,48116,48670,49023,50609,51048,51299,51561,51702,5191,53187,53589,54099,54232,54485,54984,55664,55802,56910,57047,58814,59647,59779,60620,61409,61438,61472,61490,61657,62096,62498,63192,64327,64471,65160,65167,65324,658,712,7716,7721,8493,8600,8791,917,9863,14354,17386,22820,30762,34570,46213,48343,49123,49308,52660,55625,57906,61559,61963,64768,7855,9654"><Overrides><AttributeOverride strNodes="13279,16168,17702,20952,21762,22975,24287,24786,25374,27082,27439,28175,28304,2847,28510,30657,31903,34015,34201,3446,35265,37258,37612,38463,38876,42350,45969,48116,48670,51048,51299,51561,53589,54099,54232,54984,55802,58814,61438,61490,62498,64471,8493,8600" dexNodes="" intNodes=""/></Overrides></Spec></Tree><Items activeItemSet="1"><Item id="1">Rarity: RARE
+Marshal Call
+Rattling Sceptre
+Item Level: 80
+Quality: 20
+Implicits: 1
+Grants Skill: Level (1-20) Skeletal Warrior Minion
+50% increased Spirit
+Allies in your Presence deal 80% increased Damage
+Allies in your Presence deal 25 to 41 added Attack Fire Damage
+Allies in your Presence have 14% increased Attack Speed
++28 to Strength</Item><Item id="2">Rarity: UNIQUE
+Aegis Aurora
+Deified Crest Shield
+Item Level: 80
+Quality: 20
+Sockets: S
+Implicits: 1
+Grants Skill: Raise Shield
+{rune}+12 to Strength
+250% increased Armour and Energy Shield
++5% to Maximum Cold Resistance
++20% to all Elemental Resistances
+Recover Energy Shield equal to 2% of Armour over 4 seconds when you Block</Item><Item id="3">Rarity: UNIQUE
+The Hallowed Monarch
+Lavish Crown
+Item Level: 80
+Quality: 20
+Sockets: S
+Implicits: 1
+Grants Skill: Level (1-20) Holyflame Link
+{rune}+12 to Strength
+175% increased Armour and Energy Shield
++12 to all Attributes
++12% to all Elemental Resistances
+50% increased Light Radius
+On Killing a Rare monster, a random Linked Minion gains its Modifiers for 60 seconds</Item><Item id="4">Rarity: UNIQUE
+Geofri&#x27;s Sanctuary
+Revered Vestments
+Item Level: 80
+Quality: 20
+Sockets: S S
+Implicits: 1
+Immune to Curses
+{rune}+12 to Strength
+{rune}+12 to Strength
+175% increased Armour
++15% to all Elemental Resistances
+Your maximum Energy Shield is equal to 250% of your Strength
+Maximum Energy Shield cannot be Converted
+Regenerate 2 Life per second for every 10 Intelligence
+Zealot&#x27;s Oath</Item><Item id="5">Rarity: RARE
+Oath Grip
+Massive Mitts
+Item Level: 80
+Quality: 20
+Sockets: S
+Implicits: 0
+{rune}+12 to Strength
++120 to maximum Life
+85% increased Armour
++31 to Strength
++40% to Fire Resistance
++17% to Chaos Resistance</Item><Item id="6">Rarity: RARE
+Oath Tread
+Vaal Greaves
+Item Level: 80
+Quality: 20
+Sockets: S
+Implicits: 0
+{rune}+12 to Strength
+30% increased Movement Speed
++120 to maximum Life
++31 to Strength
++38% to Fire Resistance
++38% to Lightning Resistance</Item><Item id="7">Rarity: UNIQUE
+Astramentis
+Stellar Amulet
+Item Level: 80
+Quality: 0
+Implicits: 1
++6 to all Attributes
++80 to all Attributes
+-4 Physical Damage taken from Attack Hits
+{enchant}Allocates Mass Hysteria</Item><Item id="8">Rarity: RARE
+Oath Loop
+Amethyst Ring
+Item Level: 80
+Quality: 0
+Implicits: 1
++10% to Chaos Resistance
++110 to maximum Life
++31 to Strength
++40% to Cold Resistance
++17% to Chaos Resistance</Item><Item id="9">Rarity: RARE
+Oath Band
+Amethyst Ring
+Item Level: 80
+Quality: 0
+Implicits: 1
++10% to Chaos Resistance
++110 to maximum Life
++31 to Strength
++40% to Lightning Resistance
++17% to Chaos Resistance</Item><Item id="10">Rarity: UNIQUE
+Meginord&#x27;s Girdle
+Rawhide Belt
+Item Level: 80
+Quality: 0
+Implicits: 1
+Has 2 Charm Slots
+35% increased Life Recovery from Flasks
++45 to Strength
++37% to Cold Resistance
+50% increased Flask Charges used
+100% increased Flask Charges gained
+Gain 18 Rage when any Life Flask effect ends if you have at least 200 Strength</Item><ItemSet id="1"><Slot name="Weapon 1" itemId="1"/><Slot name="Weapon 2" itemId="2"/><Slot name="Helmet" itemId="3"/><Slot name="Body Armour" itemId="4"/><Slot name="Gloves" itemId="5"/><Slot name="Boots" itemId="6"/><Slot name="Amulet" itemId="7"/><Slot name="Ring 1" itemId="8"/><Slot name="Ring 2" itemId="9"/><Slot name="Belt" itemId="10"/></ItemSet></Items><Config><Input name="enemyIsBoss" string="Pinnacle"/><CustomModifierBlock title="Default" enabled="true"></CustomModifierBlock></Config></PathOfBuilding2>

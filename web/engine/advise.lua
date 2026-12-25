@@ -6,6 +6,7 @@ local SLOTS = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boot
 local CF
 local function num(v) if type(v) ~= 'number' or v ~= v then return 0 end; if v > 1e12 then return 1e12 end; return v end
 local function heal(o) return num(o.LifeRegenRecovery) + num(o.LifeLeechGainRate) + num(o.LifeRecoupRecoveryAvg) + num(o.EnergyShieldRegenRecovery) + num(o.EnergyShieldLeechGainRate) + num(o.EnergyShieldRecoupRecoveryAvg) end
+local SQUIRE = false -- Knight để Squire đánh
 local MUTE = false -- nhân vật không có skill nào ra damage: bỏ qua con số của cú đánh thường, chỉ xét độ trâu
 -- Mấy con cùng đánh: minion theo giới hạn hoặc số lần đã giữ Spirit, totem theo số totem đang đứng. Path of Building chỉ hiện damage của một con
 -- Damage của n con cùng đánh một mục tiêu, từ damage d của một con: đòn trúng cộng dồn, Ignite, Bleed, Decay thì không (fixes.py ghi DotShare, DotStack, DotRoom). Để ở đây vì máy chủ dựng kho chỉ nạp advise.lua và forge.lua, không nạp boot.lua
@@ -155,11 +156,13 @@ function API.load(a)
   -- Skill chính: tin nhóm gem mà mã đã ghi, miễn nó có damage đáng kể. Không thì lấy nhóm mạnh nhất, nhóm ít support bị hạ xuống vì thường chỉ là đòn đánh thường của vũ khí.
   local best, top, said = 0, 0, 0; for _, g in ipairs(G) do if g.dps > top and not g.block then top = g.dps end; if g.i == given and not g.block then said = g.dps end end; if top <= 0 then for _, g in ipairs(G) do top = math.max(top, g.dps) end end
   if said < 0.08 * top or said <= 0 then for _, g in ipairs(G) do local n = 0; for _, x in ipairs(g.gems) do if x.support then n = n + 1 end end; local v = g.dps * (0.3 + 0.14 * math.min(5, n)) * (g.block and 0.01 or 1); if v > best then best = v; given = g.i end end end; build.mainSocketGroup = given
-  MUTE = top <= 0; if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
+  -- Knight để Squire đánh: Path of Building chưa tính Squire, nên không lấy damage của chính Knight làm thước đo, trừ khi người chơi tự chọn một skill
+  SQUIRE = false; for _, n in pairs(build.spec.allocNodes) do if n.dn == 'Esteemed Mentor' then SQUIRE = true end end
+  MUTE = top <= 0 or (SQUIRE and not a.main); if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
   local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
-  return { moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), jewels = sockets(), stats = calc() }
+  return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), jewels = sockets(), stats = calc() }
 end
 -- Mọi món Unique nhân vật này mặc được: ô nào, cần level mấy, dòng nào (số giữa khoảng roll), dòng nào Path of Building không đọc được
 local GEAR = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
@@ -191,7 +194,7 @@ function API.reads(a) local r = {}
     return { lines = L, corrupted = it.corrupted and true or nil } end); r[i] = ok and x or { error = tostring(x):sub(1, 200), lines = {} } end
   return r
 end
-function API.main(a) build.mainSocketGroup = a.i; reset(); return calc() end
+function API.main(a) if SQUIRE then MUTE = a.none or false end; build.mainSocketGroup = a.i; reset(); return calc() end
 -- Thử nhiều thay đổi, mỗi cái riêng lẻ: {slot, raw | base, mods | quality, runes, anoint, lines, catalyst}, {slot, empty} hoặc {group, index, gem}
 -- Chế độ so sánh của Path of Building bỏ qua skill do món đồ cho (Curse on Hit, Trigger, Grants Skill, đòn đánh thường theo loại vũ khí PoE2).
 -- Món nào làm đổi các skill đó thì phải mặc hẳn, để Path of Building dựng lại danh sách skill, tính, rồi trả mọi thứ về nguyên trạng.
