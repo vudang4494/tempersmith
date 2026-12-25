@@ -40,6 +40,8 @@ export const told = e => pickText(e, S.lang);
 export async function api(path, opt) { const r = await fetch(`api/${path}`, opt); if (!r.ok) throw new Error((await r.text()).slice(0, 400) || r.status); return r; }
 /** Mở trang tìm đồ của GGG bằng trình duyệt của người chơi. */
 export const openLink = url => { if (HOST) api('open', { method: 'POST', body: url }).catch(() => {}); else { const a = h('a', { href: url, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); } };
+/** Trang trade khi đang chơi: mở ngay trong cửa sổ nổi cạnh game, trừ khi người chơi chọn trình duyệt. */
+export const openTrade = url => { if (HOST && S.tradeIn !== 'browser') api('open?in=game', { method: 'POST', body: url }).catch(() => {}); else openLink(url); };
 export async function load() {
   let raw = null; try { raw = HOST ? await (await api('state')).json() : JSON.parse(localStorage.getItem('tempersmith') || 'null'); } catch { /* lần đầu chạy */ }
   if (!raw && !HOST && 'preset' in document.documentElement.dataset) raw = await fetch('preset.json').then(r => r.ok ? r.json() : null).catch(() => null); // bản web có thể nạp sẵn một nhân vật
@@ -53,6 +55,8 @@ export async function load() {
   ensure();
   document.documentElement.lang = S.lang;
 }
+/** Bản nhẹ cho bảng cạnh game: chỉ cài đặt và hình, vì mọi con số do cửa sổ chính gửi sang. */
+export async function loadLite() { let raw = null; try { raw = HOST ? await (await api('state')).json() : null; } catch { /* lần đầu chạy */ } S = { ...structuredClone(DEFAULT), ...raw }; ensure(); await Promise.all(Object.keys(GAMES).map(loadArt)); document.documentElement.lang = S.lang; }
 /** Chưa có nhân vật nào thì tạo một người trống để các trang craft vẫn mở được. Nhân vật thật đầu tiên sẽ thay chỗ nó. */
 export function ensure() { if (!S.chars.length) S.chars = [{ ...newCharacter('poe2', 'Witch'), blank: true }]; if (!S.chars.some(c => c.id === S.cur)) S.cur = S.chars[0].id; }
 export function save() {

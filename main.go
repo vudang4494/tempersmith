@@ -38,12 +38,15 @@ const maxBody = 32 << 20
 type event struct{ name, data string }
 
 type app struct {
-	dir   string // thư mục lưu cài đặt và dữ liệu cập nhật
-	token string
-	host  string
-	watch atomic.Bool
-	panel func(cmd string, height int) // bảng cạnh chuột: show (kèm chiều cao nội dung), note (cảnh báo ở mép trái, tự ẩn), hide, pin, unpin; main: mở cửa sổ chính
-	open  func(link string) error      // mở trang phát hành bằng trình duyệt mặc định
+	dir    string // thư mục lưu cài đặt và dữ liệu cập nhật
+	token  string
+	host   string
+	watch  atomic.Bool
+	panel  func(cmd string, height int) // bảng cạnh chuột: show (kèm chiều cao nội dung), note (cảnh báo ở mép trái, tự ẩn), hide, pin, unpin; main: mở cửa sổ chính
+	open   func(link string) error      // mở trang phát hành bằng trình duyệt mặc định
+	dock   func(q dockWish)             // bảng cạnh game
+	beside func(link string) bool       // mở trang trade trong cửa sổ nổi cạnh game; false: không mở được
+	clip   func(s string) error         // ghi clipboard khi người chơi bấm nút Chép trên bảng
 
 	mu   sync.Mutex
 	subs map[chan event]struct{}
@@ -355,6 +358,7 @@ func (a *app) routes() http.Handler {
 		}
 		a.panel(cmd, min(max(height, 80), 1400))
 	})
+	a.dockRoutes(m)
 	m.HandleFunc("GET /api/version", a.latest)
 	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) { // chỉ mở trang tải bản mới hoặc trang tìm đồ của GGG
 		b, err := io.ReadAll(io.LimitReader(r.Body, 8192))
@@ -364,6 +368,9 @@ func (a *app) routes() http.Handler {
 				http.Error(w, two("link không được phép", "this link is not allowed"), http.StatusBadRequest)
 				return
 			}
+		}
+		if r.URL.Query().Get("in") == "game" && string(b) != "release" && a.beside != nil && a.beside(link) {
+			return
 		}
 		if a.open == nil {
 			return

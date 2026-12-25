@@ -3,47 +3,16 @@
 package main
 
 import (
-	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
-	"unicode/utf16"
-	"unsafe"
-
-	"golang.org/x/sys/windows"
-)
-
-var ( // chỉ dùng trong kiểm thử, chương trình không bao giờ ghi clipboard
-	pEmptyClip = user32.NewProc("EmptyClipboard")
-	pSetClip   = user32.NewProc("SetClipboardData")
-	pAlloc     = kernel32.NewProc("GlobalAlloc")
 )
 
 func setClipboard(t *testing.T, s string) {
 	t.Helper()
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	buf := append(utf16.Encode([]rune(s)), 0)
-	size := uintptr(len(buf) * 2)
-	for i := 0; i < 50; i++ {
-		if ok, _, _ := pOpenClip.Call(0); ok == 0 {
-			time.Sleep(10 * time.Millisecond)
-			continue
-		}
-		defer pCloseClip.Call()
-		pEmptyClip.Call()
-		h, _, _ := pAlloc.Call(2, size)
-		p, _, _ := pLock.Call(h)
-		if err := windows.WriteProcessMemory(windows.CurrentProcess(), p, (*byte)(unsafe.Pointer(&buf[0])), size, nil); err != nil {
-			t.Fatal(err)
-		}
-		pUnlock.Call(h)
-		if r, _, err := pSetClip.Call(cfUnicode, h); r == 0 {
-			t.Fatal(err)
-		}
-		return
+	if err := writeClipboard(s); err != nil {
+		t.Fatal(err)
 	}
-	t.Fatal("không mở được clipboard")
 }
 
 const ring = "Item Class: Rings\r\nRarity: Rare\r\nDoom Loop\r\nPrismatic Ring"

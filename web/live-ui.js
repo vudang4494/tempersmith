@@ -42,7 +42,7 @@ function upgradeList(ch, v, { redraw, go }) {
     rows.length ? h('ol', { className: 'ways ups' }, rows) : !u.left && (u.total > 0 ? h('p', null, T(`Với ngân sách ${fmt(ch.budget, g)} một món, craft mới không giúp chịu đòn tốt hơn rõ rệt so với đồ đang mặc.`, `At ${fmt(ch.budget, g)} per item, a new craft would not be clearly tougher than what you wear.`)) : null),
     u.unknown.length > 0 && h('p', { className: 'gnote' }, T(`Chưa biết món đang mặc ở: ${u.unknown.map(slotName).join(', ')}. Copy món đó rồi bấm “Tôi đang mặc món này”, hoặc nhập mã Path of Building ở dưới.`, `Unknown equipped items: ${u.unknown.map(slotName).join(', ')}. Copy each and press “I am wearing this”, or import a Path of Building code below.`)));
 }
-function logBox({ redraw }) {
+export function logBox({ redraw }) {
   const g = char().game, found = S.logPath?.[g], on = S.log.on, put = v => { S.log = { ...S.log, ...v }; api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {}); save(); redraw(); };
   if (!HOST) return null;
   return h('section', { className: 'logbox' }, h('h2', null, T('Tự nhận khu và level', 'Follow my area and level')), !on ? [h('p', null, T('App đọc file log mà game tự ghi trên máy bạn, chỉ lấy ba thứ: bạn vào khu nào, lên level mấy, và lúc chết. Bỏ qua mọi dòng khác, kể cả chat. Không gửi gì ra ngoài.', 'The app reads the log file the game writes on your PC and takes three things only: the area you enter, level-ups and deaths. Everything else, chat included, is skipped. Nothing leaves your PC.')), h('button', { className: 'main', onclick: () => put({ on: true }) }, T('Bật', 'Turn on'))]

@@ -1,0 +1,20 @@
+// Cửa sổ nổi trên game: chỉ vẽ những gì cửa sổ chính gửi sang và báo lại lệnh. Không gửi phím nào vào game, không đọc màn hình.
+import { S, api, listen, loadLite } from './common.js';
+import { makeBoard } from './dock-ui.js';
+
+const wire = new BroadcastChannel('tempersmith-dock'), tell = o => api('dock', { method: 'POST', body: JSON.stringify(o) }).catch(() => {}), root = document.getElementById('dock');
+let size = '', key = 'F4', tradeIn = 'game';
+const say = c => { if (c.cmd === 'link') api(tradeIn === 'browser' ? 'open' : 'open?in=game', { method: 'POST', body: c.url }).catch(() => {}); else { wire.postMessage(c); if (c.cmd === 'open') api('window', { method: 'POST', body: 'main' }).catch(() => {}); } };
+/** Chữ vào clipboard qua app, vì cửa sổ này cố ý không giành quyền điều khiển nên trình duyệt không cho tự chép. */
+const copy = text => api('clip', { method: 'POST', body: text }).then(() => true, () => false);
+/* Cửa sổ đúng bằng nội dung: đo sau khi vẽ rồi xin đổi cỡ */
+const fit = (mode, w, tall) => { const cap = Math.round((screen.availHeight || 900) * 0.82), hgt = Math.max(60, Math.min(tall, cap)), k = `${mode} ${w} ${hgt}`; root.style.setProperty('--cap', `${cap}px`); if (k !== size) { size = k; tell({ cmd: 'mode', mode, w, h: hgt }); } };
+await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
+await loadLite();
+const board = makeBoard(root, { send: say, copy, onMode: fit, grab: () => tell({ cmd: 'grab' }), key: () => key });
+const place = d => { key = d?.key || 'F4'; root.dataset.side = d?.side === 'right' ? 'right' : 'left'; };
+wire.onmessage = ({ data }) => { if (!data.brief) return; S.lang = data.brief.lang; document.documentElement.lang = S.lang; tradeIn = data.brief.trade; place(data.brief.dock); board.feed(data.brief); };
+listen({ dock: d => { if (d.toggle) { const open = board.mode() === 'open'; board.toggle(); if (!open) wire.postMessage({ cmd: 'hello' }); } if (d.side) { root.dataset.side = d.side; } }, pob: () => location.reload() });
+new ResizeObserver(() => { const el = root.firstElementChild; if (el) fit(board.mode(), { handle: 38, flag: 344, open: 400 }[board.mode()], Math.ceil(el.scrollHeight)); }).observe(root);
+place(S.dock); board.draw(); wire.postMessage({ cmd: 'hello' });
+window.tempersmith = { board, S }; document.body.dataset.ready = '1';

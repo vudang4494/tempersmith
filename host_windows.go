@@ -180,13 +180,13 @@ func fit(h uintptr) {
 const away = -32000 // toạ độ ngoài mọi màn hình
 
 // prepare biến cửa sổ thường thành bảng nổi: không viền, không hiện ở taskbar, không cướp quyền điều khiển của game.
-func (p *panel) prepare() {
-	set := func(i int, v uintptr) { pSetLong.Call(p.h, uintptr(i), v) }
-	pShow.Call(p.h, 0)
+func prepare(h uintptr, width, height int) {
+	set := func(i int, v uintptr) { pSetLong.Call(h, uintptr(i), v) }
+	pShow.Call(h, 0)
 	set(gwlStyle, wsPopup)
 	set(gwlExStyle, exNoActivate|exToolWindow)
 	pos := away
-	pSetPos.Call(p.h, uintptr(topMost), uintptr(pos), uintptr(pos), 460, 480, swpNoActivate|swpFrame|swpShow)
+	pSetPos.Call(h, uintptr(topMost), uintptr(pos), uintptr(pos), uintptr(width), uintptr(height), swpNoActivate|swpFrame|swpShow)
 }
 
 func (p *panel) show(tall int) {
@@ -270,11 +270,11 @@ func (p *panel) leaving() bool {
 	return dx*dx+dy*dy > far*far
 }
 
-// newPanel dựng cửa sổ bảng. Thư viện luôn cho cửa sổ hiện ra ngay khi tạo, nên một luồng khác đẩy nó ra ngoài màn hình tức thì.
-func newPanel(a *app, link string) *panel {
+// float dựng một cửa sổ nổi. Thư viện luôn cho cửa sổ hiện ra ngay khi tạo, nên một luồng khác đẩy nó ra ngoài màn hình tức thì.
+func float(a *app, name, link string, width, height uint) uintptr {
 	done := make(chan struct{})
 	go func() {
-		t, _ := windows.UTF16PtrFromString(panelTitle)
+		t, _ := windows.UTF16PtrFromString(name)
 		pos := away
 		for {
 			select {
@@ -288,15 +288,15 @@ func newPanel(a *app, link string) *panel {
 			}
 		}
 	}()
-	v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), WindowOptions: webview2.WindowOptions{Title: panelTitle, Width: 460, Height: 480, IconId: 2}})
+	v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), WindowOptions: webview2.WindowOptions{Title: name, Width: width, Height: height, IconId: 2}})
 	close(done)
 	if v == nil {
-		return nil
+		return 0
 	}
-	p := &panel{h: uintptr(v.Window())}
-	p.prepare()
-	v.Navigate(link + "panel.html")
-	return p
+	h := uintptr(v.Window())
+	prepare(h, int(width), int(height))
+	v.Navigate(link)
+	return h
 }
 
 // installRoots liệt kê các thư mục thường chứa game: bản cài thẳng, bản Steam (kể cả thư viện ở ổ khác) và Epic.
@@ -336,7 +336,8 @@ func runHost(a *app, link string, browser bool) {
 		}
 		return
 	}
-	a.open = openBrowser
+	a.open, a.clip = openBrowser, writeClipboard
+	awake()
 	if !browser {
 		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1360, Height: 900, Center: true, IconId: 2}}); v != nil {
 			defer v.Destroy()
@@ -349,7 +350,14 @@ func runHost(a *app, link string, browser bool) {
 				}
 				pForeground.Call(main)
 			}
-			if p := newPanel(a, link); p != nil {
+			shop := &tradeView{}
+			a.beside = func(link string) bool { return shop.show(a, link) }
+			p := &panel{h: float(a, panelTitle, link+"panel.html", 460, 480)}
+			if d := (&dock{h: float(a, dockTitle, link+"dock.html", 400, 480), w: 38, t: 150}); d.h != 0 {
+				a.dock = d.want
+				go d.watch(a, func(h uintptr) bool { return h != 0 && h == p.h || shop.is(h) }, v.Dispatch)
+			}
+			if p.h != 0 {
 				a.panel = func(cmd string, height int) {
 					v.Dispatch(func() {
 						switch cmd {

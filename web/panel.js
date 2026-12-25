@@ -1,5 +1,5 @@
 // Bảng cạnh chuột: mỗi lần người chơi bấm Ctrl+C lên món đồ thì vẽ lại rồi xin cửa sổ hiện đúng chiều cao nội dung.
-import { itemPic, mapPic } from './art.js';
+import { coinPic, itemPic, mapPic } from './art.js';
 import { trackCard } from './force-ui.js';
 import { forgeLine } from './forge-ui.js';
 import { gemPanel } from './gem-ui.js';
@@ -7,9 +7,11 @@ import { gemText } from './gems.js';
 import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
+import { listed, priceView, sellOf, sellView } from './worth-ui.js';
+import { uniqueUrl } from './trade.js';
 import { looksLikeMap, readMap } from './maps.js';
 import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
-import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus } from './common.js';
+import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, openTrade, outlook, outlookFacts, pct, priceSnap, rail, survival, tooHigh, typeName, upper, useCoins, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -17,6 +19,10 @@ const btn = (icon, label, f, on) => h('button', { className: 'tool', title: labe
 
 /** Hình món đồ nằm bên trái tên. */
 const face = (p, r) => p ? h('span', { className: `tile r-${r}` }, p) : '';
+/** Giá ở chợ của món vừa copy, nếu bảng giá có. */
+const priced = (text, g) => { const x = listed(text, priceSnap(g)); if (x?.unique) x.url = uniqueUrl(g, priceSnap(g).league, x.name, x.base); return x; };
+/** Thứ không phải đồ mặc: orb, rune, essence… chỉ cần giá. */
+function drawPrice(x, text) { const g = char().game, n = x.name || x.base; shown = null; box.className = ''; box.replaceChildren(h('header', { className: 'phead' }, face(coinPic(g, n) || itemPic(g, { name: x.name, base: x.base, unique: true }), 'normal'), bar(g, x.unique || x.unknown ? 'unique' : 'normal', n, x.unique ? x.base : '', 'h1'), toolbar(() => drawPrice(x, text))), priceView(x, g, openTrade)); }
 let shown = null;
 function foot(d) {
   const g = d.it.game, o = outlook(d, () => { if (shown === d) { const f = box.querySelector('.pfoot'); if (f) f.replaceWith(foot(d)); } }), F = outlookFacts(d, o), fix = d.r.status === 'stop' && d.r.repairs[0], more = extras(d)[0];
@@ -30,12 +36,15 @@ export function draw(d) {
   shown = d; const it = d.it, tools = toolbar(() => draw(d));
   box.className = ''; if (d.error) { box.replaceChildren(h('header', { className: 'phead' }, h('h1', null, it.name || '?'), tools), h('p', { className: 'pfoot' }, T('App chưa hỗ trợ loại đồ này. Hiện có vũ khí, giáp, trang sức và jewel.', 'This item type is not supported yet. Weapons, armour, jewellery and jewels are.'))); return; }
   const v = verdict(d), { r } = d, mark = forgeLine(d), given = r.steps[0]?.gives?.g, wants = r.status === 'go' ? r.wants.filter(w => w.open && w.e.g !== given && w.ways[0]?.chance >= 0.02).slice(0, 2) : []; box.className = v.tone;
-  const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on;
+  const sell = it.rarity === 'Unique' ? null : sellOf(d, () => { if (shown === d) draw(d); }), cost = it.rarity === 'Unique' ? priced(d.text, it.game) : null, wearIt = d.wear?.good || !d.wear && v.tone === 'go' && d.ch.style === d.x.ctx.ch.style, forSale = sell && sell !== 'wait' && !sell.none && d.wear !== 'wait' && !wearIt; // không mặc thì điều cần biết là bán được bao nhiêu
+  const goal = trackCard(d, () => { if (shown === d) draw(d); }), held = !!goal?.dataset.on, sale = forSale && !held;
   box.replaceChildren(...[
     h('header', { className: `phead ${it.rarity}` }, face(itemPic(it.game, { name: it.name, base: it.base.n, rarity: it.rarity }), it.rarity.toLowerCase()), bar(it.game, it.rarity.toLowerCase(), it.name, it.name !== it.base.n ? it.base.n : '', 'h1'), tools, h('p', null, `item level ${it.ilvl ?? '?'}`, r.mods.length ? T(`, ${r.good} dòng tốt trên ${r.total}`, `, ${r.good} good out of ${r.total}`) : '')),
-    !held && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, rail(d, false, held),
-    wants.length && !held ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useCoins(w.ways[0].use, it.game)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && h('p', { className: 'pnote mark' }, mark), held ? '' : foot(d)].filter(Boolean));
+    cost && priceView(cost, it.game, openTrade), !held && !cost && v.tone !== 'go' && h('div', { className: `verdict ${v.tone}` }, h('h2', null, v.head), h('p', null, v.body)), cost?.unknown ? '' : d.wear === 'wait' ? waiting() : d.wear ? strip(d.wear) : versus(d), tooHigh(d) && h('p', { className: 'pnote warn' }, tooHigh(d)), r.note && h('p', { className: 'pnote' }, NOTE[r.note](d.x.style)), goal, sale ? sellView(sell, openTrade) : cost ? '' : rail(d, false, held),
+    !sale && sell && sell !== 'wait' && !sell.none && !held ? h('p', { className: 'pnote' }, T('Nếu bán: khoảng ', 'If sold: about '), h('b', null, sell.now)) : '', wants.length && !held && !sale ? h('table', { className: 'wants' }, h('tbody', null, wants.map(w => h('tr', null, h('th', null, T('Muốn ', 'For '), famName(w.e)), h('td', null, useCoins(w.ways[0].use, it.game)), h('td', { className: 'num r' }, h('b', null, pct(w.ways[0].chance))), h('td', { className: 'num r dim' }, fmt(w.ways[0].cost, it.game)))))) : '', mark && !held && !sale && h('p', { className: 'pnote mark' }, mark), held || sale || cost ? '' : foot(d)].filter(Boolean)); settle();
 }
+/** Vẽ lại mà nội dung ngắn đi thì cửa sổ phải thu theo, không để trống ở đáy. */
+function settle() { requestAnimationFrame(() => { if (!sent || !box.childElementCount) return; const n = tall(); if (n !== sent) send(`size ${sent = n}`); }); }
 let sent = 0;
 /** Chiều cao nội dung làm tròn lên, và kéo bảng cho đúng số đó để viền dưới nằm sát mép cửa sổ. */
 /* Màn hình thấp hoặc phóng to 150%: bỏ bớt phần phụ để không bị cắt đáy */
@@ -49,7 +58,7 @@ function drawMap(text, s) {
     : [head, h('div', { className: `verdict ${{ go: 'go', care: 'stop', unsure: 'stop', stop: 'drop' }[s.at]}` }, h('h2', null, s.head), h('p', null, s.body)), s.rows.length ? h('ul', { className: 'mrows' }, s.rows.map(([a, b, red]) => h('li', { className: red ? 'bad' : 'mid' }, h('b', null, a), h('span', null, b)))) : '', s.other.length ? h('p', { className: 'pnote warn' }, T('App chưa biết: ', 'Unknown: '), s.other.join('. ')) : '', h('p', { className: 'pfoot' }, T(`${s.who}: chịu ${s.hits} đòn mạnh nhất, map trắng ${s.base}`, `${s.who}: ${s.hits} of the hardest hits, ${s.base} in a white map`))]).filter(Boolean));
 }
 let lastMap = null;
-function show(text) { if (looksLikeMap(text)) { lastMap = text; drawMap(text, 'wait'); askMain(text).then(s => { if (lastMap !== text) return; drawMap(text, s); send(`size ${sent = tall()}`); }); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); return; } lastMap = null; const gem = gemText(text), d = gem ? null : analyse(text); if (!gem && !d) return; if (gem) drawGem(gem); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
+function show(text) { if (looksLikeMap(text)) { lastMap = text; drawMap(text, 'wait'); askMain(text).then(s => { if (lastMap !== text) return; drawMap(text, s); send(`size ${sent = tall()}`); }); if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); return; } lastMap = null; const gem = gemText(text), d = gem ? null : analyse(text); const cost = !gem && (!d || d.error) ? priced(text, char().game) : null; if (!gem && !d && !cost) return; if (gem) drawGem(gem); else if (cost) drawPrice(cost, text); else { const ask = d.slot && !d.mine && !d.error && d.it.rarity !== 'Normal' && d.ch.code && packed(d.ch.game); if (ask) { d.wear = 'wait'; askMain(text).then(s => { d.wear = s; if (shown === d) draw(d); }); } draw(d); } if (!pinned) window.scrollTo(0, 0); send(`show ${sent = tall()}`); }
 // Nội dung đổi chiều cao sau khi đã hiện (tính xong lộ trình, font vừa tải): chỉnh lại cho vừa, không cắt đáy bảng
 new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size ${sent = n}`); }).observe(box);
 
@@ -64,7 +73,8 @@ export function areaNote(v, ch) {
     K.length > 0 && h('table', { className: 'wants' }, h('tbody', null, K.map(k => h('tr', null, h('th', null, `${k.who} (Rare)`), h('td', null, upper(mixText(k.d, k.m))), h('td', { className: 'num r' }, h('b', null, k.x >= 1 ? T('chết 1 đòn', 'one hit') : T(`${pct(k.x)} máu`, `${pct(k.x)} of pool`)))))))].filter(Boolean);
 }
 function onLog(e) {
-  if (e.kind !== 'zone' || e.old || S.log.note === false || pinned) return; fromLog(e); const ch = char().game === e.game ? char() : null; if (!ch || ch.area?.id !== e.id) return;
+  if (e.kind !== 'zone' || e.old || S.log.note === false || S.dock?.on !== false || pinned) return; // bảng cạnh game đang bật thì nó báo
+  fromLog(e); const ch = char().game === e.game ? char() : null; if (!ch || ch.area?.id !== e.id) return;
   const v = survival(ch), kids = (v.ready || S.plans?.[ch.id]?.base) && areaNote(v, ch); if (!kids) return; box.replaceChildren(...kids); sent = tall(); send(`note ${sent}`);
 }
 
