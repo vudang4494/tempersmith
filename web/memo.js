@@ -21,7 +21,13 @@ export function recall(ask, now) {
 }
 /** Nơi cất: máy chủ nhỏ của app (Windows), hoặc IndexedDB của trình duyệt. Chỗ nào không cho cất thì chỉ nhớ trong lúc mở. */
 export const onHost = url => ({ async get(id) { const r = await fetch(url(id)); return r.ok ? r.text() : null; }, async put(id, text) { await fetch(url(id), { method: 'POST', body: text }); } });
-export const inBrowser = (keep = 10) => {
-  const db = () => new Promise((ok, no) => { const r = indexedDB.open('tempersmith', 1); r.onupgradeneeded = () => r.result.createObjectStore('memo'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), run = async (mode, f) => { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('memo', mode), q = f(t.objectStore('memo')); t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error); }); } finally { d.close(); } };
-  return { async get(id) { return (await run('readonly', s => s.get(id)))?.text ?? null; }, async put(id, text) { await run('readwrite', s => s.put({ text, at: Date.now() }, id)); const all = await run('readonly', s => s.getAllKeys()); if (all.length <= keep) return; const ages = await Promise.all(all.map(async k => [k, (await run('readonly', s => s.get(k)))?.at || 0])); for (const [k] of ages.sort((a, b) => a[1] - b[1]).slice(0, all.length - keep)) await run('readwrite', s => s.delete(k)); } };
+const run = async (box, mode, f) => {
+  const d = await new Promise((ok, no) => { const r = indexedDB.open('tempersmith', 2); r.onupgradeneeded = () => { for (const n of ['memo', 'snap']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error || new Error('kho đang bận')); }); d.onversionchange = () => d.close();
+  try { return await new Promise((ok, no) => { const t = d.transaction(box, mode), q = f(t.objectStore(box)); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); }
+};
+export const inBrowser = (keep = 10) => ({ async get(id) { return (await run('memo', 'readonly', s => s.get(id)))?.text ?? null; }, async put(id, text) { await run('memo', 'readwrite', s => s.put({ text, at: Date.now() }, id)); const all = await run('memo', 'readonly', s => s.getAllKeys()); if (all.length <= keep) return; const ages = await Promise.all(all.map(async k => [k, (await run('memo', 'readonly', s => s.get(k)))?.at || 0])); for (const [k] of ages.sort((a, b) => a[1] - b[1]).slice(0, all.length - keep)) await run('memo', 'readwrite', s => s.delete(k)); } });
+/** Bản web: ảnh bộ máy ngay sau khi khởi động, nén lại rồi cất trong trình duyệt. Mỗi game chỉ giữ một ảnh, khoảng 50 MB. */
+export const album = {
+  async get(name) { const r = await run('snap', 'readonly', s => s.get(name.split('-')[0])); return r?.name === name && r.size > 0 ? { sp: r.sp, size: r.size, stream: r.blob.stream().pipeThrough(new DecompressionStream('gzip')) } : null; },
+  async put(name, { mem, sp }) { const blob = await new Response(new Blob([mem]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); await run('snap', 'readwrite', s => s.put({ name, sp, size: mem.byteLength, blob }, name.split('-')[0])); },
 };

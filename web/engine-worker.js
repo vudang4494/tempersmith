@@ -3,13 +3,13 @@ import { Game } from './core.js';
 import { ask as job, close } from './jobs.js';
 import { crew, spread } from './lanes.js';
 import { lua, unpack } from './lua.js';
-import { inBrowser, Memo, onHost, recall } from './memo.js';
+import { album, inBrowser, Memo, onHost, recall } from './memo.js';
 import { broken, chores, gain, inside, manaCurve, measure, renew, sides, supports, vector } from './plan.js';
 import { chores1, filled } from './plan-poe1.js';
 import { decode, encode } from './pob.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
-import { ahead, best, brief, idle, survey } from './tree.js';
+import { ahead, best, brief, idle, survey, whole } from './tree.js';
 import { Guess, cell, keyOf } from './prior.js';
 import { heldBack, keepsake, priceOf, swapsOf, uniques } from './unique.js';
 import { fail, wrap } from './words.js';
@@ -33,7 +33,7 @@ const wide = recall(spread((op, a) => ask(op, a), () => lanes.filter(l => l.read
 /* Bảng nhớ của trạng thái đang mở. Đổi mã, đổi việc đã làm, đổi skill đang đo hay đổi bộ máy thì sang bảng khác. */
 let memo = null, state = null, stamp = '', shelf = null; const sha = async x => hex(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x));
 async function recollect() {
-  const old = memo, my = state; memo = null; old?.save(); if (!my || !stamp) return; const id = await sha(JSON.stringify([stamp, my.xml, my.done, my.main])).catch(() => null); if (!id || state !== my) return; let M = new Memo(id, shelf);
+  const old = memo, my = state; memo = null; old?.save(); if (!my || !stamp) return; const id = await sha(JSON.stringify([stamp, my.xml, my.done, my.main, ...(my.penalty == null ? [] : [my.penalty])])).catch(() => null); if (!id || state !== my) return; let M = new Memo(id, shelf);
   try { const text = await shelf?.get(id); if (text) M = Memo.unpack(text, id, shelf); } catch { /* chưa có hoặc hỏng thì tính lại */ } if (state === my) memo = M;
 }
 async function pull(url, size) { const r = await fetch(at(url)); if (!r.ok) throw fail(`thiếu file ${url}`, `file ${url} is missing`); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; say({ ev: 'load', at: 'pull', done: n, total: size }); } const all = new Uint8Array(n); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return all[0] === 0x48 && all[1] === 0x34 && all[2] === 0x73 ? Uint8Array.from(atob(new TextDecoder().decode(all)), c => c.charCodeAt(0)) : all; }
@@ -51,8 +51,9 @@ async function start(game, host) {
   const meta = await fetch(at('engine/info.json')).then(r => r.json()), ext = meta.lua || '.lua'; if (!meta[game]) throw fail('game này chưa có bộ máy', 'there is no Path of Building package for this game');
   const [raw, code, init, api] = await Promise.all([pull(`engine/${meta[game].file || game + '.pack'}`, meta[game].size), fetch(at('engine/lua.wasm')).then(r => r.arrayBuffer()), text(`engine/boot${ext}`), text(`engine/advise${ext}`)]), pack = await inflate(raw); say({ ev: 'load', at: 'boot' });
   wasm ??= await WebAssembly.compile(code); let name = null; shelf ??= host ? onHost(id => at(`api/memo/${id}`)) : globalThis.indexedDB ? inBrowser() : null; stamp = `${game}-${await sha(await new Blob([raw, code, init, api]).arrayBuffer()).catch(() => '')}`;
-  if (host) try { name = stamp; const im = await thaw(name); if (im) return await lua(wasm, unpack(pack), () => {}, im); } catch (e) { say({ ev: 'note', text: `không dùng được ảnh bộ máy: ${e.message || e}` }); }
-  await breathe(); const l = await lua(wasm, unpack(pack)); l.run(init, '=boot'); l.run(api, '=advise'); if (name) { l.run('collectgarbage()'); freeze(name, l.image()).catch(() => {}); } return l;
+  const keeps = host ? { get: thaw, put: freeze } : globalThis.indexedDB && globalThis.CompressionStream && !(navigator.deviceMemory < 4) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !stamp.endsWith('-') ? album : null;
+  if (keeps) try { name = stamp; const im = await keeps.get(name); if (im) return await lua(wasm, unpack(pack), () => {}, im); } catch (e) { say({ ev: 'note', text: `không dùng được ảnh bộ máy: ${e.message || e}` }); }
+  await breathe(); const l = await lua(wasm, unpack(pack)); l.run(init, '=boot'); l.run(api, '=advise'); if (name) { l.run('collectgarbage()'); keeps.put(name, l.image()).catch(() => {}); } return l;
 }
 /** Nhân vật vừa đổi hẳn: nhận đồ, chỉ số và danh sách skill mới. */
 const takeOn = r => { drop(); info.gear = r.gear; if (r.skills) { info.skills = r.skills; info.main = r.main; } for (const k of ['gear', 'skills', 'main']) delete r[k]; base = info.stats = r; };
@@ -94,15 +95,16 @@ async function scanAll({ game, P: P0, taste, max, table }, b, live) {
 async function grow({ taste, manaF, groups }) {
   const my = turn, bb = base, live = () => my === turn && base === bb, b = { ...base, manaF }; if (trees?.on !== base) { await hire(); const V = await survey(wide, b, { tick: (d, n) => { say({ ev: 'tree', at: 'survey', done: d, total: n }); return live(); } }); if (!V || !live()) return null; trees = { on: base, V }; } const { V } = trees;
   await hire(); const swap = await best(wide, V, b, taste, (d, n) => { say({ ev: 'tree', at: 'search', done: d, total: n }); return live(); }); if (!swap || !live()) return null; const lv = V.T.level, free = V.T.spare, next = free || lv < 100 ? await ahead(wide, V, b, taste, free ? Math.min(free, 24) : Math.min(100 - lv, lv >= 90 ? 3 : 8)) : { steps: [], dmg: 0, tough: 0 }; if (!live()) return null;
+  const both = free ? await whole(wide, V, b, taste, next, free, () => live()) : null; if (!live()) return null; delete next.path;
   const all = swap.steps.length && groups.length ? await ask('others', { groups, add: swap.steps.flatMap(s => s.add.map(a => ({ id: a.i, attr: a.attr, effect: a.effect, skip: a.skip }))), drop: swap.steps.flatMap(s => s.drop) }) : []; const I = idle(V), by = new Map(V.T.nodes.map(q => [q.i, q]));
   /* Cả gói điểm là một việc trên đường lên bậc map: điểm đang trống thì không tốn gì, đổi điểm thì tốn Orb of Regret hay vàng */
-  const ways = []; for (const [way, q] of [['next', next], ['swap', swap]]) { if (!q.steps.length || way === 'next' && !free) continue; const c = { add: q.steps.flatMap(s => s.add.map(a => ({ id: a.i, attr: a.attr, effect: a.effect, skip: a.skip }))), drop: q.steps.flatMap(s => s.drop) }, [r] = await wide('passives', { list: [c] }); if (!r.error && !broken(r, b)) ways.push({ way, n: c.add.length, back: c.drop.length, ...gain(r, b, taste), ...vector(r, b), ...sides(r, b) }); } if (!live()) return null;
-  return { free, ways, swap: brief(V, swap), next: brief(V, next), others: all.filter(x => x.was > 0).map(x => ({ i: x.i, v: Math.log(Math.max(1e-9, x.now) / x.was) })), keep: I.keep.map(([i, why]) => ({ name: by.get(i).name, sd: by.get(i).sd, why })), sockets: I.sockets.length, tried: V.on.size + V.off.size };
+  const ways = []; for (const [way, q] of [['next', next], ['swap', swap], ['both', both]]) { if (!q?.steps.length || way === 'next' && !free) continue; const c = { add: q.steps.flatMap(s => s.add.map(a => ({ id: a.i, attr: a.attr, effect: a.effect, skip: a.skip }))), drop: q.steps.flatMap(s => s.drop) }, [r] = await wide('passives', { list: [c] }); if (!r.error && !broken(r, b)) ways.push({ way, n: c.add.length, back: c.drop.length, ...gain(r, b, taste), ...vector(r, b), ...sides(r, b) }); } if (!live()) return null;
+  return { free, ways, swap: brief(V, swap), next: brief(V, next), ...(both && { both: brief(V, both) }), others: all.filter(x => x.was > 0).map(x => ({ i: x.i, v: Math.log(Math.max(1e-9, x.now) / x.was) })), keep: I.keep.map(([i, why]) => ({ name: by.get(i).name, sd: by.get(i).sd, why })), sockets: I.sockets.length, tried: V.on.size + V.off.size };
 }
 /** Việc dài chia nhiều nhịp: giữa chừng mà nhân vật đã đổi (mở người khác, đổi hẳn một món) thì bỏ, không trộn số của hai nhân vật. */
 const steady = () => { const b = base, t = L; return () => { if (base !== b || L !== t) throw fail('nhân vật đã đổi', 'the character was switched'); }; };
 const OPS = {
-  async open({ game, code, done, main, host }) { const my = ++turn; await boot(game, () => my === turn, host); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); drop(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main }); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.main }; await recollect(); return info; },
+  async open({ game, code, done, main, penalty, host }) { const my = ++turn; await boot(game, () => my === turn, host); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); drop(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main, penalty }); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
   async main({ i }) { turn++; drop(); base = info.stats = await ask('main', { i }); info.main = i; state = { ...state, main: i }; await recollect(); return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
   /** Chạy từng nhóm nhỏ để việc quét kế hoạch đang dở không bị chặn lâu. */

@@ -1,5 +1,6 @@
 // Nhập nhân vật từ mã Path of Building (nút Export trong Path of Building, hoặc nút copy mã trên trang nhân vật của poe.ninja).
 // Chỉ đọc những gì mã đó ghi sẵn: level, class, chỉ số, đồ đang mặc, gem. Mọi thứ chạy trên máy người chơi, không gửi mã đi đâu.
+import { capOf } from './plan.js';
 import { TYPES, maxHit, sheetOf } from './survive.js';
 import { fail } from './words.js';
 
@@ -59,6 +60,12 @@ export const maxFrom = stat => Object.fromEntries([['fire', 'Fire'], ['cold', 'C
 export function tuneFrom(stat, ch) {
   const N = { physical: 'Physical', fire: 'Fire', cold: 'Cold', lightning: 'Lightning', chaos: 'Chaos' }, s = { ...sheetOf(ch), tune: {} }, out = {};
   for (const t of TYPES) { const theirs = stat[`${N[t]}MaximumHitTaken`], mine = maxHit(s, t, ch.game); if (theirs > 0 && Number.isFinite(theirs) && Number.isFinite(mine)) { const k = Math.max(0.5, Math.min(6, theirs / mine)); if (Math.abs(k - 1) > 0.03) out[t] = +k.toFixed(3); } } return out;
+}
+
+/** Chỉ số của nhân vật theo bộ máy Path of Building đang mở: đúng act, đúng những việc đã đánh dấu làm xong. Trang Khu đang đánh dùng cùng số này với màn chính. */
+export function sheetFrom(b, ch) {
+  if (!(b?.Life > 0)) return false; const r = k => Number.isFinite(b[k]) ? Math.round(b[k]) : null; ch.stats = { life: r('Life'), es: r('EnergyShield'), armour: r('Armour'), evasion: r('Evasion'), fire: r('Fire'), cold: r('Cold'), light: r('Lightning'), chaos: r('Chaos') };
+  ch.maxRes = Object.fromEntries([['fire', 'Fire'], ['cold', 'Cold'], ['light', 'Lightning'], ['chaos', 'Chaos']].map(([s, k]) => [s, Math.round(capOf(b, k))]).filter(x => x[1] !== 75)); ch.statsAt = ch.level; ch.tune = tuneFrom(b, ch); return true;
 }
 
 const nameOf = t => { const L = t.split('\n'); return L[2] && !/^-/.test(L[2]) ? [L[2], L[1] === 'Rarity: Unique'] : null; };

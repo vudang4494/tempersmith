@@ -4,6 +4,8 @@ Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 v
 
 ![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.png)
 
+![Nhân vật đang ở act 4: các act phía trước, những bậc map đầu tiên và cần vá gì trước mỗi chặng](docs/campaign.png)
+
 ![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.png)
 
 ## Tính thật trên nhân vật của bạn
@@ -13,11 +15,13 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 - **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
 - **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước, rồi hiện từng bậc map kèm giá: đã an toàn, miễn phí (điểm passive còn trống luôn được dùng trước), hoặc bộ việc rẻ nhất để tới đó. Bấm vào một bậc thì danh sách bên dưới thành danh sách mua cho bậc ấy, có vạch cho biết tới đâu là an toàn ở bậc nào. "An toàn" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
+- **Dùng được từ act 1, không chỉ khi vào map.** Nhân vật còn đang lên level thì đường đi là các act phía trước: từng boss act kèm level khu, đã đủ trâu chưa, thiếu thì vá bằng cách nào rẻ nhất. Đòn lấy từ quái của đúng các khu đó, nên con Rare nào đánh đau hơn boss thì được gọi tên. Path of Building dùng đúng mức trừ kháng của act bạn đang ở, và mỗi chặng sau tính luôn phần kháng sẽ bị trừ thêm khi tới đó.
+- **Học từ những gì xảy ra thật.** Bật đọc log thì app đếm bạn đã chạy bao nhiêu map ở từng bậc, và nhắc khi bạn cứ chạy cao hơn sức nhân vật. Chết thì app cho biết lúc đó thiếu gì ở khu ấy. Nếu app từng xếp khu đó là đủ trâu, từ đó nó đòi cao hơn 15%.
 - **Vài giây là có câu trả lời đầu tiên.** Một bảng học từ 28 build khác hẳn nhau của mỗi game (`ci/make-prior.mjs`) quyết định thử món nào trước. Khoảng 170 lượt thử đầu đã có phần lớn việc đáng làm nhất; phần còn lại vẫn được thử sau. Đã tính một lần thì app nhớ, nên lần sau mở lại hay có giá mới chỉ phải tính lại tiền.
 - **Kéo ngân sách.** Muốn bắt đầu từ số tiền thì app đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
 - **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
-- **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.
+- **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, ghép cả hai việc trong một bộ, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.
 - **Đồ Unique.** Mọi món đang có người bán ở Hardcore được mặc hẳn vào nhân vật trong Path of Building, tính cả skill món đó cho, kèm giá. Món tốt được đưa vào kế hoạch ngân sách cùng với craft và gem. Thay món đang cắm bộ 6 link thì giá gồm luôn tiền lên link. Món làm thiếu kháng, có dòng tự hại, không có lỗ gem hay ép gem thành trap, totem thì để riêng và nói rõ lý do.
 - **Nên mặc hay không.** Copy một món bất kỳ: damage và độ trâu đổi bao nhiêu, tụt kháng gì, giá rao có đáng hơn tiêu vào việc khác không.
 - **Lời khuyên craft theo cùng số đó.** Dòng nào đáng là do Path of Building đo trên nhân vật của bạn. Trên 6 nhân vật Hardcore, bộ 4 dòng chọn theo cách này đạt 95% lợi ích có thể có, bảng điểm chung chỉ đạt 84%.
@@ -122,7 +126,7 @@ Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằ
 - **Đòn to nhất bạn chịu được** của từng loại sát thương, đặt cạnh đòn của boss và quái Rare **ở đúng khu bạn đang đứng**. Dữ liệu của hơn 300 khu PoE2 và 700 khu PoE1.
 - **Nâng món nào trước.** App craft thử từng ô 40 lần, chỉ tính món thật sự hơn món đang mặc và không làm thiếu kháng hơn, rồi xếp theo phần chịu đòn thêm được cho mỗi đồng.
 - **Mọi lời khuyên craft đều theo chỗ yếu nhất.** Copy một món đồ là thấy "Chịu đòn: Sét +55%, Lửa −15%" so với món đang mặc.
-- **Tự nhận khu và level** từ file log của game, nếu bạn bật. Vào khu nguy hiểm thì cảnh báo hiện vài giây ở mép màn hình.
+- **Tự nhận khu và level** từ file log của game, nếu bạn bật. Vào khu nguy hiểm thì cảnh báo hiện vài giây ở mép màn hình, cùng số với trang Nhân vật.
 - **Nhập cả nhân vật bằng một lần dán** mã Path of Building: level, chỉ số, đồ đang mặc, bộ gem.
 
 Đòn boss là mức trung bình do Path of Building ước tính. Chưa tính chí mạng, modifier của bản đồ và của quái, nên đừng coi con số nào ở đây là lời hứa an toàn.
@@ -150,7 +154,7 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 
 - Chỉ đọc clipboard **một lần cho mỗi lần bạn bấm Ctrl+C**, chỉ sau khi bạn bật, và chỉ dùng văn bản món đồ.
 - Không gửi phím vào game, không đọc bộ nhớ hay màn hình của game.
-- Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
+- Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Từ đó app đếm số map theo bậc cho từng nhân vật. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
 - Nút tìm trên trang trade chỉ mở trình duyệt với một đường link đã điền sẵn. App không gọi API của trang trade.
 - Mọi thứ chạy trên máy bạn. App chỉ tải từ GitHub: bảng giá khi bản đang có cũ hơn 3 giờ, và dữ liệu mod mới khi bạn bấm nút. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 

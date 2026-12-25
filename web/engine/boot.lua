@@ -17,7 +17,13 @@ function io.open(name, mode)
   return F
 end
 function io.lines(n) return assert(io.open(n)):lines() end
-function loadfile(n) local s = host_read(n); if not s then return nil, 'cannot open ' .. n end; return load(s, '@' .. n) end
+-- Lối tắt cho vài phép so cờ được gọi hàng triệu lần mỗi phút: đa số dòng mod không có cờ nào, và bản này không có trình biên dịch LuaJIT để tự bỏ qua. Kết quả y hệt; không thấy đúng câu cần thay thì để nguyên.
+local function quick(n, s)
+  if n:find('Classes/Mod', 1, true) then return (s:gsub('band%(flags, mod%.flags%) == mod%.flags and MatchKeywordFlags%(keywordFlags, mod%.keywordFlags%)', '(mod.flags == 0 or band(flags, mod.flags) == mod.flags) and (mod.keywordFlags == 0 or MatchKeywordFlags(keywordFlags, mod.keywordFlags))')) end
+  if n:find('Data/Global.lua', 1, true) then s = s:gsub('local function and2%(a, b%)', '%0 if a == 0 or b == 0 then return 0 end if a > 0 and b > 0 and a < 0x80000000 and b < 0x80000000 then return bit_band(a, b) end ') end
+  return s
+end
+function loadfile(n) local s = host_read(n); if not s then return nil, 'cannot open ' .. n end; return load(quick(n, s), '@' .. n) end
 function dofile(n) return assert(loadfile(n))() end
 package.preload['lua-utf8'] = function() local u = setmetatable({}, { __index = string }); u.next = function(s, i, o) return i + (o or 1) end; u.offset = function(s, i) return i end; return u end
 table.insert(package.searchers, 2, function(name) for p in package.path:gmatch('[^;]+') do local f = p:gsub('%?', (name:gsub('%.', '/'))); local s = host_read(f); if s then return assert(load(s, '@' .. f)), f end end return '\n\tkhông có ' .. name end)

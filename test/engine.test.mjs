@@ -66,3 +66,7 @@ test('mã dùng cây passive mùa cũ: chuyển sang cây mới, giữ đúng cl
   assert.equal(r.cls, 'Witch'); assert.equal(r.asc, 'Infernalist'); assert.deepEqual([r.moved.from, r.moved.lost], ['0.3', 0]); assert.ok(r.moved.all > 20); same('cây cũ', r.stats, REF.base); const gone = await ask('load', { xml: old.replace(/ nodes="/, ' nodes="64999,'), main: 'Summon Infernal Hound' }); assert.equal(gone.moved.lost, 1);
   const now = await ask('load', { xml, main: 'Summon Infernal Hound' }); assert.equal(now.moved, undefined); same('cây mới', now.stats, REF.base); 
 });
+test('còn trong campaign: kháng bị trừ đúng theo act, mã đã tự ghi mức trừ thì giữ của mã, nạp lại thì về mặc định', async () => {
+  const now = await ask('load', { xml, main: 'Summon Infernal Hound' }), act = await ask('load', { xml, main: 'Summon Infernal Hound', penalty: -20 }); assert.equal(now.penalty, -60); assert.equal(act.penalty, -20); for (const e of ['Fire', 'Cold', 'Lightning']) assert.equal(act.stats[e], now.stats[e] + 40); assert.equal(act.stats.Chaos, now.stats.Chaos);
+  assert.ok(act.stats.FireMaximumHitTaken >= now.stats.FireMaximumHitTaken); const own = xml.replace(/<ConfigSet [^>]*>/, m => `${m}<Input name="resistancePenalty" number="-10"/>`); if (own !== xml) assert.equal((await ask('load', { xml: own, penalty: -20 })).penalty, -10); assert.equal((await ask('load', { xml, main: 'Summon Infernal Hound' })).penalty, -60);
+});

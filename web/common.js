@@ -1,4 +1,5 @@
 // Phần dùng chung của cửa sổ chính và bảng cạnh chuột: trạng thái, chữ, hình và khối "dòng 1 đến dòng 6".
+import { died, entered } from './diary.js';
 import { pickText } from './words.js';
 import { advise, bestRunes, compare, prepare } from './advice.js';
 import { GAMES } from './build-data.js';
@@ -270,9 +271,9 @@ export const ranked = (u, ch) => u.list.filter(q => q.take.all >= (q.k === 'rune
 export function fromLog(e) {
   if (e.kind === 'state') { S.logPath = e.path; return null; }
   const mine = S.chars.filter(c => c.game === e.game), now = mine.find(c => c === char()) || mine[mine.length - 1], known = e.name && mine.find(c => c.ign === e.name);
-  if (e.kind === 'zone') { if (now && G[e.game].foes.areas[e.id] && (now.area?.id !== e.id || now.area?.l !== e.level)) { now.area = { id: e.id, l: e.level, log: true }; return 'zone'; } return null; }
+  if (e.kind === 'zone') { if (now && G[e.game].foes.areas[e.id] && (now.area?.id !== e.id || now.area?.l !== e.level)) { now.area = { id: e.id, l: e.level, log: true }; if (!e.old) entered(now, G[e.game].foes); return 'zone'; } if (now && !e.old && now.area?.id === e.id) { entered(now, G[e.game].foes); return 'zone'; } return null; }
   if (e.kind === 'level') { if (known) { if (e.level !== known.level && (!e.old || e.level > known.level)) { setLevel(known, e.level); return 'level'; } return null; } if (now && !now.ign && !(S.notMe || []).includes(e.name)) { S.ask = { name: e.name, cls: e.cls, level: e.level, game: e.game, id: now.id }; return 'ask'; } return null; }
-  if (e.kind === 'death' && known && !e.old) { known.deaths = [{ area: known.area || null, level: known.level, at: Date.now() }, ...(known.deaths || [])].slice(0, 20); return 'death'; }
+  if (e.kind === 'death' && known && !e.old) { died(S, known, G[e.game].foes); return 'death'; }
   return null;
 }
 export const areaName = (g, a) => a ? G[g].foes.areas[a.id]?.n || a.id : null;
@@ -294,7 +295,7 @@ export async function importBuild(code) {
   const worn = {}, byName = n => G[g].byName.get(n)?.c; for (const [s, raw] of Object.entries(b.items)) { const t = itemText(raw, g, byName), it = t && read(t, g); if (it && !it.error) worn[s] = t; }
   let ch = ownerOf(S.chars, { game: g, cls, level: b.level, worn }, char()); const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
   if (added) { ch = newCharacter(g, cls || Object.keys(CLASSES[g])[0]); const n = b.asc || ch.name, used = new Set(S.chars.map(c => c.name)); let k = 1; while (used.has(k > 1 ? `${n} ${k}` : n)) k++; ch.name = k > 1 ? `${n} ${k}` : n; S.chars.push(ch); } S.cur = ch.id;
-  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
+  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; delete ch.byHand; delete ch.act; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
   delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
   const w = GEMS[g], sets = b.groups.map((names, i) => ({ i, L: names.map(n => w.get(n)).filter(Boolean) })).map(q => ({ ...q, main: q.L.find(x => !x.sup) })).filter(q => q.main && q.L.length > 1); if (sets.length) ch.gems = sets.sort((x, y) => (y.i === b.main - 1) - (x.i === b.main - 1)).map((q, k) => ({ id: `p${k}${Math.random().toString(36).slice(2, 6)}`, main: q.main.n, parts: q.L.filter(x => x !== q.main).map(x => x.n).slice(0, 5) }));
   const style = styleFrom(g, sets[0]?.main.n); if (style && STYLES[style]) ch.style = style; const wp = wornItem(ch, 'weapon')?.base?.c, of = wornItem(ch, 'offhand')?.base?.c, body = wornItem(ch, 'body')?.base; if (wp && weaponsFor(g, ch.style).includes(wp)) ch.weapon = wp; else if (!weaponsFor(g, ch.style).includes(ch.weapon)) ch.weapon = weaponsFor(g, ch.style)[0];

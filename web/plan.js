@@ -75,7 +75,9 @@ export async function supports(ask, info, base, taste, tick = () => true) {
 /* ---------- Chọn cách tiêu tiền ---------- */
 // Đo từng việc riêng lẻ rồi cộng lại là sai với kháng: ba viên cùng +18% kháng Băng thì viên thứ ba có khi không thêm gì vì đã chạm trần.
 // Nên mỗi việc được tách làm hai phần: phần kháng cộng dồn tới trần, và phần còn lại (Life, Energy Shield, giáp) nhân với nhau.
-const RES4 = ['Fire', 'Cold', 'Lightning', 'Chaos'], ATT = ['Str', 'Dex', 'Int'], capOf = (b, e) => b[e] > b[`${e}Max`] + 0.5 ? b[`${e}Max`] : Math.max(75, b[`${e}Max`] || 0), left = (b, e, add) => 1 - Math.min(capOf(b, e), b[e] + add) / 100;
+/** Trần kháng thật. Path of Building chỉ đưa ra kháng đang có hiệu lực, nên chỉ khi kháng vượt trần mới biết trần khác 75%. */
+export const capOf = (b, e) => b[e] > b[`${e}Max`] + 0.5 ? b[`${e}Max`] : Math.max(75, b[`${e}Max`] || 0);
+const RES4 = ['Fire', 'Cold', 'Lightning', 'Chaos'], ATT = ['Str', 'Dex', 'Int'], left = (b, e, add) => 1 - Math.min(capOf(b, e), b[e] + add) / 100;
 const harm = f => HITS.reduce((a, t, i) => a + SHARE[t] * f(t, i), 0);
 /** Nhân vật để Mana đỡ damage (Mind over Matter): thêm bớt Mana thử vài mức để biết độ trâu đổi ra sao. null: Mana không ảnh hưởng. */
 export async function manaCurve(ask, info, base) {

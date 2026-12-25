@@ -97,10 +97,14 @@ export function brief(V, r) { const by = new Map(V.T.nodes.map(q => [q.i, q])), 
 export const graft = steps => ({ tree: { drop: steps.flatMap(s => s.drop.map(q => q.i)), add: steps.flatMap(s => s.add.map(q => ({ id: q.i, attr: q.attr, effect: q.effect }))) } });
 /** Có thêm điểm khi lên level thì lấy gì, theo thứ tự. */
 export async function ahead(ask, V, base, taste, points = 8) {
-  const X = new Plan(V, base, taste), out = []; let was = { dmg: 0, tough: 0, sum: 0 }, room = points; const ban = new Set();
+  const X = new Plan(V, base, taste), out = [], path = []; let was = { dmg: 0, tough: 0, sum: 0 }, room = points; const ban = new Set();
   for (let k = 0; k < Math.max(12, points) && room > 0; k++) { const from = X.paths(), M = []; for (const [i] of from) { if (ban.has(i) || !((X.value(X.by.get(i))?.v ?? 0) > 0.003)) continue; const m = X.move(from, i, 99, []); if (m && m.add.length <= room) M.push(m); } const m = M.sort((a, b) => b.v / b.add.length - a.v / a.add.length)[0]; if (!m) break;
-    const [r] = await ask('passives', { list: [call([...X.add, ...m.add], [])] }), g = r.error ? null : gain(r, base, taste); if (!g || broken(r, base) || g.sum - was.sum < 0.002) { ban.add(m.i); continue; } X.take(m); room -= m.add.length; out.push({ goal: m.i, add: m.add, drop: [], dmg: g.dmg - was.dmg, tough: g.tough - was.tough }); was = g; }
-  return { steps: out, dmg: was.dmg, tough: was.tough };
+    const [r] = await ask('passives', { list: [call([...X.add, ...m.add], [])] }), g = r.error ? null : gain(r, base, taste); if (!g || broken(r, base) || g.sum - was.sum < 0.002) { ban.add(m.i); continue; } X.take(m); room -= m.add.length; path.push({ m, g }); out.push({ goal: m.i, add: m.add, drop: [], dmg: g.dmg - was.dmg, tough: g.tough - was.tough }); was = g; }
+  return { steps: out, dmg: was.dmg, tough: was.tough, path };
+}
+/** Tiêu hết điểm đang trống rồi mới đổi điểm, trong cùng một bộ: hai việc cùng đụng vào cây nên không cộng số của hai bộ riêng được. null: đổi thêm cũng không lời. */
+export async function whole(ask, V, base, taste, next, free, tick = () => {}) {
+  const lead = next.path || []; if (!lead.length) return null; let top = null; for (const pow of [0.6, 1]) { const s = await swaps(ask, V, base, taste, { free, lead, steps: lead.length + 8, pow, tick }); if (!s) return undefined; if (s.steps.length > lead.length && (!top || mix(s.dmg, s.tough, taste) > mix(top.dmg, top.tough, taste) + 1e-4)) top = s; } if (top) delete top.path; return top;
 }
 /** Điểm đang phí thật: bỏ đi không đổi gì. Và điểm app không đo được nên phải giữ. */
 export function idle(V) { const by = q => V.on.get(key(q)), L = V.T.nodes.filter(q => q.on && q.to.length && !q.set && 'sNM'.includes(q.k) && by(q)); return { waste: L.filter(q => { const c = by(q); return !c.guard && Math.abs(c.dmg) < 5e-4 && Math.abs(c.tough) < 5e-4 && !(c.pen > 5e-4); }).map(q => q.i), keep: L.filter(q => by(q).guard && Math.abs(by(q).dmg) < 5e-4 && Math.abs(by(q).tough) < 5e-4).map(q => [q.i, by(q).guard]), sockets: V.T.nodes.filter(q => q.on && q.k === 'J' && !q.jewel).map(q => q.i) }; }

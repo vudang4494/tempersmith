@@ -7,7 +7,8 @@ import { mixText, numText } from './live-ui.js';
 import { packed, ready } from './engine.js';
 import { askMain, strip, waiting } from './wear.js';
 import { looksLikeMap, readMap } from './maps.js';
-import { NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
+import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
+import { G, NOTE, S, T, analyse, api, areaName, art, bar, char, extras, famName, fmt, fromLog, h, listen, load, outlook, outlookFacts, pct, rail, survival, tooHigh, typeName, upper, useName, verdict, versus } from './common.js';
 
 const box = document.getElementById('panel'); let pinned = false;
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
@@ -51,6 +52,9 @@ new ResizeObserver(() => { const n = tall(); if (sent && n !== sent) send(`size 
 
 /** Vừa vào một khu: chỉ hiện khi ở đó có thứ đáng sợ với đúng nhân vật này. Không gửi phím, không đụng vào game. */
 export function areaNote(v, ch) {
+  const pl = S.plans?.[ch.id], j = pl?.base ? judge(ch.game, G[ch.game].foes, ch.area, pl.base, pl.pen ?? -60, pl.need || undefined, margin(S, ch.game)) : null; if (j) { // đã có số của Path of Building thì nói đúng như dải đường đi ở màn chính
+    if (j.ok) return null; const type = typeName(j.type.toLowerCase()), by = j.who ? `${j.who} (Rare)` : 'boss'; shown = null; box.className = j.n < 1.2 ? 'drop' : 'stop';
+    return [h('header', { className: 'phead' }, h('h1', null, areaName(ch.game, ch.area)), toolbar(() => box.replaceChildren(...areaNote(v, ch))), h('p', null, j.t ? T(`Map bậc ${j.t}`, `Tier ${j.t} map`) : `Act ${j.act}, level ${j.l}`)), h('div', { className: `verdict ${j.n < 1.2 ? 'drop' : 'stop'}` }, h('h2', null, T(`Cẩn thận ${type}`, `Watch out for ${type}`)), h('p', null, T(`Một đòn trung bình của ${by} khoảng ${numText(j.blow)}, bạn chịu được ${hits(j.n)} đòn, cần ${wants(j.need)} mới yên tâm.`, `An average ${by} hit is about ${numText(j.blow)}; you survive ${hits(j.n)} of them, and ${wants(j.need)} are needed to be comfortable.`)))]; }
   const w = v.holes[0], by = w.rare > w.boss ? `${w.who} (Rare)` : 'boss', K = v.killers.filter(k => k.x >= 0.3).slice(0, 3); if (w.ratio >= 1.25 && !K.length) return null; shown = null; box.className = w.ratio < 1 || K[0]?.x >= 1 ? 'drop' : 'stop';
   return [h('header', { className: 'phead' }, h('h1', null, areaName(ch.game, ch.area)), toolbar(() => box.replaceChildren(...areaNote(v, ch))), h('p', null, `Level ${v.F.L}`)),
     h('div', { className: `verdict ${w.ratio < 1 ? 'drop' : 'stop'}` }, h('h2', null, T(`Cẩn thận ${typeName(w.t)}`, `Watch out for ${typeName(w.t)}`)), h('p', null, w.ratio < 1 ? T(`Một đòn trung bình của ${by} khoảng ${numText(w.need)}, bạn chỉ chịu được ${numText(w.can)}.`, `An average ${by} hit is about ${numText(w.need)}; you survive ${numText(w.can)}.`) : T(`Bạn chịu được khoảng ${w.ratio.toFixed(1)} đòn trung bình của ${by}.`, `You survive about ${w.ratio.toFixed(1)} average ${by} hits.`))),
@@ -58,7 +62,7 @@ export function areaNote(v, ch) {
 }
 function onLog(e) {
   if (e.kind !== 'zone' || e.old || S.log.note === false || pinned) return; fromLog(e); const ch = char().game === e.game ? char() : null; if (!ch || ch.area?.id !== e.id) return;
-  const v = survival(ch), kids = v.ready && areaNote(v, ch); if (!kids) return; box.replaceChildren(...kids); sent = tall(); send(`note ${sent}`);
+  const v = survival(ch), kids = (v.ready || S.plans?.[ch.id]?.base) && areaNote(v, ch); if (!kids) return; box.replaceChildren(...kids); sent = tall(); send(`note ${sent}`);
 }
 
 // Font phải có sẵn trước lần hiện đầu, vì chiều cao được đo ngay khi vẽ

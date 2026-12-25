@@ -38,7 +38,7 @@ local function real(d) local e = d.grantedEffect; return e and not e.hidden and 
 -- ---------- Tính và chấm ----------
 local calcs = build.calcsTab.calcs
 local CF
-local function reset() CF = build.calcsTab.calcs.getMiscCalculator(build) end
+local function reset() CF = RUN end -- RUN ở advise.lua: cùng phép tính, bỏ lượt tính nền trước mỗi lần dựng bộ so sánh
 local function sync() build.buildFlag = true; runCallback('OnFrame'); reset() end
 local HIT = { 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }
 -- Độ trâu: trung bình nhân của đòn to nhất chịu được theo từng loại, thêm một phần Effective HP để tính cả né, block

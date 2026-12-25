@@ -4,6 +4,8 @@ Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on
 
 ![What kills this character, the price of every map tier, and what to buy in which order](docs/character.png)
 
+![A character in act 4: the acts ahead, the first map tiers and what to fix before each](docs/campaign.png)
+
 ![First run: paste a code, drop a file or try a sample](docs/start.png)
 
 ## Your character, really calculated
@@ -13,11 +15,13 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 - **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
 - **The road to tier 16.** The top of the page names the damage type that kills you first and shows every map tier with its price: safe already, free (unspent passive points come first), or the cheapest set of steps that gets you there. Click a tier and the list below becomes the shopping list for it, with a line where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
+- **From act 1, not only in maps.** A character that is still levelling gets the acts ahead instead: each act boss with its area level, whether you are tough enough, and the cheapest fix. The hits come from the monsters of those areas, so a Rare that hits harder than the boss is named. Path of Building uses the resistance penalty of your act, and every later stage counts the penalty you will have by then.
+- **It learns from what really happens.** With the game log turned on, the app counts the maps you ran per tier and warns when you keep running above what the character can take. After a death it shows what was missing in that area. If it had called the area safe, it asks for 15% more toughness from then on.
 - **First answers in seconds.** A table learned from 28 very different builds per game (`ci/make-prior.mjs`) decides what to try first. About 170 trials already contain most of the best changes; everything else is still tried afterwards. What was calculated once is kept, so opening the app later, or getting new prices, only recounts the money.
 - **Drag a budget.** Prefer to start from the money? You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
 - **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
 - **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
-- **Passive tree.** The tree is drawn by Path of Building's own drawing code with the game's own art. Hover any passive to read it and see what it does for your character; search by name or stat. You get the points to move, step by step, what to do with unspent points and what to take on the next levels. Recovery, free Mana and ailment protection are guarded. Codes from earlier leagues are moved to the current tree, and the app says how many points were lost.
+- **Passive tree.** The tree is drawn by Path of Building's own drawing code with the game's own art. Hover any passive to read it and see what it does for your character; search by name or stat. You get the points to move, step by step, what to do with unspent points, both together in one plan, and what to take on the next levels. Recovery, free Mana and ailment protection are guarded. Codes from earlier leagues are moved to the current tree, and the app says how many points were lost.
 - **Unique items.** Every Unique on sale in the Hardcore league is really equipped in Path of Building, including the skills it grants, and priced. Good ones enter the budget plan next to crafts and gems. The price includes six-linking when the item you replace holds a six-link. Items that leave you short of resistances, hurt you, have no sockets for your gems or turn them into traps or totems are kept apart, with the reason.
 - **Wear it or not.** Copy any item: damage and toughness change, resistances lost, and whether the asking price beats spending the same currency elsewhere.
 - **Crafting advice follows the same numbers.** Modifiers are ranked by what Path of Building measured on your character. On six Hardcore ladder characters the best four modifiers reach 95% of the possible gain this way, against 84% with a general table.
@@ -135,7 +139,7 @@ What a video says is only a claim. Each trick here is recalculated from game dat
 - **The biggest hit you survive** of each damage type, next to the boss and Rare monster hits **of the area you are in**. Covers over 300 PoE2 areas and 700 PoE1 areas.
 - **What to upgrade first.** Every slot is test-crafted 40 times. Only crafts that beat the equipped item without leaving you shorter on resistances count, ranked by toughness gained per currency spent.
 - **Every crafting tip follows your weakest spot.** Copy an item and see "Lightning +55%, Fire −15%" against what you wear.
-- **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds.
+- **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds, with the same numbers as the Character page.
 - **Import a whole character** by pasting a Path of Building code: level, stats, equipment and gems.
 
 Boss hits are average values estimated by Path of Building. Critical hits and modifiers are not included on that page (the Map page adds them for a map you copy), so treat no number here as a promise of safety.
@@ -163,7 +167,7 @@ Run the game in *Windowed Fullscreen* so the panel can appear on top. **Ctrl+Alt
 
 - Reads the clipboard **once per Ctrl+C that you press**, only after you turn it on, and keeps item text only.
 - Never sends input to the game, never reads its memory or screen.
-- If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. Everything else, chat included, is skipped. Off by default.
+- If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
 - The trade button only opens your browser with a prepared link. The app does not call the trade API.
 - Everything runs on your PC. The app only downloads from GitHub: the price file when yours is over 3 hours old, and new modifier data when you press the button. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 

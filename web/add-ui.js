@@ -16,7 +16,7 @@ export async function take(text) {
   if (!looksLikeCode(t) && !/<PathOfBuilding/.test(t)) throw new Error(notCode(t)); return importBuild(t);
 }
 /** Danh sách nhân vật dạng chữ, để mang sang máy khác. Không kèm kết quả tính: máy kia tự tính lại. */
-export const packAll = () => JSON.stringify({ tempersmith: 1, chars: S.chars.filter(c => c.code).map(({ id, deaths, ...c }) => c) });
+export const packAll = () => JSON.stringify({ tempersmith: 1, chars: S.chars.filter(c => c.code).map(({ id, deaths, runs, ...c }) => c) });
 /** Nạp lại danh sách đã lưu. Nhân vật có đúng mã đó rồi thì bỏ qua. */
 export function takeAll(t) {
   let L; try { L = JSON.parse(t).chars; } catch { L = null; } if (!Array.isArray(L)) throw new Error(T('file danh sách bị hỏng', 'the character list is damaged'));
