@@ -1,27 +1,32 @@
-**The Ctrl+C card, rebuilt: one answer, three doors**
+**Honest prices, a trade search made for your character, and two more ways to die**
 
-**New**
-- **One answer per item.** Copy an item and the card says what to do with it: *Wear it*, *Sell it*, *Craft it, then sell*, *Leave it*, with the gain in coins next to it. Every item uses the same layout.
-- **Three doors: Wear, Sell, Craft.** The recommended one is open. Click another to see why it lost. The modifier list is folded away until you ask for it.
-- **Odds you can picture.** "About 4 in 10" and ten dots instead of a percentage, then what a hit sells for, what a miss costs, and what one try earns on average.
-- **Lineage supports have prices.** Copy one to see it, and F3 marks them on the ground.
-- **Knights who summon a Squire are told the truth.** Path of Building cannot calculate the Squire, so the app no longer ranks upgrades by the Knight's own small damage. It says so and ranks by toughness; you can still pick one of your own skills to measure.
-- The board beside the game shows the same answer for each item you copied: Wear, Sell, Craft or Leave.
+**Please update.** 0.24.0 told players to leave corrupted and unidentified Rares, influenced items and cluster jewels, because it could not price them. It also promised a profit from crafting that nothing supported. Both are gone.
 
 **Fixed**
-- Comparing an item with a worn Unique that Path of Building cannot value, such as Headhunter, failed without a message.
-- The old card could say "leave it" and still offer a craft for the same item. The answer now comes from one place, with tests.
+- **"Leave it" is never said about an item the app cannot price.** Unidentified items say *Identify it first*. Influenced items, cluster jewels and modifiers normal orbs cannot roll say *Check the price yourself* and open the listings.
+- **Corrupted items are priced** like any other; the card only stops offering crafts.
+- **Switching characters quickly could mix two characters' numbers.** One character's trials were compared with the other's base stats, and the wrong plan was saved. Character changes now queue, every question names its character, and saved plans are measured again once.
+- **No more invented profit.** A craft now shows its cost, its odds, and how much more a hit has to sell for before it pays off. That number uses only odds and material prices.
+- **The price is called what it is: a ceiling.** It is what crafting the item again costs, so few people pay more.
+- **PoE2 jewels were priced up to 19 times too high.** The solver did not know that a Liquid Emotion guarantees its modifier. It does now, and so do Perfect Essences, on the recipe page too. Checked against simulated crafting.
+
+**New**
+- **Find something better.** Click a gear slot: the trade site opens with up to 24 modifiers, each weighted by what Path of Building says it does for this character, within your budget, best first.
+- **Damage over time** on the character page: your regeneration, what a bleeding boss hit takes over 5 seconds, and which ground you can stand in. In PoE2 bleeding bypasses Energy Shield, and the number shows it.
+- **What killed you?** After a death the app asks. Only "one big hit" raises the toughness it asks for; the other answers get the cure that fits.
 
 **Tiếng Việt**
-- **Mỗi món một câu trả lời.** Copy món đồ, thẻ nói luôn nên làm gì: *Mặc vào*, *Bán*, *Craft thêm rồi bán*, *Bỏ lại*, kèm số tiền được. Món nào cũng cùng một bố cục.
-- **Ba cửa: Mặc, Bán, Craft.** Cửa nên chọn mở sẵn, bấm cửa khác để xem vì sao nó thua. Danh sách từng dòng gấp gọn, cần mới mở.
-- **Tỉ lệ dễ hình dung.** "Khoảng 4 trên 10 lần trúng" kèm mười chấm, rồi trúng bán được bao nhiêu, trượt mất gì, mỗi lần lời trung bình bao nhiêu.
-- **Support Lineage đã có giá**: copy là thấy, F3 cũng đánh dấu khi nó rơi dưới đất.
-- **Knight để Squire đánh**: Path of Building chưa tính được Squire, nên app không còn lấy chút damage của chính Knight để xếp hạng. App nói rõ điều đó và xếp theo độ trâu; muốn đo skill của mình thì vẫn chọn được.
-- Bảng cạnh game ghi cùng câu trả lời đó cho từng món vừa copy.
-- Sửa lỗi: so món mới với Unique đang mặc mà Path of Building không tính được (như Headhunter) thì im lặng không ra kết quả. Thẻ cũ có lúc vừa bảo bỏ vừa mời craft, nay câu trả lời chỉ lấy từ một chỗ.
+- **Nên cập nhật.** Bản 0.24.0 bảo bỏ đồ Corrupted, đồ Rare chưa giám định, đồ influence và cluster jewel chỉ vì không tính được giá, và hứa tiền lời khi craft mà không có căn cứ. Cả hai đã bỏ.
+- **Món chưa tính được giá thì nói là chưa biết**, kèm lý do và nút mở giá đang rao. Đồ chưa giám định thì ghi *Giám định đã*. Đồ Corrupted nay có giá.
+- **Đổi nhân vật nhanh tay từng làm trộn số của hai nhân vật** rồi lưu luôn kế hoạch sai. Nay các lượt đổi xếp hàng, câu hỏi nào cũng ghi rõ nhân vật, và kế hoạch cũ được đo lại một lần.
+- **Không hứa tiền lời nữa.** Craft thì ghi tốn bao nhiêu, mấy lần trúng, và món trúng phải bán đắt hơn bao nhiêu mới có lời.
+- **Giá đồ Rare ghi rõ là mức tối đa**, vì đó là tiền craft lại món như vậy.
+- **Giá jewel PoE2 từng cao hơn thật tới 19 lần**, vì bộ giải không biết Liquid Emotion chắc chắn ra dòng. Nay đã biết, cả Perfect Essence cũng vậy, áp dụng luôn cho trang Ép dòng.
+- **Tìm món hơn món đang mặc.** Bấm một ô đồ là mở trang trade với tới 24 dòng, mỗi dòng có điểm riêng cho nhân vật của bạn, trong tầm tiền, món giúp nhiều nhất đứng đầu.
+- **Mất máu từ từ** ở trang Nhân vật: tự hồi bao nhiêu, bị boss đánh chảy máu thì mất thêm bao nhiêu, đứng được trên mặt đất xấu cỡ nào.
+- **Chết vì gì?** App hỏi sau khi bạn chết. Chỉ chết vì một đòn mới đòi trâu hơn.
 
-**Limits.** For Magic and Rare items the price is the cost of crafting the same modifiers again, not what a buyer will pay. The Hardcore market is thin, so check the live listings before selling something expensive.
+**Limits.** For Magic and Rare items the number is the cost of crafting the same modifiers again, not what a buyer will pay. The weighted trade search has the same form Path of Building uses, but has not been tried on the live site yet. The Hardcore market is thin, so check the live listings before selling something expensive.
 
 The app sends no input to the game and does not read its memory. It reads the clipboard once per Ctrl+C and the screen once per press of the loot key, each only after you turn it on, and writes the clipboard only when you press a Copy button. Prices are Hardcore only. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 

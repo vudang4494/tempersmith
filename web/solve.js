@@ -9,6 +9,7 @@ import { fail } from './words.js';
 
 const N_RARE = { rare: [[4, 8 / 12], [5, 3 / 12], [6, 1 / 12]], jewel: [[3, 0.65], [4, 0.35]] };
 const GRADES = [['', 0], ['Greater ', 35], ['Perfect ', 50]], MAGIC = [['', 0], ['Greater ', 44], ['Perfect ', 70]];
+const SWAP = /^(Perfect|Essence of (Hysteria|Delirium|Horror|Insanity|the Abyss|the Breach))/; // essence xoá 1 dòng của đồ Rare rồi thêm dòng chắc chắn; essence khác biến đồ Magic thành Rare
 const OMEN = n => `Omen of ${n}`;
 /** Hai dòng cùng nhóm không bao giờ nằm chung một món. Trả về cặp đầu tiên bị vướng, hoặc null. */
 export function conflict(entries) {
@@ -78,8 +79,8 @@ export class Force {
 
   // ---------- Tình trạng món đồ: { r: 'N' | 'M' | 'R', t: [0 chưa có, 1 đạt, 2 vướng dòng cùng nhóm], x: [dòng chặn đường], P, S: số dòng thừa, d: đã dùng xương } ----------
   /** Mã số của một tình trạng. */
-  key(s) { let k = s.r === 'N' ? 0 : s.r === 'M' ? 1 : 2; for (const v of s.t) k = k * 3 + v; for (const v of s.x) k = k * 2 + (v ? 1 : 0); return ((k * 5 + s.P) * 5 + s.S) * 2 + (s.d ? 1 : 0); }
-  empty(r) { return { r, t: this.goal.map(() => 0), x: this.helpers.map(() => 0), P: 0, S: 0, d: 0 }; }
+  key(s) { let k = s.r === 'N' ? 0 : s.r === 'M' ? 1 : 2; for (const v of s.t) k = k * 3 + v; for (const v of s.x) k = k * 2 + (v ? 1 : 0); return (((k * 5 + s.P) * 5 + s.S) * 2 + (s.d ? 1 : 0)) * 2 + (s.c ? 1 : 0); }
+  empty(r) { return { r, t: this.goal.map(() => 0), x: this.helpers.map(() => 0), P: 0, S: 0, d: 0, c: 0 }; }
   count(s) { const n = { P: s.P, S: s.S }; s.t.forEach((v, i) => { if (v) n[this.side[i]]++; }); s.x.forEach((v, i) => { if (v) n[this.helpers[i].s]++; }); return n; }
   open(s) { const n = this.count(s), c = s.r === 'M' ? this.magic : this.cap; return { P: c.P - n.P, S: c.S - n.S }; }
   done(s) { return s.r === 'R' && s.t.every(v => v === 1); }
@@ -170,7 +171,7 @@ export class Force {
       if (room > 0) for (const [g, min] of ok(MAGIC)) put(`aug${min}`, [[`${g}Orb of Augmentation`, 1]], 'Thêm một dòng vào chỗ trống', 'Add a modifier to the open slot', this.add(s, { min }));
       put('annul', [['Orb of Annulment', 1]], 'Xoá ngẫu nhiên một dòng', 'Remove a random modifier', this.drop(s)); const R = { ...s, r: 'R' };
       for (const [g, min] of ok(GRADES)) put(`regal${min}`, [[`${g}Regal Orb`, 1]], 'Lên Rare, giữ dòng cũ, thêm một dòng', 'Becomes Rare, keeps modifiers, adds one', this.add(R, { min }));
-      for (const e of this.game.data.essences) { if (/^(Perfect|Essence of)/.test(e.n)) continue; const q = this.pool.find(x => x.m.i === e.m[this.base.c]); if (!q) continue; const c = this.cls.get(q), i = +c[1]; if (c[0] !== 'h' || s.t[i] || this.open(R)[q.s] <= 0) continue; put(`ess:${e.n}`, [[e.n, 1]], 'Lên Rare, giữ dòng cũ, chắc chắn thêm dòng cần', 'Becomes Rare, keeps modifiers, guarantees the wanted one', [[{ ...R, t: s.t.map((v, j) => j === i ? 1 : v) }, 1]]); }
+      for (const e of this.game.data.essences) { if (SWAP.test(e.n)) continue; const q = this.pool.find(x => x.m.i === e.m[this.base.c]); if (!q) continue; const c = this.cls.get(q), i = +c[1]; if (c[0] !== 'h' || s.t[i] || this.open(R)[q.s] <= 0) continue; put(`ess:${e.n}`, [[e.n, 1]], 'Lên Rare, giữ dòng cũ, chắc chắn thêm dòng cần', 'Becomes Rare, keeps modifiers, guarantees the wanted one', [[{ ...R, t: s.t.map((v, j) => j === i ? 1 : v) }, 1]]); }
       return A;
     }
     const sides = (a, b) => [[null, 'PS'], ...(two ? [[OMEN(a), 'P'], [OMEN(b), 'S']] : [])], where = q => q === 'P' ? ' prefix' : q === 'S' ? ' suffix' : '';
@@ -182,6 +183,8 @@ export class Force {
       for (const [n, min] of [...(this.ilvl <= 64 ? [[`Gnawed ${k}`, 0]] : []), [`Preserved ${k}`, 0], [`Ancient ${k}`, 40]]) for (const [om, q] of sides('Sinistral Necromancy', 'Dextral Necromancy')) put(`bone:${n}${q}`, [...(om ? [[om, 1]] : []), [n, 1]], `Thêm một${where(q) || ' dòng'} ẩn, ra Well of Souls chọn 1 trong 3`, `Add a hidden${where(q) || ' modifier'}, pick 1 of 3 at the Well of Souls`, this.add(s, { min, sides: q, desec: true, pick: 3 })); }
     for (const [om, q] of [[null, 'PS'], ['Sinistral Annulment', 'P'], ['Dextral Annulment', 'S']]) put(`annul${q}`, [...(om ? [[OMEN(om), 1]] : []), ['Orb of Annulment', 1]], `Xoá ngẫu nhiên một${where(q) || ' dòng'}`, `Remove a random${where(q) || ' modifier'}`, this.drop(s, q));
     for (const [g, min] of ok(GRADES)) for (const [om, q] of [[null, 'PS'], ['Sinistral Erasure', 'P'], ['Dextral Erasure', 'S']]) put(`chaos${min}${q}`, [...(om ? [[OMEN(om), 1]] : []), [`${g}Chaos Orb`, 1]], `Xoá ngẫu nhiên một${where(q) || ' dòng'} rồi thêm một dòng`, `Remove a random${where(q) || ' modifier'}, then add one`, this.then(this.drop(s, q), z => this.add(z, { min })));
+    if (!s.c) for (const { n, i, e } of this.sure ??= [...(this.game.data.alloys || []), ...this.game.data.essences.filter(e => SWAP.test(e.n))].flatMap(a => [a.m[this.base.c] || a.m[this.base.n] || []].flat().map(id => { const e = this.pool.find(x => x.m.i === id), k = e && this.cls.get(e); return k?.[0] === 'h' && { n: a.n, i: +k.slice(1), e }; })).filter(Boolean)) { // Liquid Emotion, Alloy, Perfect Essence: xoá 1 dòng, chắc chắn thêm đúng dòng này, mỗi món một lần
+      if (s.t[i]) continue; const q = this.side[i], full = op[q] <= 0; for (const [om, from] of [[null, 'PS'], ['Sinistral Crystallisation', 'P'], ['Dextral Crystallisation', 'S']]) { if (full && om && from !== q) continue; const L = this.drop(s, full ? q : from); if (L) put(`sure:${n}|${om ? from : ''}`, [...(om ? [[OMEN(om), 1]] : []), [n, 1]], `Xoá ngẫu nhiên một${where(om && from) || ' dòng'}, chắc chắn thêm dòng này`, `Removes a random${where(om && from) || ' modifier'}, guarantees this one`, L.map(([z, p]) => [{ ...z, c: 1, t: z.t.map((v, j) => j === i ? 1 : v) }, p]), { e, from: full ? q : from }); } }
     this.forge(s, put); return A;
   }
   /** Forgemark: đánh dấu mọi dòng thừa ở bên còn thiếu, rèn một lần. Dòng mới bị khoá, nên trượt thì coi như phải làm lại từ đầu. */
@@ -264,7 +267,7 @@ function about(at, n, F) {
 /** Món đồ thật (trạng thái của parse.js) nằm ở đâu trên bản đồ: còn phải tốn bao nhiêu, bước kế tiếp là gì. */
 export function locate(F, sol, st) {
   if (st.mods.some(m => m.fr)) return { no: 'fractured' }; const s = F.empty(st.r); let junk = 0;
-  for (const m of st.mods) { if (m.cr) continue; const e = F.byMod ??= new Map([...F.cls.keys()].map(x => [x.m, x])), c = F.cls.get(e.get(m.m)); if (m.de) s.d = 1;
+  for (const m of st.mods) { if (m.cr) { s.c = 1; continue; } const e = F.byMod ??= new Map([...F.cls.keys()].map(x => [x.m, x])), c = F.cls.get(e.get(m.m)); if (m.de) s.d = 1;
     if (c?.[0] === 'h') s.t[+c.slice(1)] = 1; else if (c?.[0] === 'b' && F.side[+c.slice(1)] === m.s) s.t[+c.slice(1)] = 2; else if (c?.[0] === 'x') s.x[+c.slice(1)] = 1; else { s[m.s]++; junk++; } }
   if (F.done(s)) return { s, done: true, left: 0 }; const i = F.idx.get(F.key(s)); if (i === undefined || !(sol.pol[i] >= 0)) return { s, no: 'unknown' };
   return { s, left: sol.V[i], a: F.A[i][sol.pol[i]], save: sol.V[F.start] - sol.V[i], junk, crafted: st.mods.some(m => m.cr) };

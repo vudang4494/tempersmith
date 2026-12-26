@@ -61,6 +61,13 @@ export const guard = (st, blow) => HITS.map((h, i) => ({ t: h, n: st[`${h}Maximu
 /** Số đòn để hiện: đang chịu được thì làm tròn xuống, cần có thì làm tròn lên, để không bao giờ hiện "chịu 1.5, cần 1.5" mà vẫn báo thiếu. */
 export const hits = x => x >= 20 ? '20+' : x < 10 ? (Math.floor(x * 10 + 1e-6) / 10).toFixed(1) : String(Math.floor(x + 1e-6));
 export const wants = x => hits(Math.ceil(x * 10 - 1e-6) / 10);
+/** Mất máu từ từ. blow: đòn Vật lý trung bình (trước giảm trừ). Bleed lấy theo giây 70% đòn ở PoE1, 30% ở PoE2, trong 5 giây trên người chơi (hằng số game Path of Building dùng);
+    PoE2: Bleed bỏ qua Energy Shield nên chỉ Life và hồi Life mới tính (poe2db.tw/us/Bleeding). Trả về regen (tự hồi mỗi giây, không tính leech), bleed (máu mất thêm sau khi trừ phần tự hồi), share (so với phần máu phải chịu),
+    hold (mỗi loại: đứng yên chịu được bao nhiêu mỗi giây). null: số cũ chưa có phần này. */
+export function drain(st, blow, game) {
+  if (st?.regen == null || !(st.Life > 0)) return null; const two = game === 'poe2', es = st.EnergyShield || 0, own = st.regen + (st.regenES || 0), raw = blow * (two ? 0.3 : 0.7) * (st.PhysicalDot || 1), bleed = Math.max(0, raw - Math.max(0, two ? st.regen : own)) * 5;
+  return { regen: own, rate: raw, bleed, share: bleed / (two ? st.Life : st.Life + es), hold: HITS.map(h => ({ t: h, v: own > 0 && st[`${h}Dot`] > 0 ? own / st[`${h}Dot`] : 0 })) };
+}
 export const weakest = L => L.reduce((a, x) => x.n < a.n ? x : a);
 /** Thứ tự mua: việc kéo chỗ yếu nhất lên nhiều nhất trên mỗi đồng làm trước. hits0, hits1: số đòn boss trước và sau việc đó. */
 export function arrange(list, base, B) {

@@ -32,6 +32,8 @@ let turnOf = 0; const COST = ['cost1', 'cost2', 'cost3'].slice(0, Math.max(1, cr
 const wide = recall(spread((op, a) => ask(op, a), () => lanes.filter(l => l.ready)), () => memo);
 /* Bảng nhớ của trạng thái đang mở. Đổi mã, đổi việc đã làm, đổi skill đang đo hay đổi bộ máy thì sang bảng khác. */
 let memo = null, state = null, stamp = '', shelf = null; const sha = async x => hex(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x));
+/** Nhân vật sắp đổi: cất bảng nhớ ngay. Lượt quét cũ còn dở sẽ hỏi trúng nhân vật mới, kết quả đó không được ghi vào bảng của nhân vật cũ. */
+const forget = () => { const old = memo; memo = null; old?.save(); };
 async function recollect() {
   const old = memo, my = state; memo = null; old?.save(); if (!my || !stamp) return; const id = await sha(JSON.stringify([stamp, my.xml, my.done, my.main, ...(my.penalty == null ? [] : [my.penalty])])).catch(() => null); if (!id || state !== my) return; let M = new Memo(id, shelf);
   try { const text = await shelf?.get(id); if (text) M = Memo.unpack(text, id, shelf); } catch { /* chưa có hoặc hỏng thì tính lại */ } if (state === my) memo = M;
@@ -104,14 +106,14 @@ async function grow({ taste, manaF, groups }) {
 /** Việc dài chia nhiều nhịp: giữa chừng mà nhân vật đã đổi (mở người khác, đổi hẳn một món) thì bỏ, không trộn số của hai nhân vật. */
 const steady = () => { const b = base, t = L; return () => { if (base !== b || L !== t) throw fail('nhân vật đã đổi', 'the character was switched'); }; };
 const OPS = {
-  async open({ game, code, done, main, penalty, host }) { const my = ++turn; await boot(game, () => my === turn, host); if (my !== turn) return null; say({ ev: 'load', at: 'read' }); drop(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); info = await ask('load', { xml, main, penalty }); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.squire && !main ? 'squire' : info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
-  async main({ i }) { turn++; drop(); const none = i == null; if (none) i = info.main; base = info.stats = await ask('main', { i, none }); info.main = i; state = { ...state, main: none ? 'squire' : i }; await recollect(); return base; },
+  async open({ game, code, done, main, penalty, host }) { const my = turn, off = () => my !== turn; if (off()) return null; await boot(game, () => !off(), host); if (off()) return null; say({ ev: 'load', at: 'read' }); drop(); forget(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); if (off()) return null; info = await ask('load', { xml, main, penalty }); drop(); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.squire && !main ? 'squire' : info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
+  async main({ i }) { turn++; drop(); forget(); const none = i == null; if (none) i = info.main; base = info.stats = await ask('main', { i, none }); drop(); info.main = i; state = { ...state, main: none ? 'squire' : i }; await recollect(); return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
   /** Chạy từng nhóm nhỏ để việc quét kế hoạch đang dở không bị chặn lâu. */
   async maps({ list, wear }) { const out = [], n = wear ? 18 : 6, same = steady(); for (let i = 0; i < list.length; i += n) { out.push(...await ask('maps', { list: list.slice(i, i + n), ...(wear && { with: wear }) })); same(); } return out; },
   /** Thử các món trong kế hoạch ngay trong tình huống của một map. */
   async fix({ scene, list, all }) { if (all) return (await ask('mapfix', { scene, all }))[0]; const out = [], same = steady(); for (let i = 0; i < list.length; i += 6) { out.push(...await ask('mapfix', { scene, list: list.slice(i, i + 6) })); same(); } return out; },
-  async all({ list, keep }) { if (keep) trees = null; const r = await ask('all', { list, keep }), out = { ...r, ...gain(r, base), bad: broken(r, base) }; if (keep) { takeOn(r); state = { ...state, done: [...state.done, ...list], main: state.main === 'squire' ? 'squire' : info.main }; await recollect(); out.skills = info.skills; out.main = info.main; } return out; },
+  async all({ list, keep }) { if (keep) { trees = null; forget(); } const r = await ask('all', { list, keep }), out = { ...r, ...gain(r, base), bad: broken(r, base) }; if (keep) { takeOn(r); state = { ...state, done: [...state.done, ...list], main: state.main === 'squire' ? 'squire' : info.main }; await recollect(); out.skills = info.skills; out.main = info.main; } return out; },
   /** Kế hoạch đang xem: số thật khi làm hết. Lệch với lời hứa thì kèm đóng góp thật của từng việc để xếp lại. */
   async check({ steps, list, taste, said }) { const r = await ask('all', { list }), g = gain(r, base, taste), off = Math.max(Math.abs(said.tough - g.tough), Math.abs(said.dmg - g.dmg)) > 0.015; return { ...r, ...g, bad: broken(r, base), real: off && steps.length > 1 ? await inside(ask, steps, info.gear, r, base, taste) : null }; },
   /** Quét hết: support, việc trên đồ đang mặc, rồi từng ô có đáng thay không. Kết quả gửi về dần. */
@@ -142,4 +144,15 @@ const OPS = {
   },
   async renew({ game, P, taste, slot, keepBase }) { const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); await hire(); try { return await renew(wide, info, data, game === 'poe1' ? filled(P) : P, slot, data.byName.get(info.gear[slot].base)?.c, base, { taste, keepBase }); } finally { rest(); } },
 };
-onmessage = async ({ data: { id, op, ...a } }) => { try { say({ id, ok: await OPS[op](a) }); } catch (e) { say({ id, err: String(e?.message || e).split('\nstack traceback')[0].slice(0, 400) }); } };
+/* Mở nhân vật, đổi skill đo, đổi hẳn đồ: từng việc một, xong việc trước mới tới việc sau. Câu hỏi khác phải chờ các việc đó xong và chỉ được trả lời khi bộ máy đang giữ đúng nhân vật người hỏi nói tới (who).
+   Không có hai luật này thì đổi nhân vật nhanh tay là số của người này bị so với chỉ số của người kia. */
+let gate = Promise.resolve(), owner = null, asked = null;
+async function serve(op, who, a) {
+  if (op === 'forge') return OPS.forge(a);
+  if (op === 'open' || op === 'main' || op === 'all' && a.keep) {
+    if (op === 'open') { asked = who; turn++; } const run = gate.catch(() => {}).then(async () => { if (op !== 'open') { if (owner !== who) throw fail('nhân vật đã đổi', 'the character was switched'); return OPS[op](a); } if (asked !== who) return null; owner = null; const r = await OPS.open(a); if (r) owner = who; return r; });
+    gate = run; return run;
+  }
+  for (let g = null; g !== gate;) { g = gate; await g.catch(() => {}); } if (owner !== who) throw fail('nhân vật đã đổi', 'the character was switched'); return OPS[op](a);
+}
+onmessage = async ({ data: { id, op, who, ...a } }) => { try { say({ id, ok: await serve(op, who, a) }); } catch (e) { say({ id, err: String(e?.message || e).split('\nstack traceback')[0].slice(0, 400) }); } };

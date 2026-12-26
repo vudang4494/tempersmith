@@ -11,7 +11,7 @@ import { newCharacter, setLevel } from '../web/profiles.js';
 import { poe1 } from '../web/rules-poe1.js';
 import { poe2 } from '../web/rules-poe2.js';
 import { Force, cheapest, linesOf } from '../web/solve.js';
-import { least, tradeUrl } from '../web/trade.js';
+import { least, middle, tradeUrl, upgradeUrl } from '../web/trade.js';
 import { real } from './craft-sim.mjs';
 
 const J = f => JSON.parse(readFileSync(new URL(`../web/${f}`, import.meta.url))), snap = J('prices.json');
@@ -59,4 +59,11 @@ test('link trade: đúng league, đúng dòng, đúng mức tối thiểu', () =
   assert.deepEqual(['Adds (34-51) to (58-86) Physical Damage', '+(8-12) to Strength', '35% increased Movement Speed', '(10-15)% reduced Attribute Requirements'].map(least), [46, 8, 35, null]);
   const b = base('poe2', 'Sapphire Ring'), m = G.poe2.pool(b).find(e => /to maximum Life$/.test(e.m.x[0]) && e.T === 2).m, u = new URL(tradeUrl('poe2', 'HC Conquerors of Wraeclast', 'Ring', [m])), q = JSON.parse(u.searchParams.get('q')); assert.equal(u.host, 'www.pathofexile.com'); assert.equal(decodeURIComponent(u.pathname), '/trade2/search/poe2/HC Conquerors of Wraeclast'); assert.equal(q.query.filters.type_filters.filters.category.option, 'accessory.ring'); assert.match(q.query.stats[0].filters[0].id, /^explicit\.stat_\d+$/); assert.ok(q.query.stats[0].filters[0].value.min > 50);
   assert.equal(tradeUrl('poe1', 'Hardcore Covens', 'Wand', [{ x: ['x'], h: [] }]), null); const no = G.poe2.data.mods.filter(x => !x.j && !x.e && !x.d && !x.h).length; assert.ok(no < 60, `${no} mod không có mã trade`);
+});
+test('link tìm món hơn: trọng số theo mức giúp nhân vật, chỉ hiện món hơn món đang mặc, trong ngân sách', () => {
+  assert.deepEqual(['Adds (34-52) to (58-86) Physical Damage', '+(8-12) to Strength', '35% increased Movement Speed', '(10-15)% reduced Attribute Requirements', 'Cannot be Frozen'].map(middle), [57.5, 10, 35, null, null]);
+  const pool = G.poe2.pool(base('poe2', 'Sapphire Ring')), pick = re => pool.find(e => e.T === 2 && e.m.x.length === 1 && re.test(e.m.x[0])).m, life = pick(/to maximum Life$/), fire = pick(/to Fire Resistance$/), rows = [{ m: life, v: 0.05 }, { m: fire, v: 0.02 }];
+  const r = upgradeUrl('poe2', 'HC X', 'Ring', rows, { worn: 'Rarity: Rare\nA\nSapphire Ring\n--------\n+60 to maximum Life\n+20% to Fire Resistance (rune)', max: 250 }), q = JSON.parse(new URL(r.url).searchParams.get('q')), g = q.query.stats[0], w = g.filters.map(f => f.value.weight);
+  assert.equal(g.type, 'weight'); assert.deepEqual(q.sort, { 'statgroup.0': 'desc' }); assert.equal(q.query.filters.trade_filters.filters.price.max, 250); assert.ok(Math.abs(w[0] * middle(life.x[0]) - 50) < 0.5, 'dòng ở mức giữa thì điểm bằng phần mạnh lên'); assert.ok(Math.abs(g.value.min - (w[0] * 60 + w[1] * 20)) <= 1, 'mức sàn là điểm của món đang mặc');
+  assert.equal(upgradeUrl('poe2', 'HC X', 'Ring', rows.slice(0, 1)), null); assert.equal(upgradeUrl('poe2', null, 'Ring', rows), null);
 });

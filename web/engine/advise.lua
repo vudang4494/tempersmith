@@ -18,7 +18,7 @@ local function pack(o)
   local r = {}; for _, k in ipairs(STAT) do r[k] = num(o[k]) end
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e] = num(o[e .. 'Resist']) + num(o[e .. 'ResistOverCap']); r[e .. 'Max'] = num(o[e .. 'Resist']) end
   r.n = math.max(1, num(o.Bodies)); local d = crowd(o, r.n, num(o.CombinedDPS)) -- skill vừa tự đánh vừa gọi minion (Absolution of Inspiring): lấy phần lớn hơn
-  if o.Minion then local n = many(o); local m = crowd(o.Minion, n, num(o.Minion.CombinedDPS)); if m >= d then r.n, d = n, m end end; r.dps = MUTE and 0 or d; r.heal = heal(o)
+  if o.Minion then local n = many(o); local m = crowd(o.Minion, n, num(o.Minion.CombinedDPS)); if m >= d then r.n, d = n, m end end; r.dps = MUTE and 0 or d; r.heal = heal(o); r.regen, r.regenES = num(o.NetLifeRegen or o.LifeRegenRecovery), num(o.EnergyShieldRegenRecovery); for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e .. 'Dot'] = num(o[e .. 'TakenDotMult']) end -- hồi luôn có, và phần damage theo thời gian mỗi loại thật sự ăn vào máu
   local m = o.Minion; if m and num(m.PhysicalMaximumHitTaken) > 0 then local t = 0; for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t = t + math.log(math.max(1, num(m[e .. 'MaximumHitTaken']))) end; r.mob = math.exp(t / 5) end -- độ trâu của minion
   return r
 end

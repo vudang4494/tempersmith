@@ -23,7 +23,7 @@ export class Smith {
   remove(it, side) { const C = it.L.filter(m => !side || m.e.s === side); if (C.length) it.L.splice(it.L.indexOf(this.pick(C)), 1); return it; }
   /** Tình trạng của món trên bản đồ của bộ giải. */
   state(it) {
-    const F = this.F, s = F.empty(it.r); for (const m of it.L) { const c = F.cls.get(m.e) || 'o'; if (c[0] === 'h') s.t[+c[1]] = 1; else if (c[0] === 'b' && F.side[+c[1]] === m.e.s) s.t[+c[1]] = 2; else if (c[0] === 'x') s.x[+c[1]] = 1; else s[m.e.s]++; } if (it.d) s.d = 1; return s;
+    const F = this.F, s = F.empty(it.r); for (const m of it.L) { const c = F.cls.get(m.e) || 'o'; if (c[0] === 'h') s.t[+c[1]] = 1; else if (c[0] === 'b' && F.side[+c[1]] === m.e.s) s.t[+c[1]] = 2; else if (c[0] === 'x') s.x[+c[1]] = 1; else s[m.e.s]++; } if (it.d) s.d = 1; if (it.c) s.c = 1; return s;
   }
   rare(first, o) { const it = this.blank('R'), x = this.rng(), n = this.F.base.c === 'Jewel' ? x < 0.65 ? 3 : 4 : x < 8 / 12 ? 4 : x < 11 / 12 ? 5 : 6; if (first) first(it); while (it.L.length < n) if (!this.add(it, o)) break; return it; }
   /** Làm một thao tác của bộ giải. Trả về món mới, món cũ giữ nguyên. */
@@ -51,6 +51,7 @@ export class Smith {
     if (m) { const min = +m[2], side = only(m[3]); if (m[1] === 'trans') { const i = this.blank('M'); this.add(i, { min }); return i; } if (m[1] === 'regal') it.r = 'R'; if (m[1] === 'chaos') { this.remove(it, side); this.add(it, { min }); return it; } this.add(it, { min, side }); if (m[1] === 'ex2') this.add(it, { min }); return it; }
     if (id === 'base') return this.blank(); const an = /^annul(PS|P|S)?$/.exec(id); if (an) return this.remove(it, only(an[1]));
     if (id.startsWith('ess:')) { const mod = F.game.data.essences.find(z => id === `ess:${z.n}`).m[F.base.c]; it.r = 'R'; it.L.push({ e: this.pool.find(q => q.m.i === mod) }); return it; }
+    if (id.startsWith('sure:')) { this.remove(it, only(a.from)); it.L.push({ e: a.e }); it.c = 1; return it; }
     if (id.startsWith('bone:')) { // ba lựa chọn ở Well of Souls: lấy dòng cần, không có thì lấy dòng không vướng nhóm
       const min = /Ancient/.test(id) ? 40 : 0, first = this.draw(it, { src: F.desecPool, side: only(/(PS|P|S)$/.exec(id)[1]), min }); if (!first) return it; const C = [first]; while (C.length < 3) C.push(this.draw(it, { src: F.desecPool, side: first.s, min }));
       const s = this.state(it), rank = e => { const c = F.cls.get(e); return c[0] === 'h' && !s.t[+c[1]] ? 0 : c[0] === 'b' ? 2 : 1; }; C.sort((x, y) => rank(x) - rank(y)); it.L.push({ e: C[0] }); it.d = 1; return it; }

@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answer, outOf } from '../web/answer.js';
 
-const rare = { rarity: 'Rare' }, up = { good: true }, down = { bad: true }, sell = (value, gain) => ({ value, now: `${value}`, craft: gain ? { good: true, gain } : null }), junk = { none: true }, pick = d => answer({ it: rare, r: {}, ...d }).pick;
+const rare = { rarity: 'Rare' }, up = { good: true }, down = { bad: true }, sell = (value, gain) => ({ value, now: `${value}`, craft: gain ? { p: 0.4 } : null }), junk = { none: true }, pick = d => answer({ it: rare, r: {}, ...d }).pick;
 test('mặc được thì mặc, kể cả khi bán cũng có giá', () => { assert.equal(pick({ wear: up, sell: sell(400, 90) }), 'wear'); assert.equal(pick({ wear: up, sell: junk }), 'wear'); });
 test('tốt hơn nhưng chưa đủ level thì cất lại', () => assert.equal(pick({ wear: up, sell: junk, high: true }), 'later'));
-test('không mặc: craft có lời thì craft, không thì bán, không ai mua thì bỏ', () => {
+test('không mặc: có cách đáng thử thì craft, không thì bán, không ai mua thì bỏ', () => {
   assert.equal(pick({ wear: down, sell: sell(50, 20) }), 'craft'); assert.equal(pick({ wear: down, sell: sell(50) }), 'sell'); assert.equal(pick({ wear: down, sell: junk }), 'drop'); assert.equal(pick({ wear: down, sell: sell(0.4) }), 'drop'); assert.equal(pick({ r: { note: 'foreign' }, sell: sell(50) }), 'sell');
 });
 test('ngang món đang mặc và không ai mua thì khỏi đổi', () => { assert.equal(pick({ wear: {}, sell: junk }), 'spare'); assert.equal(pick({ wear: { trap: true, good: false }, sell: junk }), 'spare'); });
@@ -17,3 +17,8 @@ test('Unique: theo giá chợ; chưa giám định thì chưa nói mặc hay kh�
 test('chưa có nhân vật để so thì vẫn trả lời được phần bán', () => { const q = answer({ it: rare, sell: sell(30), hero: false }); assert.equal(q.wear.at, 'who'); assert.equal(q.pick, 'sell'); });
 test('tỉ lệ nói thành số lần đếm được', () => { assert.deepEqual([0.38, 0.95, 0.999, 1, 0.12, 0.04, 0.003, 0].map(outOf), [[4, 10], [9, 10], [10, 10], [10, 10], [1, 8], [1, 25], [1, 335], [0, 10]]); });
 test('Unique chưa có giá thì bảo xem giá, không bảo bỏ', () => { const it = { rarity: 'Unique' }; assert.equal(answer({ it, wear: down }).pick, 'check'); assert.equal(answer({ it, wear: up }).pick, 'wear'); assert.equal(answer({ it, mine: true }).pick, 'keep'); });
+test('chưa biết giá thì không bao giờ bảo bỏ: chưa giám định, influence, cluster, tính lỗi', () => {
+  const unid = { rarity: 'Rare', flags: ['unidentified'] }; let q = answer({ it: unid, wear: down, versus: { diff: -9 } }); assert.deepEqual([q.pick, q.wear.why, q.sell.why], ['check', 'unid', 'unid']);
+  for (const no of ['influence', 'cluster', 'special', 'ilvl', 'err']) for (const wear of [down, {}, undefined]) { q = answer({ it: rare, wear, sell: { no } }); assert.equal(q.pick, 'check', no); assert.equal(q.sell.why, no); }
+  assert.equal(answer({ it: rare, wear: down, sell: null }).pick, 'check'); assert.equal(answer({ it: rare, wear: up, sell: { no: 'cluster' } }).pick, 'wear');
+});

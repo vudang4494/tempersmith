@@ -20,11 +20,14 @@ export function entered(ch, D) {
 }
 /** Vừa chết. Lấy số của lần quét gần nhất để biết lúc đó app nói gì; app đã nói đủ trâu thì từ nay đòi cao hơn 15%, tối đa 60%. */
 export function died(S, ch, D, area = ch.area) {
-  const pl = S.plans?.[ch.id], j = area && pl?.base ? judge(ch.game, D, area, pl.base, pl.pen ?? -60, pl.need || NEED, margin(S, ch.game)) : null, raised = !!j?.ok; if (raised) S.margin = { ...S.margin, [ch.game]: Math.min(1.6, margin(S, ch.game) * 1.15) };
+  const pl = S.plans?.[ch.id], j = area && pl?.base ? judge(ch.game, D, area, pl.base, pl.pen ?? -60, pl.need || NEED, margin(S, ch.game)) : null, raised = !!j?.ok; if (raised) lift(S, ch.game);
   const d = { area: area ? { id: area.id, l: area.l } : null, level: ch.level, at: Date.now(), ...(j && { shot: j }), ...(raised && { raised }) }; ch.deaths = [d, ...(ch.deaths || [])].slice(0, 20); return d;
 }
+const lift = (S, game) => { S.margin = { ...S.margin, [game]: Math.min(1.6, margin(S, game) * 1.15) }; }, lower = (S, game) => { const m = margin(S, game) / 1.15, { [game]: _, ...rest } = S.margin; S.margin = m > 1.001 ? { ...rest, [game]: m } : rest; };
+/** Người chơi nói chết vì gì: 'hit' một đòn, 'many' nhiều đòn liên tiếp, 'dot' mất máu từ từ, 'other' lag hay bấm nhầm. Chỉ chết vì một đòn thì đòi trâu hơn mới đúng thuốc. */
+export function because(S, ch, why) { const d = ch.deaths?.[0]; if (!d) return null; if (d.raised && why !== 'hit') { lower(S, ch.game); delete d.raised; } else if (!d.raised && why === 'hit' && d.shot?.ok) { lift(S, ch.game); d.raised = true; } d.why = why; return d; }
 /** Bỏ lần ghi nhận chết gần nhất, trả mức cần có về như trước nếu lần đó đã nâng. */
-export function undie(S, ch) { const d = ch.deaths?.shift(); if (d?.raised) { const m = margin(S, ch.game) / 1.15; const { [ch.game]: _, ...rest } = S.margin; S.margin = m > 1.001 ? { ...rest, [ch.game]: m } : rest; } return d; }
+export function undie(S, ch) { const d = ch.deaths?.shift(); if (d?.raised) lower(S, ch.game); return d; }
 /** Đang chạy cao hơn mức chịu được không: nhìn 5 map gần nhất. safe: bậc cao nhất app xếp là an toàn. */
 export function over(ch, safe) { const L = (ch.runs?.last || []).slice(0, 5); if (L.length < 3) return null; const M = [...L].sort((a, b) => a - b)[L.length >> 1]; return M > safe ? M : null; }
 export const total = ch => Object.values(ch.runs?.n || {}).reduce((a, x) => a + x, 0);

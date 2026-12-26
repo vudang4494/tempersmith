@@ -24,7 +24,7 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 - **Vài giây là có câu trả lời đầu tiên.** Một bảng học từ 28 build khác hẳn nhau của mỗi game (`ci/make-prior.mjs`) quyết định thử món nào trước. Khoảng 170 lượt thử đầu đã có phần lớn việc đáng làm nhất; phần còn lại vẫn được thử sau. Đã tính một lần thì app nhớ, nên lần sau mở lại hay có giá mới chỉ phải tính lại tiền.
 - **Kéo ngân sách.** Muốn bắt đầu từ số tiền thì app đưa ra bộ việc đáng nhất với số tiền đó theo giá Hardcore hiện tại, xếp thứ tự, ghi rõ mỗi việc thêm được gì. Kháng chỉ tính tới trần, Mana chỉ tính tới mức nó đỡ được damage. Kế hoạch không bao giờ làm thủng kháng, thiếu chỉ số, mất Spirit, tắt aura hay chạy chậm đi.
 - **Không tính lời ảo.** Mã từ poe.ninja luôn giả định địch đang chảy máu, cháy, bị chill. Dòng nào chỉ có tác dụng lúc đó, hoặc "recently", thì không được cộng vào và được ghi rõ.
-- **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu.
+- **Giữ hay thay.** Từng ô đồ: ba dòng nào thật sự hơn món đang mặc, tự craft trung bình hết bao nhiêu. Nút *Tìm món hơn món đang mặc* mở trang trade với tới 24 dòng, mỗi dòng có điểm riêng theo mức nó giúp nhân vật này, trong tầm tiền của bạn, món giúp nhiều nhất đứng đầu. Món kém hơn món đang mặc thì không hiện.
 - **Cây passive.** Cây do chính hàm vẽ của Path of Building vẽ ra, bằng hình gốc của game. Rê chuột vào điểm nào là đọc được dòng của nó và biết nó đáng bao nhiêu trên nhân vật của bạn; tìm được theo tên hoặc chỉ số. App chỉ ra bỏ điểm nào lấy điểm nào theo từng bước, điểm còn trống nên dùng vào đâu, ghép cả hai việc trong một bộ, lên level thì lấy gì. Hồi máu, Mana còn trống và phần chống hiệu ứng xấu được giữ lại. Mã của mùa cũ được chuyển sang cây mới, app báo mất bao nhiêu điểm.
 - **Đồ Unique.** Mọi món đang có người bán ở Hardcore được mặc hẳn vào nhân vật trong Path of Building, tính cả skill món đó cho, kèm giá. Món tốt được đưa vào kế hoạch ngân sách cùng với craft và gem. Thay món đang cắm bộ 6 link thì giá gồm luôn tiền lên link. Món làm thiếu kháng, có dòng tự hại, không có lỗ gem hay ép gem thành trap, totem thì để riêng và nói rõ lý do. Bản Foulborn của PoE1 được thử với đúng những dòng đang rao bán, jewel Unique được cắm thử vào ổ đang mở, món có hàng trăm bản (Replica Dragonfang's Flight, Prism of Belief) thì thử bản của đúng skill bạn dùng.
 - **Chỉ những gì có trong phiên bản này.** App không bao giờ gợi ý một món với chỉ số cũ, hay món đã ngừng rớt. *Kho Unique của mùa* là kho hình: món nào mới, món nào vừa đổi chỉ số (số cũ gạch ngang cạnh số mới), món nào đang có người bán, món nào đã bỏ, bấm một cái là mặc thử lên nhân vật. Mã bạn dán có món của phiên bản cũ thì app gọi tên món đó và các dòng đã lỗi thời.
@@ -72,20 +72,20 @@ Bảng tự theo game đang mở, PoE1 hay PoE2, và lấy đúng nhân vật b�
 
 ## Món vừa nhặt đáng bao nhiêu?
 
-<img src="docs/panel-vi.webp" width="460" align="right" alt="Nhặt được một cây sceptre: craft một lần rồi bán. Dùng gì, mấy lần trúng, trúng thì bán được bao nhiêu">
+<img src="docs/panel-vi.webp" width="460" align="right" alt="Nhặt được một cây sceptre: bán tối đa bao nhiêu, nên thử một phát gì, mấy lần thì trúng và khi nào mới có lời">
 
 Bấm **Ctrl+C** lên món đồ trong game. Thẻ trả lời bằng một câu, món nào cũng cùng một bố cục:
 
-- **Câu trả lời** nằm trên cùng: *Mặc vào*, *Bán*, *Craft thêm rồi bán*, *Bỏ lại*. Con số bên cạnh là số tiền bạn được.
+- **Câu trả lời** nằm trên cùng: *Mặc vào*, *Bán*, *Craft thử rồi bán*, *Giám định đã*, *Bỏ đi*. Con số bên cạnh là món đó bán được tối đa bao nhiêu.
 - **Ba cửa** ở dưới: *Mặc*, *Bán*, *Craft*. Cửa nên chọn mở sẵn, bấm cửa khác để xem vì sao nó thua.
   - *Mặc* so với món đang mặc: damage, độ trâu, kháng nào tụt dưới mức tối đa.
   - *Bán* nói người mua trả tiền vì dòng nào, và mở được trang giá đang rao.
-  - *Craft* chỉ đúng một cách: dùng gì, mấy lần thì trúng ("khoảng 4 trên 10 lần"), trúng bán được bao nhiêu, trượt mất gì, tính chung mỗi lần lời bao nhiêu.
+  - *Craft* chỉ đúng một cách: dùng gì, mấy lần thì trúng ("khoảng 4 trên 10 lần"), trượt mất gì, và món trúng phải bán đắt hơn bao nhiêu thì mới có lời. Bấm một cái là mở giá đang rao của món trúng để tự so.
 - **Phần còn lại gấp gọn** trong *Xem từng dòng trên món*.
 
 Unique, orb, rune, essence và support Lineage hiện ngay giá Hardcore, nhân theo số lượng đang cầm, kèm giá 14 ngày qua nếu GGG có công bố. Unique chưa giám định thì liệt kê các món có thể ra.
 
-Với đồ Magic và Rare, con số là tiền trung bình phải bỏ ra để craft lại đúng các dòng tốt đó: dùng để so món này với món kia thì tốt, còn người mua trả bao nhiêu là do nhu cầu. Phần lời khi craft được tính dè dặt, mỗi dòng chỉ được cộng tới một mức trần. **Xem giá đang rao** mở trang trade thật trong một cửa sổ cạnh game; app không đọc trang này.
+Với đồ Magic và Rare, con số là tiền trung bình phải bỏ ra để craft lại đúng các dòng tốt đó: đó là mức trần, không phải giá bán, vì ít ai trả đắt hơn tiền tự craft. App không hứa tiền lời khi craft, vì món trúng bán được bao nhiêu thì chỉ người mua biết. Món app chưa tính được (đồ influence, cluster jewel, dòng mà orb thường không ra) thì ghi rõ là chưa biết giá, không gọi là đồ bỏ. **Xem giá đang rao** mở trang trade thật trong một cửa sổ cạnh game; app không đọc trang này.
 
 <br clear="right">
 
@@ -190,6 +190,8 @@ Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằ
 - **Nâng món nào trước.** App craft thử từng ô 40 lần, chỉ tính món thật sự hơn món đang mặc và không làm thiếu kháng hơn, rồi xếp theo phần chịu đòn thêm được cho mỗi đồng.
 - **Mọi lời khuyên craft đều theo chỗ yếu nhất.** Copy một món đồ là thấy "Chịu đòn: Sét +55%, Lửa −15%" so với món đang mặc.
 - **Tự nhận khu và level** từ file log của game, nếu bạn bật. Vào khu nguy hiểm thì cảnh báo hiện vài giây ở mép màn hình, cùng số với trang Nhân vật.
+- **Mất máu từ từ.** Mỗi giây bạn tự hồi bao nhiêu, bị boss đánh chảy máu thì mất thêm bao nhiêu trong 5 giây, và mặt đất xấu cỡ nào thì còn đứng được.
+- **Chết vì gì?** Chết xong app hỏi: một đòn, nhiều đòn liên tiếp, mất máu từ từ, hay bấm nhầm. Chỉ chết vì một đòn mới khiến app đòi trâu hơn, còn lại là cách chữa đúng kiểu chết đó.
 - **Nhập cả nhân vật bằng một lần dán** mã Path of Building: level, chỉ số, đồ đang mặc, bộ gem.
 
 Đòn boss là mức trung bình do Path of Building ước tính. Chưa tính chí mạng, modifier của bản đồ và của quái, nên đừng coi con số nào ở đây là lời hứa an toàn.

@@ -24,7 +24,7 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 - **First answers in seconds.** A table learned from 28 very different builds per game (`ci/make-prior.mjs`) decides what to try first. About 170 trials already contain most of the best changes; everything else is still tried afterwards. What was calculated once is kept, so opening the app later, or getting new prices, only recounts the money.
 - **Drag a budget.** Prefer to start from the money? You get the best set of steps for that money at current Hardcore prices, in order, with what each adds. Resistances count only up to the cap, Mana only as far as it protects you, and a plan never breaks resistances, attribute requirements, Spirit, auras or movement speed.
 - **No imaginary gains.** Codes from poe.ninja assume that enemies are bleeding, ignited and chilled. Lines that only work against such enemies, or "recently", are left out of the gain and marked.
-- **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them.
+- **Keep or replace.** For every slot: the three modifiers that would beat what you wear, and the average cost to craft them. *Find something better* opens the trade site with up to 24 modifiers weighted by what each does for this character, within your budget, best upgrade first. Items weaker than yours are left out.
 - **Passive tree.** The tree is drawn by Path of Building's own drawing code with the game's own art. Hover any passive to read it and see what it does for your character; search by name or stat. You get the points to move, step by step, what to do with unspent points, both together in one plan, and what to take on the next levels. Recovery, free Mana and ailment protection are guarded. Codes from earlier leagues are moved to the current tree, and the app says how many points were lost.
 - **Unique items.** Every Unique on sale in the Hardcore league is really equipped in Path of Building, including the skills it grants, and priced. Good ones enter the budget plan next to crafts and gems. The price includes six-linking when the item you replace holds a six-link. Items that leave you short of resistances, hurt you, have no sockets for your gems or turn them into traps or totems are kept apart, with the reason. PoE1 Foulborn versions are tried with the exact lines that are on sale, unique jewels go into your open sockets, and an item with hundreds of versions (Replica Dragonfang's Flight, Prism of Belief) is tried in the version of the skills you use.
 - **Only what exists in this version.** The app never offers a unique in stats it no longer has, or one that stopped dropping. *All uniques this league* is a picture library: what is new, what just changed (old value struck through next to the new one), what is on sale and what is gone, with a one-click trial on your character. If a code you paste wears an item from an older version, the app names the item and the outdated lines.
@@ -85,20 +85,20 @@ The board follows whichever game is in front, PoE1 or PoE2, and shows the charac
 
 ## What is this drop worth?
 
-<img src="docs/panel.webp" width="460" align="right" alt="A looted sceptre: craft it once, then sell. What to use, how often it hits, what each outcome sells for">
+<img src="docs/panel.webp" width="460" align="right" alt="A looted sceptre: what it is worth at most, one craft worth trying, how often it hits and when that pays off">
 
 Press **Ctrl+C** on any item in game. The card answers with one line, in the same layout for every item:
 
-- **The answer** is at the top: *Wear it*, *Sell it*, *Craft it, then sell*, *Leave it*. The number next to it is what you gain, in coins.
+- **The answer** is at the top: *Wear it*, *Sell it*, *Try one craft, then sell*, *Identify it first*, *Leave it*. The number next to it is what the item is worth, at most.
 - **Three doors** below it: *Wear*, *Sell*, *Craft*. The recommended one is open. Click another to see why it lost.
   - *Wear* compares the item with the one you have on: damage, toughness, resistances that drop below the cap.
   - *Sell* names the modifiers a buyer pays for and opens the live listings.
-  - *Craft* names one craft: what to use, how often it hits ("about 4 in 10"), what a hit sells for, what a miss costs you, and what one try earns on average.
+  - *Craft* names one craft: what to use, how often it hits ("about 4 in 10"), what a miss costs you, and how much more a hit has to sell for before the craft pays off. One click opens the listings for a hit, so you can check.
 - **Everything else stays folded** under *Show every modifier*.
 
 Uniques, orbs, runes, essences and Lineage supports show their Hardcore price at once, multiplied by the stack, with the last 14 days of prices when GGG publishes them. An unidentified Unique lists what it could be.
 
-For Magic and Rare items the value is what it costs on average to craft the same good modifiers again. It ranks items well, but demand decides what a buyer pays. The gain from a craft is counted cautiously, with a cap on how much one modifier may add. **See live listings** opens the real trade site in a window beside the game; the app does not read that page.
+For Magic and Rare items the value is what it costs on average to craft the same good modifiers again. That is a ceiling, not a price: few people pay more than it costs to make their own. The app does not promise a profit from crafting, because nobody but the buyers knows what a hit sells for. Items it cannot price (influence, cluster jewels, modifiers normal orbs cannot roll) say so instead of being called worthless. **See live listings** opens the real trade site in a window beside the game; the app does not read that page.
 
 <br clear="right">
 
@@ -203,6 +203,8 @@ What a video says is only a claim. Each trick here is recalculated from game dat
 - **What to upgrade first.** Every slot is test-crafted 40 times. Only crafts that beat the equipped item without leaving you shorter on resistances count, ranked by toughness gained per currency spent.
 - **Every crafting tip follows your weakest spot.** Copy an item and see "Lightning +55%, Fire −15%" against what you wear.
 - **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds, with the same numbers as the Character page.
+- **Damage over time.** What you regenerate each second, how much a bleeding boss hit takes over the next 5 seconds, and which ground effects you can stand in.
+- **What killed you?** After a death the app asks: one big hit, many hits, damage over time, or a mistake. Only the first one raises the toughness it asks for; the others get the cure that fits.
 - **Import a whole character** by pasting a Path of Building code: level, stats, equipment and gems.
 
 Boss hits are average values estimated by Path of Building. Critical hits and modifiers are not included on that page (the Map page adds them for a map you copy), so treat no number here as a promise of safety.

@@ -53,7 +53,7 @@ test('đường tối ưu rẻ hơn công thức khoá prefix, và hai con số 
   const p = planOf(a.F, a.sol), h = p.find(q => q.a.kit); assert.equal(h.a.kit.id, 'noAttack'); assert.ok(h.hit > 0.7); assert.ok(p[0].a.id === 'aug' || p[0].a.id === 'alt');
 });
 test('bộ giải khớp với craft thật ở các món khác', () => {
-  for (const [g, b, L] of [['poe1', 'Platinum Kris', [[ALL], [FIRE]]], ['poe1', 'Titan Greaves', [[/Movement Speed/, 2], [/maximum Life$/, 3], [/Fire Resistance/, 3]]], ['poe2', 'Withered Wand', [[/all Chaos Spell/, 2], [/more Spell Damage$/, 3], [/increased Cast Speed/, 3]]], ['poe2', 'Sapphire Ring', [[/Chaos Resistance/, 3], [/maximum Life/, 3]]]]) {
+  for (const [g, b, L] of [['poe1', 'Platinum Kris', [[ALL], [FIRE]]], ['poe1', 'Titan Greaves', [[/Movement Speed/, 2], [/maximum Life$/, 3], [/Fire Resistance/, 3]]], ['poe2', 'Withered Wand', [[/all Chaos Spell/, 2], [/more Spell Damage$/, 3], [/increased Cast Speed/, 3]]], ['poe2', 'Sapphire Ring', [[/Chaos Resistance/, 3], [/maximum Life/, 3]]], ['poe2', 'Emerald', [[/increased Attack Speed$/], [/^\(12-18\)% increased Critical Damage Bonus$/]]]]) {
     const { F, sol } = solve(g, b, L), r = real(F, sol, 400); assert.equal(r.bad, 0, b); assert.ok(Math.abs(r.mean - sol.cost) < Math.max(4 * r.se, sol.cost * 0.06), `${b}: craft thật ${r.mean.toFixed(0)} ± ${r.se.toFixed(0)}, bộ giải ${sol.cost.toFixed(0)}`);
   }
 });
@@ -65,4 +65,8 @@ test('món đang làm dở: biết bước kế tiếp và còn tốn bao nhiêu
   const { F, sol } = solve('poe1', 'Prophecy Wand', [[ALL], [PHYS]]), c = ctx('poe1', 'Prophecy Wand', F.ilvl), e = re => c.inst(c.all.find(x => x.l <= F.ilvl && re.test(x.m.x[0])));
   const st = (r, ...R) => ({ r, mods: R.map(e) }), g = locate(F, sol, st('R', ALL, /to maximum Mana$/, /increased Cast Speed$/, /to Intelligence$/)); assert.equal(g.a.kit.id, 'noAttack'); assert.ok(g.left < sol.cost && g.save > 0);
   assert.ok(locate(F, sol, st('R', ALL, PHYS)).done); assert.ok(Math.abs(locate(F, sol, st('R', /to maximum Mana$/, /increased Cast Speed$/)).save) < 5); assert.equal(locate(F, sol, { r: 'R', mods: [{ ...e(ALL), fr: 1 }] }).no, 'fractured');
+});
+test('jewel: Liquid Emotion chắc chắn ra dòng, nên bộ giải phải dùng tới và rẻ hơn hẳn', () => {
+  const L = [[/increased Attack Speed$/], [/^\(12-18\)% increased Critical Damage Bonus$/]], a = solve('poe2', 'Emerald', L), b = solve('poe2', 'Emerald', L, { skip: id => id.startsWith('sure:') }); assert.ok(a.sol.cost < b.sol.cost / 3, `${a.sol.cost} so với ${b.sol.cost}`);
+  assert.ok(planOf(a.F, a.sol).some(q => q.a.id.startsWith('sure:')));
 });

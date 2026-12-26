@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'; import test from 'node:test'; import { readFileSync } from 'node:fs';
-import { HITS, Pack, climb, endures } from '../web/plan.js'; import { ACTS, NEED_ACT, actOf, ahead, arrange, capOf, guard, needOf, penaltyAt, prowl, road, shift, weakest } from '../web/road.js'; import { died, entered, judge, over, placeOf, undie } from '../web/diary.js'; import { blows, levelOf } from '../web/maps.js';
+import { HITS, Pack, climb, endures } from '../web/plan.js'; import { ACTS, NEED_ACT, actOf, ahead, arrange, capOf, drain, guard, needOf, penaltyAt, prowl, road, shift, weakest } from '../web/road.js'; import { because, died, entered, judge, over, placeOf, undie } from '../web/diary.js'; import { blows, levelOf } from '../web/maps.js';
 const foes = JSON.parse(readFileSync(new URL('../web/areas/poe1.json', import.meta.url))), B = blows(foes, levelOf('poe1', 16));
 // nhân vật mỏng về vật lý: 1,7 đòn boss ở bậc 16, các loại khác 5 đòn
 const base = { Fire: 90, Cold: 90, Lightning: 90, Chaos: 40, FireMax: 75, ColdMax: 75, LightningMax: 75, ChaosMax: 75, Str: 100, Dex: 100, Int: 100, ReqStr: 90, ReqDex: 0, ReqInt: 0, Mana: 500, TotalEHP: 60000, ...Object.fromEntries(HITS.map((h, i) => [`${h}MaximumHitTaken`, B[i] * (i ? 5 : 1.7)])) };
@@ -38,4 +38,12 @@ test('nhật ký: đếm map theo bậc, chết ở nơi app xếp là đủ tr�
   const strong = { ...base, ...Object.fromEntries(HITS.map(h => [`${h}MaximumHitTaken`, 1e6])) }, S = { plans: { a: { base: strong } } }, d = died(S, ch, foes); assert.ok(d.raised && d.shot.ok && d.shot.t === 3); assert.ok(Math.abs(S.margin.poe1 - 1.15) < 1e-9); undie(S, ch); assert.equal(S.margin.poe1, undefined); assert.equal(ch.deaths.length, 0);
   S.plans.a.base = { ...strong, FireMaximumHitTaken: 10 }; const e = died(S, ch, foes); assert.ok(!e.raised && e.shot.type === 'Fire' && !S.margin.poe1); for (let i = 0; i < 9; i++) { S.plans.a.base = strong; died(S, ch, foes); } assert.ok(S.margin.poe1 <= 1.6);
   const act = judge('poe1', foes, { id: '1_5_8', l: 45 }, strong, -60); assert.equal(act.act, 5); assert.ok(act.ok); assert.equal(judge('poe1', foes, { id: 'không có' }, strong, -60), null);
+});
+test('chết vì gì: chỉ chết vì một đòn mới đòi trâu hơn, đổi ý thì mức cũng đổi theo', () => {
+  const map = Object.keys(foes.areas).find(k => /^MapWorlds/.test(k) && foes.areas[k].m), ch = { id: 'a', game: 'poe1', level: 90, area: { id: map, l: 70 } }, strong = { ...base, ...Object.fromEntries(HITS.map(h => [`${h}MaximumHitTaken`, 1e6])) }, S = { plans: { a: { base: strong } } };
+  assert.ok(died(S, ch, foes).raised); because(S, ch, 'dot'); assert.equal(S.margin.poe1, undefined); assert.equal(ch.deaths[0].why, 'dot'); because(S, ch, 'hit'); assert.ok(Math.abs(S.margin.poe1 - 1.15) < 1e-9); because(S, ch, 'hit'); assert.ok(Math.abs(S.margin.poe1 - 1.15) < 1e-9); undie(S, ch); assert.equal(S.margin.poe1, undefined);
+});
+test('mất máu từ từ: tự hồi trừ vào Bleed, số cũ chưa có thì bỏ qua', () => {
+  const st = { Life: 4000, regen: 200, PhysicalDot: 1, FireDot: 0.25, ColdDot: 0.25, LightningDot: 0.25, ChaosDot: 0.5 }; assert.equal(drain({ Life: 4000 }, 1000, 'poe1'), null);
+  const a = drain(st, 1000, 'poe1'), b = drain(st, 1000, 'poe2'); assert.equal(a.bleed, (700 - 200) * 5); assert.equal(b.bleed, (300 - 200) * 5); assert.equal(a.share, 0.625); assert.equal(a.hold.find(q => q.t === 'Fire').v, 800); assert.equal(drain({ ...st, regen: 900 }, 1000, 'poe1').bleed, 0); const w = { ...st, EnergyShield: 4000, regen: 0, regenES: 100 }; assert.equal(drain(w, 1000, 'poe2').share, 1500 / 4000, 'PoE2: Bleed bỏ qua Energy Shield'); assert.equal(drain(w, 1000, 'poe1').share, 3000 / 8000); assert.ok(drain({ ...st, regen: -50 }, 1000, 'poe1').hold.every(q => q.v === 0));
 });

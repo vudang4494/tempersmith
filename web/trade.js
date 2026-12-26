@@ -22,3 +22,17 @@ export function tradeUrl(game, league, cls, mods) {
   const q = { query: { status: { option: 'available' }, stats: [{ type: 'and', filters }], ...(type && { filters: { type_filters: { filters: { category: { option: type } } } } }) }, sort: { price: 'asc' } };
   return page(game, league, q);
 }
+const NUM = /\((-?[\d.]+)-(-?[\d.]+)\)|(-?\d+(?:\.\d+)?)/g, shape = x => x.replace(/\s*\([a-z ]+\)\s*$/i, '').replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase().trim();
+/** Con số trang trade gán cho một dòng: khoảng thì lấy giữa, "từ a đến b" thì lấy trung bình hai đầu. null: dòng không có số, hoặc càng ít càng tốt. */
+export function middle(x) {
+  if (/reduced|less |no longer/i.test(x)) return null; const n = [...x.matchAll(NUM)].map(m => m[3] != null ? +m[3] : (+m[1] + +m[2]) / 2); if (!n.length) return null; return / to \(?\d/.test(x) && n.length >= 2 ? (n[0] + n[1]) / 2 : n[0];
+}
+/** Tìm món hơn món đang mặc: mỗi dòng có một trọng số theo mức nó giúp đúng nhân vật này, trang trade tự cộng điểm và xếp từ cao xuống.
+    Cùng dạng câu hỏi mà Path of Building tạo ra. rows: [{ m, v }], v là phần mạnh lên Path of Building đo được. worn: chữ của món đang mặc. par: món đang mặc đáng bao nhiêu điểm theo Path of Building, dùng khi có vì đếm cả dòng Unique. max: ngân sách. Trả về { url, floor } hoặc null. */
+export function upgradeUrl(game, league, cls, rows, { worn = '', par = null, max = 0 } = {}) {
+  const type = CATEGORY[cls]; if (!league || !type) return null; const have = new Map(); for (const l of worn.replace(/\r/g, '').split('\n')) { const v = middle(l); if (v != null) { const k = shape(l); have.set(k, (have.get(k) || 0) + v); } }
+  const W = new Map(); for (const { m, v } of [...rows].sort((a, b) => b.v - a.v)) { if (m.x.length !== 1 || !(v > 0)) continue; const id = SAME[m.h?.[0]] || m.h?.[0], n = middle(m.x[0]), key = `${m.d ? 'desecrated' : 'explicit'}.stat_${id}`; if (!id || !(n > 0) || W.has(key) || W.size >= 24) continue; W.set(key, { w: v * 1000 / n, k: shape(m.x[0]) }); }
+  if (W.size < 2) return null; const mine = [...W.values()].reduce((x, q) => x + q.w * (have.get(q.k) || 0), 0), floor = par == null ? mine : par * 1000, round = x => +x.toPrecision(3);
+  const q = { query: { status: { option: 'available' }, stats: [{ type: 'weight', value: { min: Math.max(1, Math.round(floor)) }, filters: [...W].map(([id, q]) => ({ id, value: { weight: round(q.w) } })) }], filters: { type_filters: { filters: { category: { option: type }, rarity: { option: 'nonunique' } } }, ...(max > 0 && { trade_filters: { filters: { price: { max: Math.max(1, Math.round(max)) } } } }) } }, sort: { 'statgroup.0': 'desc' } };
+  return { url: page(game, league, q), floor: Math.round(floor), n: W.size };
+}
