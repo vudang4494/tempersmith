@@ -99,7 +99,7 @@ end
 local POOL = {}
 local function pool(base, infl, src)
   local id = base .. '|' .. table.concat(infl or {}, '+') .. '|' .. (src or '') .. '|' .. C.grade; if POOL[id] then return POOL[id] end
-  local b = BASES[base]; local tags, L, top = {}, {}, {}; for k, v in pairs(b.tags or {}) do if v then tags[k] = true end end; for _, k in ipairs(infl or {}) do local t = (b.influenceTags or {})[k]; if t then tags[t] = k end end
+  local b = BASES[base]; local tags, L, top = {}, {}, {}; for k, v in pairs(b.tags or {}) do if v and not k:find('^genesis_tree') then tags[k] = true end end; for _, k in ipairs(infl or {}) do local t = (b.influenceTags or {})[k]; if t then tags[t] = k end end
   local cap = math.floor(C.ilvl * C.g.tier); for id, m in pairs(data.itemMods[src or (TWO and 'Item' or 'Explicit')]) do if (m.type == 'Prefix' or m.type == 'Suffix') and (m.level or 1) <= cap and m.weightKey and m[1] then
     local w, by = 0, nil; for i, k in ipairs(m.weightKey) do if tags[k] or k == 'default' then w, by = m.weightVal[i] or 0, k; break end end; local up = C.g.infl and (m.affix or ''):find('Elevated') and by and by ~= 'default'
     if w > 0 or up then local key = (m.group or '') .. '|' .. m[1]:gsub('[%d%.%-%+%(%)]+', '#') .. (m[2] or ''):gsub('[%d%.%-%+%(%)]+', '#'); if not top[key] or m.level > top[key].level then top[key] = m end end end end
@@ -132,6 +132,15 @@ local function eldritch(slot, r)
     if line then best[#best + 1] = line; r.s = top end end
   r.o = { implicits = best }; r.raw = raw(r.base, {}, r.S, r.o); return r
 end
+-- Nhẫn, belt PoE2 sinh ra từ Genesis Tree có dòng riêng (+Level mọi Spell trên nhẫn, +Level Minion trên belt...). Đồ Rare thường không bao giờ ra, nên bộ dựng không được đeo
+local BORN; local plainly = function(l) return (l:gsub('%b{}', ''):gsub('[%d%.%-%+%(%)]+', '#')) end
+local function born(it)
+  if not TWO or not it or it.rarity ~= 'RARE' or not BASES[it.baseName or ''] then return false end
+  if not BORN then BORN = {}; for _, m in pairs(data.itemMods.Item) do for _, k in ipairs(m.weightKey or {}) do if k:find('^genesis_tree') then for i = 1, 8 do if type(m[i]) == 'string' then BORN[plainly(m[i])] = true end end end end end end
+  local ok = {}; for _, m in ipairs(pool(it.baseName)) do for _, l in ipairs(m.lines) do ok[plainly(l)] = true end end
+  for _, l in ipairs(it.explicitModLines or {}) do local k = plainly(l.line or ''); if BORN[k] and not ok[k] then return true end end; return false
+end
+F.born = born
 -- Rune cho đồ PoE2: từng lỗ một
 local function runes(slot, r)
   if not TWO then return r end; local b = BASES[r.base]; if NOARM[b.type] then return r end; local n = (b.type == 'Body Armour' or (b.tags or {}).twohand or (b.tags or {}).two_hand_weapon) and 2 or 1; if C.grade == 'max' and n == 2 then n = 2 end; local R = {}
@@ -365,7 +374,7 @@ local function spirit() -- minion giữ Spirit (PoE2): dùng nhiều con nhất 
 local function text(it) local L = {}; for _, g in ipairs({ it.enchantModLines or {}, it.runeModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do for _, m in ipairs(g) do if it:CheckModLineVariant(m) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line end end end; return L end
 F.hurts = function() local r = {}; for _, u in ipairs(stock()) do if hurts(u) then r[#r + 1] = u.name .. ': ' .. hurts(u) end end; return r end
 -- Tăng số này mỗi khi sửa luật: kho build bỏ bản cũ dù bản cũ có điểm cao hơn
-F.rules = 8; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
+F.rules = 9; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
 function F.view() local o = now(); local s, d = score(o); local r = { rules = F.rules, from = C and C.from, tree = latestTreeVersion, dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
   for _, k in ipairs({ 'Life', 'EnergyShield', 'Mana', 'Armour', 'Evasion', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'TotalEHP', 'EffectiveBlockChance', 'SpellSuppressionChance', 'ManaUnreserved', 'ManaCost', 'LifeCost', 'LifePerSecondCost', 'ManaPerSecondCost', 'SpiritUnreserved', 'Speed', 'CritChance', 'CritMultiplier' }) do if o[k] then r.stats[k] = num(o[k]) end end; r.tough = math.exp(tough(o))
   for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and (not nm:find('^Jewel') or build.spec.allocNodes[tonumber(nm:match('%d+')) or 0]) then local id = it.rarity == 'UNIQUE' and (it.title or '') .. ', ' .. it.baseName or nil; r.gear[#r.gear + 1] = { slot = nm, name = it.title or it.name or it.baseName, base = it.baseName, unique = id, price = id and C.price and C.price.u and C.price.u[id] and (type(C.price.u[id]) == 'table' and C.price.u[id][1] or C.price.u[id]) or nil, lines = text(it) } end end; table.sort(r.gear, function(a, b) return a.slot < b.slot end)
@@ -410,7 +419,7 @@ local function refine(a)
   local d = data.gems[a.skill]; if not d then error('không có skill này') end; local e = d.grantedEffect; C.effect = e.id; C.skill = e; BUFF = nil; C.isMinion = has(e, SkillType.Minion) or has(e, SkillType.CreatesMinion) or e.minionList and #e.minionList > 0 or false; C.round = 2
   local top; for i, sd in ipairs(a.seeds) do C.tell('seed', i, #a.seeds, sd.name); wipeGlobalCache(); collectgarbage(); C.mode, C.limit, C.count, C.minions = nil, nil, nil, nil; loadBuildFromXML(sd.xml, 'x'); sync(); rageRule(); local L = build.skillsTab.socketGroupList; local m = build.mainSocketGroup or 1; if m > 1 and L[m] then L[1], L[m] = L[m], L[1]; build.mainSocketGroup = 1 end
     local G = L[1]; local turn; for k = 2, #G.gemList do local x = G.gemList[k]; local t = x.gemData and turns(x.gemData.grantedEffect); if t then turn = t end end; C.mode = turn or 'Native'
-    if not sd.own then G.gemList[1] = gem(a.skill, d.naturalMaxLevel or 20); local pt = PART[d.name]; if pt then G.gemList[1].skillPart = pt end; build.skillsTab:ProcessSocketGroup(G) end; sync(); rebind(); dear(); if TWO and C.isMinion then spirit() end
+    if not sd.own then G.gemList[1] = gem(a.skill, d.naturalMaxLevel or 20); local pt = PART[d.name]; if pt then G.gemList[1].skillPart = pt end; build.skillsTab:ProcessSocketGroup(G) end; sync(); rebind(); dear(); for _, slot in ipairs({ 'Ring 1', 'Ring 2', 'Belt', 'Body Armour' }) do if born(worn(slot)) then wear(slot, nil); sync() end end; if TWO and C.isMinion then spirit() end
     if not sd.own then links(math.max(5, math.min(5, #G.gemList)), C.grade ~= 'max') end; local v = eval(); if damage(now()) > 0 and (not top or v > top[1]) then top = { v, F.xml(), C.mode, sd.name, C.count, C.minions } end end
   if not top then error('không khuôn nào dùng được cho skill này') end
   C.mode, C.count, C.minions = top[3], top[5], top[6]; reopen(top[2]); C.from = top[4]; C.milestone(); local native = C.grade ~= 'max'; local nl = 5

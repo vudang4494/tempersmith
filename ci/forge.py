@@ -61,6 +61,25 @@ def hits_of(st, dmg, game, grade):
     """Chỗ yếu nhất chịu được mấy đòn trung bình của boss map: bậc 16 (PoE1) hay 15 (PoE2), nhân vật mới vào endgame thì bậc 10. Cùng thước với bossHits trong web/maps.js."""
     lv = {'poe1': 77, 'poe2': 74}[game] if grade == 'start' else {'poe1': 83, 'poe2': 79}[game]; L = [st[f'{k}MaximumHitTaken'] / (6 * dmg[lv - 1] * (0.4 if k == 'Chaos' else 1)) for k in ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos') if st.get(f'{k}MaximumHitTaken', 0) > 0]
     return round(min(L), 2) if L else 0
+def born_lines(web):
+    """Dòng chỉ có trên nhẫn, belt sinh ra từ Genesis Tree (PoE2): đồ Rare thường không bao giờ ra."""
+    flat = lambda l: re.sub(r'[\d.\-+()]+', '#', re.sub(r'\{[^}]*\}', '', l.strip())); L = {'Ring': set(), 'Belt': set()}
+    for slot, tag in (('Ring', 'ring'), ('Belt', 'belt')):
+        ok, all_ = set(), set()
+        for m in json.load(open(f'{web}/data/poe2.json'))['mods']:
+            if m['t'] not in ('P', 'S') or m.get('d') or m.get('e'): continue
+            first = lambda T: next((w for t, w in m['w'] if t in T), 0); X = {flat(x) for x in m['x']}
+            if first({tag, 'default'}): ok |= X
+            elif first({tag, 'default', 'genesis_tree_caster', 'genesis_tree_minion'}): all_ |= X
+        L[slot] = all_ - ok
+    return L, flat
+def illegal(code, rule):
+    """Build đang đeo món Rare có dòng của Genesis Tree. Kho làm trước luật 9 còn sót loại này."""
+    L, flat = rule; x = zlib.decompress(base64.urlsafe_b64decode(code + '=' * (-len(code) % 4))).decode('utf-8'); it = {m[1]: m[2] for m in re.finditer(r'<Item id="(\d+)"[^>]*>(.*?)</Item>', x, re.S)}
+    for m in re.finditer(r'<Slot ([^>]*)/>', x):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', m[1])); k = a.get('name', '').split(' ')[0]; r = it.get(a.get('itemId'), '')
+        if k in L and 'Rarity: RARE' in r and any(flat(l) in L[k] for l in r.split('\n')): return True
+    return False
 def merge(parts, out, web, prev=''):
     """Gộp build mới vào kho đang có. Giữ bản cũ khi bản mới không hơn, trừ khi bản cũ đã quá 5 ngày hoặc của phiên bản Path of Building trước."""
     os.makedirs(out, exist_ok=True); info = json.load(open(f'{web}/engine/info.json')); prices = json.load(open(f'{web}/prices.json')); now = int(time.time() // 86400); old = json.load(open(f'{prev}/index.json')) if prev and os.path.exists(f'{prev}/index.json') else {'games': {}}
@@ -71,10 +90,12 @@ def merge(parts, out, web, prev=''):
             if m and f.endswith('.json'):
                 b = json.load(open(os.path.join(d, f)))
                 if b.get('code') and b.get('dps', 0) > 1000 and b.get('asc') not in (None, '', 'None'): fresh.setdefault((m[1], b['grade']), {})[b['id']] = b
+    rule = born_lines(web)
     for game in ('poe1', 'poe2'):
         ver = info[game]['version']; dmg = json.load(open(f'{web}/areas/{game}.json'))['dmg']; L = []; had = {(x['id'], x['q']): x for x in (old['games'].get(game) or {}).get('list', [])}
         for q in GRADES:
             keep = {i: x for (i, g), x in had.items() if g == q and x.get('f') and os.path.exists(f"{prev}/{game}/{q}/{x['f']}.json")}; mine = {}
+            if game == 'poe2': keep = {i: x for i, x in keep.items() if x.get('r', 0) >= 9 or not illegal(json.load(open(f"{prev}/{game}/{q}/{x['f']}.json"))['code'], rule)}
             for i, b in fresh.get((game, q), {}).items():
                 h = head_of(b, now, ver); o = keep.get(i)
                 if o and o.get('tr') in (None, '', h['tr']) and o['r'] == h['r'] and now - o['day'] < 5 and h['score'] < o['score'] - 0.01: continue

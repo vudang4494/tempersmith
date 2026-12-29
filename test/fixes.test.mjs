@@ -27,6 +27,14 @@ test('bộ dựng: hạng Hardcore tránh món và support tự hại; Rage khô
 test('PoE2: lấy đủ phần thưởng campaign, 110 Spirit, không tính vào điểm passive', async () => {
   const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Comet' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); local n = 0; for _, q in pairs(build.spec.allocNodes) do if q.isQuestReward then n = n + 1 end end; return require('dkjson').encode({ err = s.error, n = n, spirit = build.calcsTab.mainOutput.Spirit, used = (build.spec:CountAllocNodes()) })`)); assert.equal(r.err, undefined); assert.equal(r.n, 19); assert.equal(r.used, 0); assert.ok(r.spirit >= 110, `${r.spirit}`);
 });
+test('PoE2: đồ Rare thường không có dòng riêng của Genesis Tree; nhân vật mẫu lỡ đeo thì nhận ra', async () => {
+  const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Ball Lightning' and not d.grantedEffect.support then id = i end end; FORGE.start({ skill = id, grade = 'max', every = 5 })
+    local r = { lines = {}, born = {} }; for _, b in ipairs({ 'Plate Belt', 'Heavy Belt', 'Sapphire Ring', 'Biostatic Ring', 'Bloodstone Amulet' }) do local t = {}; for _, m in ipairs(FORGE.pool(b)) do t[#t + 1] = m.lines[1] end; r.lines[b] = t end
+    local function one(base, ...) return FORGE.born(new('Item'):Item(table.concat({ 'Rarity: RARE', 'X', base, 'Item Level: 82', 'Implicits: 0', ... }, '\\n'))) and 1 or 0 end
+    r.born = { one('Plate Belt', '+2 to Level of all Minion Skills'), one('Sapphire Ring', '+1 to Level of all Spell Skills'), one('Plate Belt', '+120 to maximum Life', '+35% to Fire Resistance'), one('Sapphire Ring', '+90 to maximum Mana', '30% increased Lightning Damage') }; return require('dkjson').encode(r)`));
+  const level = b => r.lines[b].filter(x => /Level of all/.test(x)); for (const b of ['Plate Belt', 'Heavy Belt', 'Sapphire Ring', 'Biostatic Ring']) { assert.ok(r.lines[b].length > 10, b); assert.deepEqual(level(b), [], b); }
+  assert.ok(level('Bloodstone Amulet').length >= 4); assert.deepEqual(r.born, [1, 1, 0, 0]);
+});
 test('skill chỉ hiện damage trung bình (Sunder): app đo DPS, nên tốc độ đánh và vũ khí thứ hai có giá trị', async () => {
   const M = await open('poe2'), r = JSON.parse(M.run(`local id; for i, d in pairs(data.gems) do if d.name == 'Sunder' and not d.grantedEffect.support then id = i end end; local s = FORGE.start({ skill = id, every = 5 }); build.calcsTab:BuildOutput(); local o, e = build.calcsTab.mainOutput, build.calcsTab.mainEnv.player.mainSkill
     return require('dkjson').encode({ err = s.error, per = e.skillData.perUse and true or false, avg = e.skillData.showAverage or false, all = o.CombinedDPS, hit = o.AverageDamage, total = o.TotalDPS })`));
