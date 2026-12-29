@@ -20,7 +20,7 @@ import { poe2 } from './rules-poe2.js';
 import { bigHits, breaksCap, change, foes, holes, itemGives, killers, linesGive, multipliers, put, ready, sheetOf, stateGives, toughness } from './survive.js';
 
 export const HOST = !!window.TEMPERSMITH, RULES = { poe1, poe2 }, G = {}, GEMS = {};
-const ME = Math.random().toString(36).slice(2);
+export const ME = Math.random().toString(36).slice(2);
 export const T = (vi, en) => S.lang === 'vi' ? vi : en, L = a => S.lang === 'vi' ? a[0] : a[1];
 /** Thứ tiếng của các dòng mod: người chơi tiếng Việt có thể giữ nguyên văn tiếng Anh như trong game. */
 export const ML = () => S.lang === 'vi' && !S.raw ? 'vi' : 'en';

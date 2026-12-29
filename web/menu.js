@@ -4,6 +4,7 @@ import { GEMS, HOST, LANGS, S, T, areaName, art, char, clock, h, langNow, priceT
 import { coinPic, framePic, gemPic, heroUrl, itemPic, mapPic } from './art.js';
 import { planOf, viewNow } from './me-ui.js';
 import { treeOf } from './tree-ui.js';
+import { updateButton } from './update-ui.js';
 
 const GAME = { poe1: 'PoE1', poe2: 'PoE2' };
 /** Tranh tròn của nhân vật. */
@@ -17,7 +18,7 @@ function counts(ch) {
   const t = treeOf(ch, P.p.taste); if (t?.free) out.tree = T(`trống ${t.free}`, `${t.free} free`); return out;
 }
 /** game: trạng thái game đang mở { on, game } do bản Windows báo; near: bảng cạnh game có bật không. */
-export function menu({ page, go, newer, game, near, pickChar, setLang, redraw, update }) {
+export function menu({ page, go, game, near, pickChar, setLang, redraw, fail }) {
   const ch = char(), g = ch.game, v = viewNow(), N = counts(ch), main = GEMS[g]?.get(ch.mainSkill) ? ch.mainSkill : g === 'poe2' ? 'Comet' : 'Fireball', old = Date.now() - priceTime(g) > 12 * 36e5;
   const me = k => page === 'me' && (ch.code ? v === k : k === 'gear'), close = () => document.body.classList.remove('menu-open');
   const item = (on, pic, name, short, f, n = '', cls = '') => h('button', { className: `mi ${cls}`, 'aria-current': on ? 'page' : null, title: name, onclick: () => { close(); f(); } }, h('span', { className: 'ic' }, pic || ''), h('span', { className: 'lb' }, name), h('span', { className: 'sh' }, short), n ? h('small', null, n) : '');
@@ -31,7 +32,7 @@ export function menu({ page, go, newer, game, near, pickChar, setLang, redraw, u
       group(T('Đi map', 'Mapping'), item(page === 'map', mapPic(g, 11, g === 'poe1' ? 'white' : ''), g === 'poe2' ? 'Waystone' : 'Map', 'Map', () => go('map'), N.map), item(page === 'live', coinPic(g, 'Vaal Orb'), T('Khu đang đánh', 'Current area'), T('Khu', 'Area'), () => go('live'))),
       group('Craft', item(page === 'item' || page === 'slot', coinPic(g, 'Scroll of Wisdom'), T('Soi một món', 'Check an item'), T('Soi', 'Check'), () => go('item')), item(page === 'force', coinPic(g, "Blacksmith's Whetstone"), T('Lò rèn', 'Forge'), T('Lò rèn', 'Forge'), () => go('force')), item(page === 'tips', coinPic(g, 'Orb of Alchemy'), T('Kèo và mẹo', 'Finds and tips'), T('Kèo', 'Tips'), () => go('tips')), item(page === 'kho', coinPic(g, 'Orb of Transmutation'), T('Nguyên liệu', 'Materials'), T('Kho', 'Stock'), () => go('kho')), item(page === 'san', coinPic(g, 'Exalted Orb'), T('Sàn giá', 'Market'), T('Sàn', 'Market'), () => go('san'))),
       group(T('Khởi đầu mới', 'Start fresh'), item(page === 'new', framePic(g, 'mid') || coinPic(g, 'Exalted Orb'), T('Dựng build mới', 'Build a character'), T('Dựng', 'Build'), () => go('new')))),
-    h('div', { className: 'mfoot' }, newer ? h('button', { className: 'mi newer', onclick: update }, h('span', { className: 'lb' }, T(`Có bản mới ${newer}`, `New version ${newer}`)), h('span', { className: 'sh' }, T('Bản mới', 'Update'))) : '',
+    h('div', { className: 'mfoot' }, updateButton(redraw, fail),
       h('button', { className: `mi near${game?.on ? ' seen' : ''}${near ? '' : ' offn'}`, 'aria-current': page === 'near' ? 'page' : null, title: T('Bảng nổi cạnh game', 'Board next to the game'), onclick: () => { close(); go('near'); } }, h('i', { className: 'dot' }), h('span', { className: 'lb' }, T('Cạnh game', 'Beside the game'), h('small', null, live)), h('span', { className: 'sh' }, 'Game')),
       h('div', { className: 'mset' }, h('button', { className: `quiet${old ? ' warn' : ''}`, 'aria-current': page === 'settings' ? 'page' : null, title: T('Giá và cài đặt', 'Prices and settings'), onclick: () => { close(); go('settings'); } }, art('gear'), h('span', null, `${T('Giá', 'Prices')} ${clock(priceTime(g)).replace(/^.* (?=\d+:\d+)/, m => old ? m : '')}`)), h('select', { className: 'lang', 'aria-label': T('Ngôn ngữ', 'Language'), onchange: e => { setLang(e.target.value); redraw(); } }, LANGS.map(([k, n]) => h('option', { value: k, selected: k === langNow() }, n)))),
       h('p', { className: 'legal' }, "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."))];

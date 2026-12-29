@@ -328,6 +328,16 @@ func openBrowser(link string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", link).Start()
 }
 
+// outlive chờ bản cũ thoát hẳn rồi bản mới mới mở, để không tranh nhau khoá và thư mục WebView2.
+func outlive(pid int) {
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+	if err != nil {
+		return // đã thoát rồi
+	}
+	defer windows.CloseHandle(h)
+	_, _ = windows.WaitForSingleObject(h, 20_000)
+}
+
 func runHost(a *app, link string, browser bool) {
 	name, _ := windows.UTF16PtrFromString("Local\\Tempersmith")
 	if _, err := windows.CreateMutex(nil, false, name); err == windows.ERROR_ALREADY_EXISTS && !browser {
@@ -338,6 +348,10 @@ func runHost(a *app, link string, browser bool) {
 		return
 	}
 	a.open, a.clip = openBrowser, writeClipboard
+	if exe, err := os.Executable(); err == nil {
+		a.up.exe, a.up.quit = exe, func() { os.Exit(0) }
+		go a.up.sweep(filepath.Join(a.dir, "update"))
+	}
 	awake()
 	if !browser {
 		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1360, Height: 900, Center: true, IconId: 2}}); v != nil {
@@ -392,6 +406,7 @@ func runHost(a *app, link string, browser bool) {
 			} else {
 				go watchCopies(a, ctrlC, func(point) {})
 			}
+			a.up.quit = func() { v.Dispatch(v.Terminate) }
 			front()
 			v.Run()
 			return

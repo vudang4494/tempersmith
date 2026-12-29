@@ -229,6 +229,8 @@ Download `Tempersmith.exe` from [Releases](../../releases) and run it. No instal
 
 The file is not code-signed, so SmartScreen may warn you. Compare it with `SHA256SUMS.txt`, or build it yourself. Every release is built from this repository by GitHub Actions.
 
+**Updates.** From 0.27.0 the app updates itself: it checks when it starts and every half hour, downloads the new version in the background, checks its SHA-256, runs it once to make sure it works, then swaps the program file. The next start is the new version, or press *Restart* in the menu. It never closes while you play, and your characters stay. Turn it off under *Prices and settings*. Version 0.26.0 and older need one last download by hand.
+
 Run the game in *Windowed Fullscreen* so the board and the panel can appear on top. **Ctrl+Alt+C** copies tiers and affix types too and gives the most accurate read.
 
 ## Fair play

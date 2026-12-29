@@ -1,26 +1,18 @@
-**Gear you can really find, +Level of Skills, and which Rares to back off from**
+**The app now updates itself**
 
-**Please update.** *Build from scratch* was dressing characters in items the game never makes, so their damage was too high.
+**One last download by hand.** Versions up to 0.26.0 cannot update themselves. Download this one, close the old app, run the new file. From here on it is automatic.
 
-**Fixed**
-- **Impossible items.** Two modifiers of the same group never share an item, such as +2 Spell and +2 Projectile Skills on one amulet, or Spell and Fire Damage on one PoE1 wand. The app used a hand-copied group table that missed pairs, and the builder did not use it at all. Groups now come straight from the game files, everywhere in the app. The library has been corrected.
-- **Items nobody has.** PoE2 Hardcore builds had five top-tier lines on almost every rare. Players wear about two. A rare in a build may now be no harder to find than what Hardcore players wear: the reference is 254 rares on 30 Hardcore ladder characters. Older builds are replaced over the next days.
-- **Boots without movement speed.** The builder now values it.
-- **Hidden buttons.** *Open this character* and *Copy Path of Building code* were cut off at common window sizes.
-
-**New**
-- **+Level of Skills** on the character page: what one more level is worth to you, which slots can still give more, what crafting that line costs, and a trade link. Slots that can never roll it are named.
-- **Which Rares to back off from (PoE2).** Count the "Extra … Damage" lines above a Rare. The app says how many you can take at your map tier, now and after the plan.
-- **Every rare says how hard it is to find** in *Build from scratch*, and which line makes it so.
+- **New versions arrive by themselves.** The app checks when it starts and every half hour, and downloads in the background. A broken connection continues where it stopped.
+- **Checked before use.** The SHA-256 must match the release, and the new program has to start and report the right version. If any step fails, the version you have stays in place.
+- **Your game is never interrupted.** The app does not close by itself. The next start is the new version, or press *Restart* at the bottom of the menu. Characters and settings are kept.
+- **You can turn it off** under *Prices and settings*, where you also see the running version and a button to check now.
 
 **Tiếng Việt**
-- **Nên cập nhật.** Phần *Dựng từ số 0* cho nhân vật mặc những món game không bao giờ làm ra, nên damage bị thổi lên.
-- **Món không thể có.** Hai dòng cùng nhóm không bao giờ nằm chung một món, ví dụ +2 Spell và +2 Projectile Skills trên một amulet. Nay nhóm mod lấy thẳng từ file game, dùng cho cả app. Kho build đã sửa lại.
-- **Món gần như không ai có.** Build Hardcore PoE2 từng có năm dòng bậc cao nhất trên hầu hết món Rare, trong khi người chơi thật mặc khoảng hai. Nay món Rare trong build không được khó kiếm hơn đồ người chơi Hardcore đang mặc, so với 254 món trên 30 nhân vật. Build cũ được thay dần trong vài ngày tới.
-- **Nút bị che.** *Mở nhân vật này trong app* và *Chép mã Path of Building* từng bị cắt mất ở cỡ cửa sổ thường gặp.
-- **+Level skill** ở trang Nhân vật: thêm một level đáng bao nhiêu với bạn, ô nào còn lên được, craft dòng đó hết bao nhiêu, kèm nút tìm mua.
-- **Con Rare nào thì đừng lao vào (PoE2).** Đếm dòng "Extra … Damage" trên đầu con Rare, app nói bạn chịu được tối đa mấy dòng ở bậc map đang nhắm.
-- **Món Rare nào trong build cũng ghi khó kiếm tới đâu**, và dòng nào làm nó khó.
+- **App tự lên bản mới.** Bản 0.26.0 trở về trước chưa tự lên được, nên bạn tải tay lần này là lần cuối: tắt app cũ, chạy file mới.
+- **Tải ngầm lúc mở app và mỗi nửa giờ.** Mạng đứt thì tải tiếp chỗ đang dở.
+- **Kiểm rồi mới dùng.** File phải đúng SHA-256 và chạy được trên máy bạn. Hỏng ở bước nào thì bản đang dùng vẫn còn nguyên.
+- **Không tự đóng lúc bạn đang chơi.** Lần mở tới là bản mới, hoặc bấm *Mở lại* ở cuối menu. Nhân vật và cài đặt giữ nguyên.
+- **Tắt được** ở trang *Giá và cài đặt*.
 
 **Limits.** The 30 reference characters all play Earthshatter, so weapons and shields are compared less exactly than the other slots. PoE2 modifier odds are community estimates, because GGG does not publish them. Asking for 3 hits against a Rare is the app's own safety margin, in a white map. For Magic and Rare items the number is the cost of crafting the same modifiers again, not what a buyer will pay. The weighted trade search has the same form Path of Building uses, but has not been tried on the live site yet. The Hardcore market is thin, so check the live listings before selling something expensive.
 

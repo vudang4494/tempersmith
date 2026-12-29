@@ -54,6 +54,7 @@ type app struct {
 	subs map[chan event]struct{}
 
 	pobLock sync.Mutex // mỗi lúc chỉ một lần cập nhật Path of Building
+	up      upgrade    // tự cập nhật chương trình (update.go)
 
 	logMu   sync.Mutex
 	logStop chan struct{}
@@ -162,37 +163,6 @@ func tradeLink(s string) string {
 	return u.String()
 }
 
-var releaseAPI = "https://api.github.com/repos/" + repo + "/releases/latest"
-
-// latest cho biết có bản mới hơn bản đang chạy không. Không có mạng thì trả lỗi, giao diện bỏ qua.
-func (a *app) latest(w http.ResponseWriter, r *http.Request) {
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, releaseAPI, nil)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	req.Header.Set("User-Agent", "Tempersmith/"+version)
-	res, err := client.Do(req)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
-		return
-	}
-	defer res.Body.Close()
-	var rel struct {
-		Tag string `json:"tag_name"`
-	}
-	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&rel) != nil {
-		http.Error(w, two("GitHub trả mã "+res.Status, "GitHub answered "+res.Status), http.StatusBadGateway)
-		return
-	}
-	out := map[string]string{"version": version, "newer": ""}
-	if newer(rel.Tag, version) {
-		out["newer"] = rel.Tag
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(out)
-}
-
 // newer so hai số phiên bản dạng 1.2.3. Bản tự build (dev) không bị nhắc.
 func newer(tag, have string) bool {
 	parse := func(s string) (v [3]int, ok bool) {
@@ -244,12 +214,13 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func fail(w http.ResponseWriter, err error) { http.Error(w, err.Error(), http.StatusBadRequest) }
+
 func (a *app) routes() http.Handler {
 	sub, err := fs.Sub(webFS, "web")
 	if err != nil {
 		panic(err) // lỗi lúc build, không thể xảy ra khi chạy
 	}
-	fail := func(w http.ResponseWriter, err error) { http.Error(w, err.Error(), http.StatusBadRequest) }
 	m := http.NewServeMux()
 	m.Handle("/", http.FileServerFS(sub))
 	for path, file := range map[string]string{"GET /{$}": "web/index.html", "GET /panel.html": "web/panel.html", "GET /dock.html": "web/dock.html"} {
@@ -365,7 +336,7 @@ func (a *app) routes() http.Handler {
 	})
 	a.dockRoutes(m)
 	a.shotRoutes(m)
-	m.HandleFunc("GET /api/version", a.latest)
+	a.updateRoutes(m)
 	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) { // chỉ mở trang tải bản mới hoặc trang tìm đồ của GGG
 		b, err := io.ReadAll(io.LimitReader(r.Body, 8192))
 		link := "https://github.com/" + repo + "/releases/latest"
@@ -409,16 +380,21 @@ func newApp(dir string) (*app, net.Listener, string, error) {
 		return nil, nil, "", errors.Join(err, ln.Close())
 	}
 	a := &app{dir: dir, token: hex.EncodeToString(key), host: ln.Addr().String(), subs: map[chan event]struct{}{}}
+	a.up.probe = askVersion
 	return a, ln, "http://" + a.host + "/" + a.token + "/", nil
 }
 
 func main() {
 	browser := flag.Bool("browser", false, "open in the browser instead of its own window (mở bằng trình duyệt)")
 	show := flag.Bool("version", false, "print the version and exit (in phiên bản rồi thoát)")
+	after := flag.Int("after", 0, "wait for this process to exit first, used when updating (dùng khi tự cập nhật)")
 	flag.Parse()
 	if *show {
 		fmt.Println("Tempersmith", version)
 		return
+	}
+	if *after > 0 {
+		outlive(*after)
 	}
 	cfg, err := os.UserConfigDir()
 	if err != nil {
@@ -427,6 +403,9 @@ func main() {
 	a, ln, link, err := newApp(filepath.Join(cfg, "Tempersmith"))
 	if err != nil {
 		fatal(err)
+	}
+	if *browser {
+		a.up.args = []string{"-browser"}
 	}
 	srv := &http.Server{Handler: a.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {

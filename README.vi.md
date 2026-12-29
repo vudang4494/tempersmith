@@ -215,6 +215,8 @@ Tải `Tempersmith.exe` ở mục [Releases](../../releases) rồi chạy, khôn
 
 File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có thể đối chiếu với `SHA256SUMS.txt` hoặc tự build. Mọi bản phát hành đều do GitHub Actions build từ chính repo này.
 
+**Lên bản mới.** Từ 0.27.0 app tự lên bản: kiểm lúc mở app và mỗi nửa giờ, tải ngầm bản mới, kiểm SHA-256, chạy thử một lần cho chắc rồi thay file chương trình. Lần mở app tới là bản mới, hoặc bấm *Mở lại* ở cuối menu. App không tự đóng lúc bạn đang chơi, nhân vật vẫn còn nguyên. Tắt được ở trang *Giá và cài đặt*. Bản 0.26.0 trở về trước cần tải tay một lần cuối.
+
 Đặt game ở chế độ *Windowed Fullscreen* để bảng cạnh game và bảng cạnh chuột nổi lên trên được. Bấm **Ctrl+Alt+C** thì game ghi thêm bậc và loại dòng, app đọc chính xác nhất.
 
 ## Chơi đúng luật

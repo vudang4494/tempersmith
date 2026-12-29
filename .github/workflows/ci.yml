@@ -26,7 +26,7 @@ jobs:
           for g in poe1 poe2; do python3 ci/engine/unpack.py web/engine/$g.pack /tmp/$g && python3 ci/forge.py smoke $g /tmp/$g; done
   windows:
     runs-on: windows-latest
-    timeout-minutes: 24
+    timeout-minutes: 32
     needs: engine
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +47,10 @@ jobs:
         shell: pwsh
         run: ./ci/smoke.ps1
         timeout-minutes: 12
+      - name: The program updates itself
+        shell: pwsh
+        run: ./ci/update.ps1
+        timeout-minutes: 8
       - uses: actions/upload-artifact@v4
         if: always()
         with:
