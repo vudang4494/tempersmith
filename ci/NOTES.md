@@ -6,6 +6,7 @@
 - **Impossible items.** Two modifiers of the same group never share an item, such as +2 Spell and +2 Projectile Skills on one amulet, or Spell and Fire Damage on one PoE1 wand. The app used a hand-copied group table that missed pairs, and the builder did not use it at all. Groups now come straight from the game files, everywhere in the app. The library has been corrected.
 - **Items nobody has.** PoE2 Hardcore builds had five top-tier lines on almost every rare. Players wear about two. A rare in a build may now be no harder to find than what Hardcore players wear: the reference is 254 rares on 30 Hardcore ladder characters. Older builds are replaced over the next days.
 - **Boots without movement speed.** The builder now values it.
+- **Hidden buttons.** *Open this character* and *Copy Path of Building code* were cut off at common window sizes.
 
 **New**
 - **+Level of Skills** on the character page: what one more level is worth to you, which slots can still give more, what crafting that line costs, and a trade link. Slots that can never roll it are named.
@@ -16,6 +17,7 @@
 - **Nên cập nhật.** Phần *Dựng từ số 0* cho nhân vật mặc những món game không bao giờ làm ra, nên damage bị thổi lên.
 - **Món không thể có.** Hai dòng cùng nhóm không bao giờ nằm chung một món, ví dụ +2 Spell và +2 Projectile Skills trên một amulet. Nay nhóm mod lấy thẳng từ file game, dùng cho cả app. Kho build đã sửa lại.
 - **Món gần như không ai có.** Build Hardcore PoE2 từng có năm dòng bậc cao nhất trên hầu hết món Rare, trong khi người chơi thật mặc khoảng hai. Nay món Rare trong build không được khó kiếm hơn đồ người chơi Hardcore đang mặc, so với 254 món trên 30 nhân vật. Build cũ được thay dần trong vài ngày tới.
+- **Nút bị che.** *Mở nhân vật này trong app* và *Chép mã Path of Building* từng bị cắt mất ở cỡ cửa sổ thường gặp.
 - **+Level skill** ở trang Nhân vật: thêm một level đáng bao nhiêu với bạn, ô nào còn lên được, craft dòng đó hết bao nhiêu, kèm nút tìm mua.
 - **Con Rare nào thì đừng lao vào (PoE2).** Đếm dòng "Extra … Damage" trên đầu con Rare, app nói bạn chịu được tối đa mấy dòng ở bậc map đang nhắm.
 - **Món Rare nào trong build cũng ghi khó kiếm tới đâu**, và dòng nào làm nó khó.
