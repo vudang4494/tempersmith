@@ -41,6 +41,9 @@ export const tryMaps = async (ch, list, wear = null) => { await here(ch); return
 export const fixMap = async (ch, scene, list, all) => { await here(ch); return send('fix', { scene, list, all }); };
 export const tryItems = async (ch, list) => { await here(ch); return send('try', { list }); };
 export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, jewels, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (!ch.byHand) sheetFrom(stats, ch); if (gear) { E.info.gear = gear; E.info.jewels = jewels; } if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
+/** +Level kỹ năng: hỏi một lần cho mỗi trạng thái nhân vật. */
+let lv = { k: '' };
+export function levelsOf(ch, done) { const k = `${E.key}|${ch.done?.length || 0}|${E.info?.main}|${priceSnap(ch.game).plan}`; if (lv.k === k) return lv.r; if (!holds(ch) || E.at !== 'ready') return null; lv = { k, r: null }; const mine = lv; send('levels', { game: ch.game, P: market(ch.game) }).then(r => { mine.r = r || { none: true }; done(); }, e => { mine.r = { none: true, err: e.message }; done(); }); return null; }
 /** Mặc thử một món bất kỳ trong sổ tra Unique. */
 export const fit = async (ch, x) => { await here(ch); return send('fit', x); };
 export const checkPlan = async (ch, steps, list, taste, said) => { await here(ch); return send('check', { steps: steps.map(({ kind, slot, socket, name, place, dmg, tough, try: t }) => ({ kind, slot, socket, name, place, dmg, tough, try: t })), list, taste, said }); };

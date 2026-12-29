@@ -26,9 +26,10 @@ local function rageRule() for _, g in ipairs(GONE) do table.insert(g[1], g[2]) e
 
 -- ---------- Ba hạng ----------
 -- start: vừa vào endgame, đồ rẻ. hard: chơi Hardcore lâu dài. max: trần damage, đồ roll đẹp nhất.
+-- fit (PoE2): món Rare không được khó kiếm hơn đồ người chơi Hardcore đang mặc. 1: ngang món ở giữa, 2: ngang món tốt hơn ba phần tư. tops: tối đa mấy dòng ở hai bậc cao nhất
 local GRADE = {
-  start = { need = 0.6, lvl = 85, wT = 0.9, roll = 0.5, tier = 0.78, affix = 4, uniq = { 30, 12 }, clean = true, flask = 3, awk = false, infl = false, jewel = 3 },
-  hard = { need = 1, lvl = 94, wT = 1.0, roll = 0.5, tier = 0.88, affix = 5, uniq = { 760, 400 }, clean = true, flask = 4, awk = false, infl = false, jewel = 4 },
+  start = { need = 0.6, lvl = 85, wT = 0.9, roll = 0.5, tier = TWO and 0.9 or 0.78, affix = TWO and 6 or 4, fit = 1, tops = 2, uniq = { 30, 12 }, clean = true, flask = 3, awk = false, infl = false, jewel = 3 },
+  hard = { need = 1, lvl = 94, wT = 1.0, roll = 0.5, tier = TWO and 1 or 0.88, affix = TWO and 6 or 5, fit = 2, tops = 3, uniq = { 760, 400 }, clean = true, flask = 4, awk = false, infl = false, jewel = 4 },
   max = { need = 1, lvl = 98, wT = 0.15, roll = 1, tier = 1, affix = 6, uniq = nil, clean = false, flask = 5, awk = true, infl = true, jewel = 4 },
 }
 
@@ -73,6 +74,7 @@ local function score(o)
   -- Bể máu thật: Ward chỉ đỡ được đòn đầu rồi vỡ, nên Life, Energy Shield và Mana đỡ thay phải đủ cho các đòn sau
   if C.grade ~= 'max' then local pool, want = 1e9, (TWO and 3600 or 4400) * C.g.need ^ 0.7; for _, k in ipairs(HIT) do local v = num(o[k .. 'TotalPool']); if v > 1 and not (k == 'Chaos' and num(o.Life) <= 1) then pool = math.min(pool, v) end end; if pool < 1e9 and pool < want then s = s - 1.1 * math.log(want / pool) end end
   if num(o.LifeUnreserved) < 0 or num(o.SpiritUnreserved) < 0 then s = s - 2 end
+  if C.grade ~= 'max' then s = s + 0.6 * math.min(0.6, math.max(-0.3, (o.EffectiveMovementSpeedMod or 1) - 1)) end -- giày không có tốc độ chạy thì không ai mặc: Path of Building không chấm việc này
   if num(o.TotalDegen) > 0 and num(o.TotalNetRegen) < 0 then s = s - 0.4 - math.min(2, -num(o.TotalNetRegen) / math.max(1, num(o.Life) + num(o.EnergyShield)) * 8) end -- tự mất máu nhanh hơn hồi, như Righteous Fire
   return s, d
 end
@@ -95,6 +97,23 @@ local function raw(base, infl, mods, o)
   local ench = o.ench or {}; L[#L + 1] = 'Implicits: ' .. (#imp + #ench); for _, l in ipairs(ench) do L[#L + 1] = '{enchant}' .. l end; for _, l in ipairs(imp) do L[#L + 1] = l end
   for _, m in ipairs(mods) do for _, l in ipairs(m.lines) do L[#L + 1] = (m.craft and '{crafted}' or '') .. '{range:' .. r .. '}' .. l end end; return table.concat(L, '\n')
 end
+-- Luật lấy từ file game, xem ci/make-groups.mjs. fam: nhóm mod thật của từng loại dòng, hai dòng cùng nhóm không bao giờ nằm chung một món. w: trọng số ước tính (PoE2). real: độ khó của đồ người chơi Hardcore đang mặc
+local LAW, KIND = {}, {}
+local function famOf(g) local r = KIND[g]; if not r then r = {}; for x in ((LAW.fam or {})[g] or g):gmatch('%S+') do r[#r + 1] = x end; KIND[g] = r end; return r end
+local function feud(a, b) for _, x in ipairs(famOf(a)) do for _, y in ipairs(famOf(b)) do if x == y then return true end end end; return false end
+local function heft(g, t, ring) local w = LAW.w and (ring and LAW.w[g .. '@Ring'] or LAW.w[g]); return w and w[math.min(t, #w)] or 1000 end
+local function middle(l) local n, t = 0, 0; for a, b in l:gmatch('%((%-?[%d%.]+)%-(%-?[%d%.]+)%)') do n = n + 1; t = t + math.abs(tonumber(a) + tonumber(b)) / 2 end; if n == 0 then for a in l:gmatch('[%d%.]+') do n = n + 1; t = t + (tonumber(a) or 0) end end; return n > 0 and t / n or 1 end
+local function ways(m) return (m.group or '') .. '|' .. m[1]:gsub('[%d%.%-%+%(%)]+', '#') .. (m[2] or ''):gsub('[%d%.%-%+%(%)]+', '#') end
+-- Độ khó của từng dòng trên một base PoE2: -log10 tỉ lệ ra đúng dòng đó từ bậc đó trở lên, trong số các dòng cùng bên. Cùng cách tính với web/scarce.js
+local HARD = {}
+local function ladder(base)
+  if HARD[base] then return HARD[base] end; local b, F1, W = BASES[base], {}, { Prefix = 0, Suffix = 0 }; local tags = {}; for k, v in pairs(b.tags or {}) do if v and not k:find('^genesis_tree') then tags[k] = true end end
+  for _, m in pairs(data.itemMods.Item) do if (m.type == 'Prefix' or m.type == 'Suffix') and m.weightKey and m[1] then local w = 0; for i, k in ipairs(m.weightKey) do if tags[k] or k == 'default' then w = m.weightVal[i] or 0; break end end; if w > 0 then local k = ways(m); F1[k] = F1[k] or {}; table.insert(F1[k], m) end end end
+  local H = { of = {}, line = {} }; for k, L in pairs(F1) do table.sort(L, function(x, y) if x.level ~= y.level then return x.level > y.level end; return middle(x[1]) > middle(y[1]) end); for t, m in ipairs(L) do local w = heft(m.group, t, b.type == 'Ring'); W[m.type] = W[m.type] + w; H.of[m] = { t = t, n = #L, w = w } end end
+  for _, L in pairs(F1) do local sum = 0; for _, m in ipairs(L) do local q = H.of[m]; sum = sum + q.w; q.h = -math.log10(sum / W[m.type]); q.top = q.t <= 2 and q.n >= 4 end end; H.F = F1; HARD[base] = H; return H
+end
+-- Một món ở ô này được khó tới đâu. nil: không giới hạn
+local function room(slot, base) if not TWO or not C.g.fit or not LAW.real then return end; local k = slot:gsub('^Ring %d$', 'Ring'); if k == 'Weapon 2' and BASES[base].weapon then k = 'Weapon 1' end; local r = LAW.real[k]; return r and r[C.g.fit] end
 -- Kho dòng đúng luật cho một base: chỉ dòng có tỉ lệ ra lớn hơn 0, theo item level và influence
 local POOL = {}
 local function pool(base, infl, src)
@@ -103,22 +122,36 @@ local function pool(base, infl, src)
   local cap = math.floor(C.ilvl * C.g.tier); for id, m in pairs(data.itemMods[src or (TWO and 'Item' or 'Explicit')]) do if (m.type == 'Prefix' or m.type == 'Suffix') and (m.level or 1) <= cap and m.weightKey and m[1] then
     local w, by = 0, nil; for i, k in ipairs(m.weightKey) do if tags[k] or k == 'default' then w, by = m.weightVal[i] or 0, k; break end end; local up = C.g.infl and (m.affix or ''):find('Elevated') and by and by ~= 'default'
     if w > 0 or up then local key = (m.group or '') .. '|' .. m[1]:gsub('[%d%.%-%+%(%)]+', '#') .. (m[2] or ''):gsub('[%d%.%-%+%(%)]+', '#'); if not top[key] or m.level > top[key].level then top[key] = m end end end end
-  for _, m in pairs(top) do local t = {}; for i = 1, 8 do if type(m[i]) == 'string' then t[#t + 1] = m[i] end end; L[#L + 1] = { pre = m.type == 'Prefix', group = m.group or t[1], lines = t, lv = m.level or 1 } end
+  local H = TWO and not src and C.g.fit and LAW.w and ladder(base); local function entry(m) local t = {}; for i = 1, 8 do if type(m[i]) == 'string' then t[#t + 1] = m[i] end end; local q = H and H.of[m]; return { pre = m.type == 'Prefix', group = m.group or t[1], lines = t, lv = m.level or 1, h = q and q.h, top = q and q.top } end
+  for _, m in pairs(top) do local e = entry(m); L[#L + 1] = e; local q = H and H.of[m]; if q then e.alt = {}; local F1 = H.F[ways(m)]; for _, d in ipairs({ 1, 2, 4 }) do local a = F1[q.t + d]; if a and middle(m[1]) > 0 then local x = entry(a); x.part = math.min(1, middle(a[1]) / middle(m[1])); e.alt[#e.alt + 1] = x end end end end -- bậc thấp hơn của cùng dòng: yếu hơn nhưng dễ kiếm hơn
   if not TWO and not src and data.masterMods then local ar, best = b.armour, {}; local function fits(l) if not ar or not l:find('%% increased') and not l:find('^%+%([%d%-]+%) to [%a ]+$') then return true end; local a, e, s = ar.ArmourBaseMin, ar.EvasionBaseMin, ar.EnergyShieldBaseMin; if l:find('Armour') and not a or l:find('Evasion') and not e or l:find('Energy Shield') and not s then return false end; return not (l:find('increased Energy Shield') and (a or e)) end
     for _, m in ipairs(data.masterMods) do if m.types and m.types[b.type] and (m.type == 'Prefix' or m.type == 'Suffix') and fits(m[1] or '') then local key = m.group .. '|' .. (m[1] or ''):gsub('[%d%.%-%+%(%)]+', '#'); if not best[key] or m.level >= best[key].level then best[key] = m end end end
     for _, m in pairs(best) do local t = {}; for i = 1, 8 do if type(m[i]) == 'string' then t[#t + 1] = m[i] end end; L[#L + 1] = { pre = m.type == 'Prefix', group = m.group, lines = t, craft = true, lv = m.level } end end
   table.sort(L, function(x, y) return x.lines[1] .. x.group < y.lines[1] .. y.group end); POOL[id] = L; return L
 end
-local function legal(S, m, lim, all) local p, s, c = 0, 0, 0; if #S >= all then return false end; for _, x in ipairs(S) do if x.pre then p = p + 1 else s = s + 1 end; if x.craft then c = c + 1 end; if x.group == m.group then return false end end; if m.craft and c >= 1 then return false end; return m.pre and p < lim or not m.pre and s < lim end
+local function affords(S, m, cap) local h, t = m.h or 0, m.top and 1 or 0; for _, x in ipairs(S) do h = h + (x.h or 0); if x.top then t = t + 1 end end; return h <= cap + 1e-6 and t <= C.g.tops end
+local function legal(S, m, lim, all, cap) local p, s, c = 0, 0, 0; if #S >= all then return false end; for _, x in ipairs(S) do if x.pre then p = p + 1 else s = s + 1 end; if x.craft then c = c + 1 end; if x.group == m.group or feud(x.group, m.group) then return false end end; if m.craft and c >= 1 then return false end; if cap and not affords(S, m, cap) then return false end; return m.pre and p < lim or not m.pre and s < lim end
+-- Chọn bộ dòng đáng nhất mà không khó kiếm quá mức cho phép. G: { dòng, giá trị } đã xếp. Chưa hỏi Path of Building: cộng giá trị từng dòng
+local function thrift(G, lim, all, cap)
+  local best, bv = {}, 0; local function sum(S) local v = 0; for _, g in ipairs(S) do v = v + g[2] end; return v end; local function bare(S, no) local T = {}; for i, g in ipairs(S) do if i ~= no then T[#T + 1] = g[1] end end; return T end
+  local rate = 0; for _, g in ipairs(G) do rate = math.max(rate, g[2] / math.max(0.1, g[1].h or 1)) end
+  for _, k in ipairs({ 0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1 }) do local Q = {}; for _, g in ipairs(G) do Q[#Q + 1] = { g[1], g[2], g[2] - k * rate * (g[1].h or 0) } end; table.sort(Q, function(x, y) return x[3] > y[3] end); local S = {}
+    for _, g in ipairs(Q) do if legal(bare(S), g[1], lim, all, cap) then S[#S + 1] = g end end
+    for _ = 1, 8 do local moved; for i = 1, #S do local T = bare(S, i); for _, g in ipairs(G) do if g[2] > S[i][2] + 1e-9 and legal(T, g[1], lim, all, cap) then S[i] = g; moved = true; break end end end; if not moved then break end end
+    local v = sum(S); if v > bv then best, bv = S, v end end
+  return bare(best)
+end
 -- Rare tốt nhất trên một base: đo từng dòng, ghép, rồi thử đổi từng dòng một
 local function rare(slot, base, infl, o)
-  o = o or {}; local lim, all = o.lim or 3, o.all or math.min(C.g.affix, 2 * (o.lim or 3)); local P = pool(base, infl, o.src)
+  o = o or {}; local lim, all = o.lim or 3, o.all or math.min(C.g.affix, 2 * (o.lim or 3)); local P = pool(base, infl, o.src); local cap = not o.src and room(slot, base) or nil
   local function ev(S) local it = make(raw(base, infl, S, o)); if not it then return -99 end; return test(slot, it) end
   local S, G = {}, {}; local zero = ev(S); for _, m in ipairs(P) do local v = ev({ m }); if v > zero + 1e-6 then G[#G + 1] = { m, v - zero } end end; table.sort(G, function(x, y) return x[2] > y[2] end)
-  for _, g in ipairs(G) do if legal(S, g[1], lim, all) then S[#S + 1] = g[1] end end; local cur = ev(S)
+  if cap then for i = 1, #G do for _, a in ipairs(G[i][1].alt or {}) do G[#G + 1] = { a, G[i][2] * a.part } end end; table.sort(G, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end; return x[1].lines[1] < y[1].lines[1] end); S = thrift(G, lim, all, cap)
+  else for _, g in ipairs(G) do if legal(S, g[1], lim, all) then S[#S + 1] = g[1] end end end; local cur = ev(S)
   for pass = 1, o.pass or 1 do local moved; for i = 1, #S do local out, T = S[i], {}; for j, x in ipairs(S) do if j ~= i then T[#T + 1] = x end end; local top, pick = cur, nil
-      for k = 1, math.min(#G, o.wide or 26) do local m = G[k][1]; if m ~= out and legal(T, m, lim, all) then T[#T + 1] = m; local v = ev(T); T[#T] = nil; if v > top + 1e-6 then top, pick = v, m end end end
+      for k = 1, math.min(#G, o.wide or cap and 40 or 26) do local m = G[k][1]; if m ~= out and legal(T, m, lim, all, cap) then T[#T + 1] = m; local v = ev(T); T[#T] = nil; if v > top + 1e-6 then top, pick = v, m end end end
       if pick then T[#T + 1] = pick; S = T; cur = top; moved = true end end; if not moved then break end end
+  if cap then for k = 1, #G do if #S >= all then break end; local m = G[k][1]; if legal(S, m, lim, all, cap) then S[#S + 1] = m; local v = ev(S); if v > cur + 1e-6 then cur = v else S[#S] = nil end end end end -- còn chỗ trống mà chưa chạm mức cho phép
   return { s = cur, S = S, base = base, infl = infl, o = o, raw = raw(base, infl, S, o) }
 end
 F.pool = pool
@@ -141,6 +174,28 @@ local function born(it)
   for _, l in ipairs(it.explicitModLines or {}) do local k = plainly(l.line or ''); if BORN[k] and not ok[k] then return true end end; return false
 end
 F.born = born
+-- Món Rare đang mặc gồm những dòng nào của base. Dòng lấy theo đúng chữ trong dữ liệu nên biết chắc bậc.
+-- Cùng một câu có khi đến từ nhiều nguồn (tự nhiên, bench, influence) thuộc nhóm khác nhau, nên giữ mọi khả năng (kinds). Dòng không nhận ra thì bỏ qua, không kết luận gì
+local function readOff(it)
+  local b = it and it.rarity == 'RARE' and BASES[it.baseName or '']; if not b or b.type == 'Flask' or b.type == 'Charm' then return end; local src = b.type == 'Jewel' and (b.subType == 'Abyss' and 'JewelAbyss' or 'Jewel') or nil; if b.subType == 'Cluster' then return end
+  local left, got, by = {}, {}, {}; for i, l in ipairs(it.explicitModLines or {}) do left[#left + 1] = { i = i, x = (l.line or ''):gsub('%b{}', ''), c = l.crafted and true or false } end
+  local H = TWO and not src and ladder(it.baseName); local function add(e) local k = e.lines[1]; by[k] = by[k] or {}; table.insert(by[k], e) end
+  if H then for m, q in pairs(H.of) do local t = {}; for i = 1, 8 do if type(m[i]) == 'string' then t[#t + 1] = m[i] end end; add({ lines = t, group = m.group or t[1], h = q.h, top = q.top, craft = false }) end
+  else local I = {}; for _, k in ipairs({ 'shaper', 'elder', 'crusader', 'adjudicator', 'basilisk', 'eyrie' }) do if it[k] then I[#I + 1] = k end end; for _, e in ipairs(pool(it.baseName, I, src)) do add({ lines = e.lines, group = e.group, craft = e.craft or false }) end end
+  for want = 8, 1, -1 do for _, l in ipairs(left) do if not l.used then local hit; for _, e in ipairs(by[l.x] or {}) do if #e.lines == want and e.craft == l.c then if hit then hit.kinds[#hit.kinds + 1] = e.group; if e.h and e.h < (hit.h or 99) then hit.h, hit.top = e.h, e.top end else
+    local at = { l }; for i = 2, #e.lines do for _, q in ipairs(left) do if not q.used and q ~= l and q.x == e.lines[i] and q.c == l.c then at[#at + 1] = q; break end end end; if #at == #e.lines then hit = { kinds = { e.group }, h = e.h, top = e.top, at = {} }; for _, z in ipairs(at) do z.used = true; hit.at[#hit.at + 1] = z.i end end end end end; if hit then got[#got + 1] = hit end end end end
+  return got
+end
+local function rivals(a, b) for _, x in ipairs(a.kinds) do for _, y in ipairs(b.kinds) do if x ~= y and not feud(x, y) then return false end end end; return true end
+local function without(it, e) local n = new('Item'):Item(it:BuildRaw()); local del = {}; for _, i in ipairs(e.at) do del[i] = true end; for i = #n.explicitModLines, 1, -1 do if del[i] then table.remove(n.explicitModLines, i) end end; n:BuildAndParseRaw(); return make(n:BuildRaw()) end
+-- Gỡ dòng game không bao giờ cho ra cùng nhau, và (khi có mức) gỡ bớt dòng tới khi món không còn khó kiếm quá mức. Trả về số dòng đã gỡ
+local function mend(slot, cap)
+  local gone = 0; for _ = 1, 8 do local it = worn(slot); local L = readOff(it); if not L then return gone end; local bad
+    for i = 1, #L do for j = i + 1, #L do if not bad and rivals(L[i], L[j]) then bad = { L[i], L[j] } end end end
+    if not bad and cap then local h, t = 0, 0; for _, x in ipairs(L) do h = h + (x.h or 0); if x.top then t = t + 1 end end; if h > cap + 1e-6 or t > C.g.tops then bad = {}; for _, x in ipairs(L) do if t <= C.g.tops or x.top then bad[#bad + 1] = x end end end end
+    if not bad then return gone end; local best, pick = -1e9, nil; for _, e in ipairs(bad) do local n = without(it, e); if n then local v = test(slot, n) + (cap and #bad > 2 and 0.02 * (e.h or 0) or 0); if v > best then best, pick = v, n end end end; if not pick then return gone end; wear(slot, pick); gone = gone + 1 end; return gone
+end
+F.mend, F.rare, F.wear = mend, rare, wear -- cho test
 -- Rune cho đồ PoE2: từng lỗ một
 local function runes(slot, r)
   if not TWO then return r end; local b = BASES[r.base]; if NOARM[b.type] then return r end; local n = (b.type == 'Body Armour' or (b.tags or {}).twohand or (b.tags or {}).two_hand_weapon) and 2 or 1; if C.grade == 'max' and n == 2 then n = 2 end; local R = {}
@@ -374,7 +429,7 @@ local function spirit() -- minion giữ Spirit (PoE2): dùng nhiều con nhất 
 local function text(it) local L = {}; for _, g in ipairs({ it.enchantModLines or {}, it.runeModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do for _, m in ipairs(g) do if it:CheckModLineVariant(m) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line end end end; return L end
 F.hurts = function() local r = {}; for _, u in ipairs(stock()) do if hurts(u) then r[#r + 1] = u.name .. ': ' .. hurts(u) end end; return r end
 -- Tăng số này mỗi khi sửa luật: kho build bỏ bản cũ dù bản cũ có điểm cao hơn
-F.rules = 9; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
+F.rules = 10; F.learn = TWO and 6 or 4 -- learn: build từ luật nào trở lên còn dùng làm khuôn được
 function F.view() local o = now(); local s, d = score(o); local r = { rules = F.rules, from = C and C.from, tree = latestTreeVersion, dps = d, score = s, level = build.characterLevel, cls = build.spec.curClassName, asc = build.spec.curAscendClassName, points = (points()), gear = {}, gems = {}, notes = {}, stats = {} }
   for _, k in ipairs({ 'Life', 'EnergyShield', 'Mana', 'Armour', 'Evasion', 'FireResist', 'ColdResist', 'LightningResist', 'ChaosResist', 'PhysicalMaximumHitTaken', 'FireMaximumHitTaken', 'ColdMaximumHitTaken', 'LightningMaximumHitTaken', 'ChaosMaximumHitTaken', 'TotalEHP', 'EffectiveBlockChance', 'SpellSuppressionChance', 'ManaUnreserved', 'ManaCost', 'LifeCost', 'LifePerSecondCost', 'ManaPerSecondCost', 'SpiritUnreserved', 'Speed', 'CritChance', 'CritMultiplier' }) do if o[k] then r.stats[k] = num(o[k]) end end; r.tough = math.exp(tough(o))
   for nm, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; if it and (not nm:find('^Jewel') or build.spec.allocNodes[tonumber(nm:match('%d+')) or 0]) then local id = it.rarity == 'UNIQUE' and (it.title or '') .. ', ' .. it.baseName or nil; r.gear[#r.gear + 1] = { slot = nm, name = it.title or it.name or it.baseName, base = it.baseName, unique = id, price = id and C.price and C.price.u and C.price.u[id] and (type(C.price.u[id]) == 'table' and C.price.u[id][1] or C.price.u[id]) or nil, lines = text(it) } end end; table.sort(r.gear, function(a, b) return a.slot < b.slot end)
@@ -419,7 +474,7 @@ local function refine(a)
   local d = data.gems[a.skill]; if not d then error('không có skill này') end; local e = d.grantedEffect; C.effect = e.id; C.skill = e; BUFF = nil; C.isMinion = has(e, SkillType.Minion) or has(e, SkillType.CreatesMinion) or e.minionList and #e.minionList > 0 or false; C.round = 2
   local top; for i, sd in ipairs(a.seeds) do C.tell('seed', i, #a.seeds, sd.name); wipeGlobalCache(); collectgarbage(); C.mode, C.limit, C.count, C.minions = nil, nil, nil, nil; loadBuildFromXML(sd.xml, 'x'); sync(); rageRule(); local L = build.skillsTab.socketGroupList; local m = build.mainSocketGroup or 1; if m > 1 and L[m] then L[1], L[m] = L[m], L[1]; build.mainSocketGroup = 1 end
     local G = L[1]; local turn; for k = 2, #G.gemList do local x = G.gemList[k]; local t = x.gemData and turns(x.gemData.grantedEffect); if t then turn = t end end; C.mode = turn or 'Native'
-    if not sd.own then G.gemList[1] = gem(a.skill, d.naturalMaxLevel or 20); local pt = PART[d.name]; if pt then G.gemList[1].skillPart = pt end; build.skillsTab:ProcessSocketGroup(G) end; sync(); rebind(); dear(); for _, slot in ipairs({ 'Ring 1', 'Ring 2', 'Belt', 'Body Armour' }) do if born(worn(slot)) then wear(slot, nil); sync() end end; if TWO and C.isMinion then spirit() end
+    if not sd.own then G.gemList[1] = gem(a.skill, d.naturalMaxLevel or 20); local pt = PART[d.name]; if pt then G.gemList[1].skillPart = pt end; build.skillsTab:ProcessSocketGroup(G) end; sync(); rebind(); dear(); for _, slot in ipairs({ 'Ring 1', 'Ring 2', 'Belt', 'Body Armour' }) do if born(worn(slot)) then wear(slot, nil); sync() end end; for nm in pairs(build.itemsTab.slots) do local it = worn(nm); if it and it.rarity == 'RARE' then mend(nm, room(nm, it.baseName)) end end; if TWO and C.isMinion then spirit() end
     if not sd.own then links(math.max(5, math.min(5, #G.gemList)), C.grade ~= 'max') end; local v = eval(); if damage(now()) > 0 and (not top or v > top[1]) then top = { v, F.xml(), C.mode, sd.name, C.count, C.minions } end end
   if not top then error('không khuôn nào dùng được cho skill này') end
   C.mode, C.count, C.minions = top[3], top[5], top[6]; reopen(top[2]); C.from = top[4]; C.milestone(); local native = C.grade ~= 'max'; local nl = 5
@@ -429,12 +484,17 @@ local function refine(a)
   C.tell('done', 1, 1); return true
 end
 --- a: { skill, grade, asc, rounds, tries, price = { u, p }, every, seeds = { { name, xml, own } } }
-function F.start(a)
+local function setup(a)
   local g = GRADE[a.grade or 'hard']; C = { g = g, grade = a.grade or 'hard', price = a.price, ilvl = math.min(TWO and 82 or 86, g.lvl + 2), chaos = a.grade == 'max' and 0 or 45, clean = g.clean, sv = 0, held = {}, seen = {}, kit = {}, round = 1, rounds = a.rounds or 2, tries = a.tries or 2, every = a.every or 40, pts = g.lvl - 1 + (TWO and 24 or 24), said = {}, best = nil }
-  POOL, BASE = {}, {}; N, TICK = 0, 0; C.tell = function(at, i, n, what) C.said = { at = at, i = i, n = n, what = what } end
+  LAW, KIND, HARD = a.law or {}, {}, {}; POOL, BASE = {}, {}; N, TICK = 0, 0; C.tell = function(at, i, n, what) C.said = { at = at, i = i, n = n, what = what } end
   C.milestone = function() local v = F.view(); v.xml = F.xml(); if not C.best or v.score >= C.best.score - 1e-6 then C.best = v; C.fresh = true end end
+end
+function F.start(a) setup(a)
   C.co = coroutine.create(function() if a.seeds and #a.seeds > 0 then return refine(a) end; return run(a) end); return F.step()
 end
+-- Sửa một build có sẵn trong kho: gỡ các dòng không thể đi cùng nhau, tính lại. Trả về nil nếu không có gì phải sửa
+function F.fix(a) local d = data.gems[a.skill]; setup({ grade = a.grade, price = a.price, law = a.law, every = 1e9 }); C.effect = d.grantedEffect.id; C.skill = d.grantedEffect; C.isMinion = has(C.skill, SkillType.Minion) or has(C.skill, SkillType.CreatesMinion) or C.skill.minionList and #C.skill.minionList > 0 or false; 
+  loadBuildFromXML(a.xml, 'x'); sync(); rageRule(); sync(); rebind(); if a.minions and not C.limit then C.minions, C.count = a.minions, true end; local was, n = damage(now()), 0; for nm in pairs(build.itemsTab.slots) do n = n + mend(nm) end; if n == 0 then return { n = 0, was = was } end; sync(); local v = F.view(); v.xml = F.xml(); v.n = n; v.was = was; return v end
 -- Chạy một đoạn. Trả về đang làm gì, và bản dựng tốt nhất mỗi khi có bản mới.
 function F.step() if not C or not C.co then return { off = true } end; local ok, e = coroutine.resume(C.co); local r = { at = C.said.at, i = C.said.i, n = C.said.n, what = C.said.what, evals = N }; if not ok then C.co = nil; r.error = tostring(e):gsub('^.-:%d+: ', ''); r.trace = tostring(e) elseif coroutine.status(C.co) == 'dead' then r.done = true; C.co = nil end; if C.fresh then C.fresh = nil; r.best = C.best end; return r end
 -- Cửa cho JavaScript: vào và ra đều là JSON

@@ -70,6 +70,7 @@ jobs:
           bash ci/latest.sh
           git fetch -q --depth 1 origin builds && mkdir -p /tmp/prev && git archive FETCH_HEAD | tar -x -C /tmp/prev || true
           python3 ci/forge.py merge /tmp/parts /tmp/new web /tmp/prev
+          node ci/scarce.mjs /tmp/new
           test -s /tmp/new/index.json && cd /tmp/new && git init -q -b builds && git add .
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Builds $(date -u +%FT%H:%MZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds

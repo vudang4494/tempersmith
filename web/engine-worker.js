@@ -11,6 +11,8 @@ import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
 import { ahead, best, brief, idle, survey, whole } from './tree.js';
 import { Guess, cell, keyOf } from './prior.js';
+import { levels } from './levels.js';
+import { cheapest } from './solve.js';
 import { fitOne, wearsOf, heldBack, keepsake, priceOf, swapsOf, uniques } from './unique.js';
 import { fail, wrap } from './words.js';
 
@@ -139,9 +141,11 @@ const OPS = {
   async map() { const T = await ask('tree', { far: 0 }); return { start: T.start, nodes: T.nodes.map(q => [q.i, q.x, q.y, q.k, q.on ? q.set ? 2 : 1 : 0, q.to]) }; },
   /** Dựng một nhân vật từ số 0 bằng forge.lua. Chạy trong worker riêng, báo dần từng bản tốt hơn. */
   async forge({ game, host, ...a }) {
-    const my = ++turn, step = async x => { await breathe(); return JSON.parse(L.call('forge', JSON.stringify(x))); }; await boot(game, () => my === turn, host); L.run(await text(`engine/forge${(await fetch(at('engine/info.json')).then(r => r.json())).lua || '.lua'}`), '=forge');
+    const my = ++turn, step = async x => { await breathe(); return JSON.parse(L.call('forge', JSON.stringify(x))); }; await boot(game, () => my === turn, host); a.law = (await fetch(at('engine/rules.json')).then(r => r.json()))[game]; L.run(await text(`engine/forge${(await fetch(at('engine/info.json')).then(r => r.json())).lua || '.lua'}`), '=forge');
     let best = null; for (let r = await step({ op: 'start', every: 60, ...a }); ; r = await step({ op: 'step' })) { if (r.best) { best = r.best; best.code = await encode(best.xml); delete best.xml; } say({ ev: 'forge', at: r.at, i: r.i, n: r.n, what: r.what, evals: r.evals, ...(r.best && { best }) }); if (r.error) throw new Error(r.error); if (r.done) return best; }
   },
+  /** Mỗi +1 level skill đáng bao nhiêu, ô nào còn lên được. */
+  async levels({ game, P }) { const same = steady(), data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]), Q = game === 'poe1' ? filled(P) : P, top = Math.min(game === 'poe2' ? 82 : 86, info.level + 3), r = await levels(ask, info, data, base, (b, want) => { try { return cheapest(data, b, want, Q, { ms: 200, max: top }).sol?.cost ?? null; } catch { return null; } }); same(); return r; },
   async renew({ game, P, taste, slot, keepBase }) { const data = new Game(await fetch(at(`data/${game}.json`)).then(r => r.json()), R[game]); await hire(); try { return await renew(wide, info, data, game === 'poe1' ? filled(P) : P, slot, data.byName.get(info.gear[slot].base)?.c, base, { taste, keepBase }); } finally { rest(); } },
 };
 /* Mở nhân vật, đổi skill đo, đổi hẳn đồ: từng việc một, xong việc trước mới tới việc sau. Câu hỏi khác phải chờ các việc đó xong và chỉ được trả lời khi bộ máy đang giữ đúng nhân vật người hỏi nói tới (who).

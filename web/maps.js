@@ -111,11 +111,11 @@ export function force(list, eff = 0) {
   const f = { phys: {}, all: {}, any: 0, crit: 0, bonus: 0, boss: 0, life: 1 + eff, speed: 0, h: 0, why: [] }; for (const m of list) { const x = m.fx; for (const k of ['phys', 'all']) for (const t in x.gain?.[k] || {}) f[k][t] = (f[k][t] || 0) + x.gain[k][t]; f.any += x.gain?.any || 0; f.crit += x.crit || 0; f.bonus += x.bonus || 0; f.boss += (x.boss || 0) / 100; f.life *= 1 + (x.life || 0); f.speed += (x.speed || 0) / 100; if (x.h) { f.h += x.h; if (x.why) f.why.push(m); } } return f;
 }
 const BOSS = 6, RARE = 1.5, power = (h, L, T) => h.k ? h.k * T[L - 1] : h.s[0] * (1 + h.s[1] * (L - 1)) * (1 + h.s[2]) ** (L - 1);
-/** Các đòn phải chịu ở map level này: boss (từng loại) và quái Rare. Biết map là khu nào thì chỉ lấy quái của khu đó. Cùng cách đo với mục Sống sót. */
-export function threats(D, level, area = null) {
+/** Các đòn phải chịu ở map level này: boss (từng loại) và quái Rare. rare: con Rare đánh đau hơn quái thường bấy nhiêu; 1,5 là số của PoE1 (monster_rarity_damage_+%_final 50), ở PoE2 là phần mod của con Rare 4 mod thêm vào trong khoảng 95% trường hợp. Biết map là khu nào thì chỉ lấy quái của khu đó. Cùng cách đo với mục Sống sót. */
+export function threats(D, level, area = null, rare = RARE) {
   const L = Math.max(1, Math.min(100, level)), T = D.dmg, ids = new Set(), out = TYPES.map(t => ({ boss: true, d: BOSS * T[L - 1] * (t === 'chaos' ? 0.4 : 1), m: { [t]: 1 } }));
   const maps = Object.entries(D.areas).filter(([k, a]) => a.m || a.l >= 65 && /^map/i.test(k)), here = area ? maps.filter(([, a]) => a.n === area && a.q.length) : []; for (const [, a] of here.length ? here : maps) for (const i of a.q) ids.add(i);
-  for (const i of ids) { const [who, H] = D.mon[i]; for (const h of H) out.push({ who, d: RARE * power(h, L, T), m: h.m }); } return out;
+  for (const i of ids) { const [who, H] = D.mon[i]; for (const h of H) out.push({ who, d: rare * power(h, L, T), m: h.m }); } return out;
 }
 /** Đòn trung bình của boss map ở level này, theo thứ tự TYPES. */
 export const blows = (D, level) => TYPES.map(t => BOSS * D.dmg[Math.max(1, Math.min(100, level)) - 1] * (t === 'chaos' ? 0.4 : 1));

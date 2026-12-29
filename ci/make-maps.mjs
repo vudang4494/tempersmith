@@ -21,9 +21,14 @@ export function pick(game, M) {
   }
   return [...out.values()].sort((a, b) => a.n < b.n ? -1 : 1);
 }
+/** Mod làm một đòn của con Rare đau hơn (PoE2): mỗi dòng Extra cho bao nhiêu phần, dòng Extra Crits tăng tỉ lệ chí mạng bao nhiêu. Dùng ở web/rares.js. */
+export function harder(M) {
+  const gain = {}; let crit = 0; for (const m of Object.values(M)) if (m.domain === 'monster' && /^(prefix|suffix)$/.test(m.generation_type) && m.spawn_weights.some(w => w.weight > 0)) for (const s of m.stats) { const q = /^non_skill_base_all_damage_%_to_gain_as_(fire|cold|lightning|chaos)$/.exec(s.id); if (q) gain[q[1]] = s.max / 100; if (s.id === 'critical_strike_chance_+%') crit = Math.max(crit, s.max); }
+  return Object.keys(gain).length === 4 ? { gain, crit } : null;
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(`${HOME}web/maps`, { recursive: true }); for (const [g, dir, env] of [['poe1', '', 'MODS1'], ['poe2', 'poe2/', 'MODS2']]) {
     const M = process.env[env] ? JSON.parse(readFileSync(process.env[env])) : await (await get(`${dir}mods.min.json`)).json(), version = (await (await get(`${dir}version.txt`)).text()).trim(), mods = pick(g, M); if (mods.length < 30) throw new Error(`${g}: chỉ thấy ${mods.length} mod map, dữ liệu gốc đã đổi cấu trúc`);
-    writeFileSync(`${HOME}web/maps/${g}.json`, JSON.stringify({ meta: { game: g, version }, mods }) + '\n'); console.log(g, version, mods.length, 'mod map');
+    writeFileSync(`${HOME}web/maps/${g}.json`, JSON.stringify({ meta: { game: g, version }, mods, ...(g === 'poe2' && harder(M) && { rares: harder(M) }) }) + '\n'); console.log(g, version, mods.length, 'mod map');
   }
 }

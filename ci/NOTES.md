@@ -1,32 +1,26 @@
-**Honest prices, a trade search made for your character, and two more ways to die**
+**Gear you can really find, +Level of Skills, and which Rares to back off from**
 
-**Please update.** 0.24.0 told players to leave corrupted and unidentified Rares, influenced items and cluster jewels, because it could not price them. It also promised a profit from crafting that nothing supported. Both are gone.
+**Please update.** *Build from scratch* was dressing characters in items the game never makes, so their damage was too high.
 
 **Fixed**
-- **"Leave it" is never said about an item the app cannot price.** Unidentified items say *Identify it first*. Influenced items, cluster jewels and modifiers normal orbs cannot roll say *Check the price yourself* and open the listings.
-- **Corrupted items are priced** like any other; the card only stops offering crafts.
-- **Switching characters quickly could mix two characters' numbers.** One character's trials were compared with the other's base stats, and the wrong plan was saved. Character changes now queue, every question names its character, and saved plans are measured again once.
-- **No more invented profit.** A craft now shows its cost, its odds, and how much more a hit has to sell for before it pays off. That number uses only odds and material prices.
-- **The price is called what it is: a ceiling.** It is what crafting the item again costs, so few people pay more.
-- **PoE2 jewels were priced up to 19 times too high.** The solver did not know that a Liquid Emotion guarantees its modifier. It does now, and so do Perfect Essences, on the recipe page too. Checked against simulated crafting.
+- **Impossible items.** Two modifiers of the same group never share an item, such as +2 Spell and +2 Projectile Skills on one amulet, or Spell and Fire Damage on one PoE1 wand. The app used a hand-copied group table that missed pairs, and the builder did not use it at all. Groups now come straight from the game files, everywhere in the app. The library has been corrected.
+- **Items nobody has.** PoE2 Hardcore builds had five top-tier lines on almost every rare. Players wear about two. A rare in a build may now be no harder to find than what Hardcore players wear: the reference is 254 rares on 30 Hardcore ladder characters. Older builds are replaced over the next days.
+- **Boots without movement speed.** The builder now values it.
 
 **New**
-- **Find something better.** Click a gear slot: the trade site opens with up to 24 modifiers, each weighted by what Path of Building says it does for this character, within your budget, best first.
-- **Damage over time** on the character page: your regeneration, what a bleeding boss hit takes over 5 seconds, and which ground you can stand in. In PoE2 bleeding bypasses Energy Shield, and the number shows it.
-- **What killed you?** After a death the app asks. Only "one big hit" raises the toughness it asks for; the other answers get the cure that fits.
+- **+Level of Skills** on the character page: what one more level is worth to you, which slots can still give more, what crafting that line costs, and a trade link. Slots that can never roll it are named.
+- **Which Rares to back off from (PoE2).** Count the "Extra … Damage" lines above a Rare. The app says how many you can take at your map tier, now and after the plan.
+- **Every rare says how hard it is to find** in *Build from scratch*, and which line makes it so.
 
 **Tiếng Việt**
-- **Nên cập nhật.** Bản 0.24.0 bảo bỏ đồ Corrupted, đồ Rare chưa giám định, đồ influence và cluster jewel chỉ vì không tính được giá, và hứa tiền lời khi craft mà không có căn cứ. Cả hai đã bỏ.
-- **Món chưa tính được giá thì nói là chưa biết**, kèm lý do và nút mở giá đang rao. Đồ chưa giám định thì ghi *Giám định đã*. Đồ Corrupted nay có giá.
-- **Đổi nhân vật nhanh tay từng làm trộn số của hai nhân vật** rồi lưu luôn kế hoạch sai. Nay các lượt đổi xếp hàng, câu hỏi nào cũng ghi rõ nhân vật, và kế hoạch cũ được đo lại một lần.
-- **Không hứa tiền lời nữa.** Craft thì ghi tốn bao nhiêu, mấy lần trúng, và món trúng phải bán đắt hơn bao nhiêu mới có lời.
-- **Giá đồ Rare ghi rõ là mức tối đa**, vì đó là tiền craft lại món như vậy.
-- **Giá jewel PoE2 từng cao hơn thật tới 19 lần**, vì bộ giải không biết Liquid Emotion chắc chắn ra dòng. Nay đã biết, cả Perfect Essence cũng vậy, áp dụng luôn cho trang Ép dòng.
-- **Tìm món hơn món đang mặc.** Bấm một ô đồ là mở trang trade với tới 24 dòng, mỗi dòng có điểm riêng cho nhân vật của bạn, trong tầm tiền, món giúp nhiều nhất đứng đầu.
-- **Mất máu từ từ** ở trang Nhân vật: tự hồi bao nhiêu, bị boss đánh chảy máu thì mất thêm bao nhiêu, đứng được trên mặt đất xấu cỡ nào.
-- **Chết vì gì?** App hỏi sau khi bạn chết. Chỉ chết vì một đòn mới đòi trâu hơn.
+- **Nên cập nhật.** Phần *Dựng từ số 0* cho nhân vật mặc những món game không bao giờ làm ra, nên damage bị thổi lên.
+- **Món không thể có.** Hai dòng cùng nhóm không bao giờ nằm chung một món, ví dụ +2 Spell và +2 Projectile Skills trên một amulet. Nay nhóm mod lấy thẳng từ file game, dùng cho cả app. Kho build đã sửa lại.
+- **Món gần như không ai có.** Build Hardcore PoE2 từng có năm dòng bậc cao nhất trên hầu hết món Rare, trong khi người chơi thật mặc khoảng hai. Nay món Rare trong build không được khó kiếm hơn đồ người chơi Hardcore đang mặc, so với 254 món trên 30 nhân vật. Build cũ được thay dần trong vài ngày tới.
+- **+Level skill** ở trang Nhân vật: thêm một level đáng bao nhiêu với bạn, ô nào còn lên được, craft dòng đó hết bao nhiêu, kèm nút tìm mua.
+- **Con Rare nào thì đừng lao vào (PoE2).** Đếm dòng "Extra … Damage" trên đầu con Rare, app nói bạn chịu được tối đa mấy dòng ở bậc map đang nhắm.
+- **Món Rare nào trong build cũng ghi khó kiếm tới đâu**, và dòng nào làm nó khó.
 
-**Limits.** For Magic and Rare items the number is the cost of crafting the same modifiers again, not what a buyer will pay. The weighted trade search has the same form Path of Building uses, but has not been tried on the live site yet. The Hardcore market is thin, so check the live listings before selling something expensive.
+**Limits.** The 30 reference characters all play Earthshatter, so weapons and shields are compared less exactly than the other slots. PoE2 modifier odds are community estimates, because GGG does not publish them. Asking for 3 hits against a Rare is the app's own safety margin, in a white map. For Magic and Rare items the number is the cost of crafting the same modifiers again, not what a buyer will pay. The weighted trade search has the same form Path of Building uses, but has not been tried on the live site yet. The Hardcore market is thin, so check the live listings before selling something expensive.
 
 The app sends no input to the game and does not read its memory. It reads the clipboard once per Ctrl+C and the screen once per press of the loot key, each only after you turn it on, and writes the clipboard only when you press a Copy button. Prices are Hardcore only. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
 

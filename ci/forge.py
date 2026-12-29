@@ -19,6 +19,9 @@ def seeds_for(game, gem, grade, tags, rules, tree, prev, rnd):
     for f in sorted(glob.glob(f'{HERE}/seeds/{game}.{grade}.*.xml')):
         if kind == 'attack' or not L: S.append((f.split('.')[-2], open(f, encoding='utf-8').read(), False))
     return S
+def law(L, G, game):
+    """Luật món đồ lấy từ file game (ci/make-groups.mjs), để sẵn trong biến LAW của bộ máy."""
+    G.LJ = json.dumps(json.load(open(os.path.join(HERE, '..', 'web', 'engine', 'rules.json')))[game]); L.execute('LAW = require("dkjson").decode(LJ)')
 def one(game, pack, prices, jobs, out):
     """Một tiến trình: dựng lần lượt từng việc, mở lại bộ máy sau mỗi 6 build để nhả bộ nhớ."""
     sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
@@ -26,9 +29,9 @@ def one(game, pack, prices, jobs, out):
     dec = lambda s: s.encode('latin-1').decode('utf-8', 'replace'); enc = lambda s: s.encode('utf-8').decode('latin-1')
     for gem, grade in jobs:
         if not L or k % 6 == 0:
-            L = G = None; L, G = lab(pack); G.PJ = pj; L.execute('PRICE = require("dkjson").decode(PJ); ENC = function(t) return require("dkjson").encode(t) end')
+            L = G = None; L, G = lab(pack); G.PJ = pj; law(L, G, game); L.execute('PRICE = require("dkjson").decode(PJ); ENC = function(t) return require("dkjson").encode(t) end')
         k += 1; t = time.time(); best = None; G.K = gem; tags = json.loads(G.ENC(L.eval('(function() local r = {} for k in pairs(data.gems[K].tags or {}) do r[#r + 1] = k end table.sort(r) return r end)()')))
-        G.A = L.table_from({'skill': gem, 'grade': grade, 'every': 5000}); L.execute('A.price = PRICE; A.seeds = {}')
+        G.A = L.table_from({'skill': gem, 'grade': grade, 'every': 5000}); L.execute('A.price = PRICE; A.law = LAW; A.seeds = {}')
         for G.SN, G.SX, G.SO in [(enc(n), enc(x), o) for n, x, o in (seeds_for(game, gem, grade, tags, G.FORGE.learn, L.eval('latestTreeVersion'), prev, rnd) if rnd.random() > 0.12 else [])]: L.execute('A.seeds[#A.seeds + 1] = { name = SN, xml = SX, own = SO }')
         r = G.FORGE.start(G.A)
         while True:
@@ -48,11 +51,27 @@ def run(game, pack, prices, out, i, n, grades=','.join(GRADES), only=''):
     R = [json.load(open(f)) for f in glob.glob(f'{out}/*.json')]; bad = [r for r in R if r.get('error') and not r.get('code')]; print(len(R), 'kết quả,', len(bad), 'lỗi'); sys.exit(code or (1 if J and len(bad) > len(R) * 0.6 else 0))
 def smoke(game, pack, prices=os.path.join(HERE, '..', 'web', 'prices.json')):
     sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
-    prices = os.path.abspath(prices); L, G = lab(pack); P = json.load(open(prices))[game]; G.PJ = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}); L.execute('PRICE = require("dkjson").decode(PJ)')
-    want = 'Arc' if game == 'poe1' else 'Spark'; gem = next(x['id'] for x in G.FORGE.skills().values() if x['name'] == want); G.A = L.table_from({'skill': gem, 'grade': 'hard', 'every': 400}); L.execute('A.price = PRICE; A.seeds = {}'); t = time.time(); r = G.FORGE.start(G.A)
+    prices = os.path.abspath(prices); L, G = lab(pack); P = json.load(open(prices))[game]; G.PJ = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}); L.execute('PRICE = require("dkjson").decode(PJ)'); law(L, G, game)
+    want = 'Arc' if game == 'poe1' else 'Spark'; gem = next(x['id'] for x in G.FORGE.skills().values() if x['name'] == want); G.A = L.table_from({'skill': gem, 'grade': 'hard', 'every': 400}); L.execute('A.price = PRICE; A.law = LAW; A.seeds = {}'); t = time.time(); r = G.FORGE.start(G.A)
     while not r['error'] and not (r['best'] and r['best']['dps'] > 1) and time.time() - t < 240: r = G.FORGE.step()
     if r['error'] or not r['best']: sys.exit(f"bộ dựng {game} hỏng: {r['error'] or 'không ra kết quả'}")
     print(game, want, 'ra bản đầu sau', round(time.time() - t), 'giây,', round(r['best']['dps']), 'damage')
+def fix(game, pack, prices, lib, out, i=0, n=1):
+    """Gỡ các dòng game không bao giờ cho ra cùng nhau khỏi build có sẵn trong kho rồi tính lại. Mỗi build một file, chạy lại thì bỏ qua build đã có; n = 0 là không phải sửa gì. Build không đọc lại được đúng damage cũ thì ghi vào danh sách bỏ."""
+    os.makedirs(out, exist_ok=True); pack, prices, lib, out = map(os.path.abspath, (pack, prices, lib, out)); sys.path.insert(0, os.path.join(HERE, 'engine')); from lab import lab
+    P = json.load(open(prices))[game]; pj = json.dumps({'u': P.get('u') or {}, 'p': P.get('p') or {}}, ensure_ascii=True); J = [b for b in json.load(open(f'{lib}/index.json'))['games'][game]['list'] if b.get('r', 0) < 10][int(i)::int(n)]; J = [b for b in J if not os.path.exists(f"{out}/{b['q']}.{b['f']}.json")]; L = G = None; k = 0
+    dec = lambda s: s.encode('latin-1').decode('utf-8', 'replace')
+    for b in J:
+        if not L or k % 25 == 0: L = G = None; L, G = lab(pack); G.PJ = pj; law(L, G, game); L.execute('PRICE = require("dkjson").decode(PJ); ENC = function(t) return require("dkjson").encode(t) end')
+        k += 1; c = json.load(open(f"{lib}/{game}/{b['q']}/{b['f']}.json"))['code']; G.A = L.table_from({'skill': b['id'], 'grade': b['q'], 'minions': b.get('minions')}); G.X = zlib.decompress(base64.urlsafe_b64decode(c + '=' * (-len(c) % 4))).decode('utf-8').encode('utf-8').decode('latin-1'); L.execute('A.price = PRICE; A.law = LAW; A.xml = X')
+        try: r = json.loads(dec(G.ENC(G.FORGE.fix(G.A))))
+        except Exception as e: print('hỏng', b['q'], b['n'], str(e)[:120], flush=True); json.dump({'drop': 1}, open(f"{out}/{b['q']}.{b['f']}.json", 'w')); continue
+        off = r['was'] / max(1, b['dps']) - 1
+        if not r['n']: json.dump({'n': 0}, open(f"{out}/{b['q']}.{b['f']}.json", 'w')); continue
+        o = {'n': r['n'], 'was': r['was'], 'old': b['dps']}
+        if abs(off) > 0.05: o['drop'] = 1
+        else: xml = r.pop('xml'); o['b'] = {**r, 'code': base64.b64encode(zlib.compress(xml.encode('utf-8'), 9)).decode().replace('+', '-').replace('/', '_')}
+        json.dump(o, open(f"{out}/{b['q']}.{b['f']}.json", 'w'), ensure_ascii=False); print(b['q'], b['n'], r['n'], f"lệch {off:+.1%}", f"{b['dps']:,} → {r.get('dps', 0):,.0f}", flush=True)
 stem = lambda i: re.sub(r'[^A-Za-z0-9]+', '', i.split('/')[-1])
 def head_of(b, day, ver):
     known = sum(g.get('price') or 0 for g in b['gear'])
@@ -116,3 +135,4 @@ if __name__ == '__main__':
     elif a[0] == 'smoke': smoke(*a[1:])
     elif a[0] == '_one': one(a[1], a[2], a[3], json.loads(a[5]), a[4])
     elif a[0] == 'merge': merge(*a[1:])
+    elif a[0] == 'fix': fix(*a[1:])
