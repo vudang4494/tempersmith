@@ -1,18 +1,24 @@
-**The whole Path of Building is now inside the app**
+**A new interface, built around your character**
 
-Open *Path of Building* in the menu: the original interface, for both games. Tree, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export.
+The old one had 14 menu entries and answered the same question on five different pages. Now there are five sections, and each page has one place.
 
-- **Build check.** The app reads the build while you edit and lists what is wrong or wasted: short attributes, Mana that runs dry and after how many seconds, too much Spirit, supports that do nothing, unspent points, empty sockets, modifiers that cannot share an item, and how much of the damage number hangs on Configuration boxes. Also on your character page.
-- **Copy an item in game** and it opens in the Items tab, compared with what you wear. One button shows its price and how to craft it. Uniques show their Hardcore price in the tooltip.
-- **Save goes back to your character.** The upgrade plan, maps and the board beside the game use it at once.
-- **Send to the game** writes a Build Planner file for Path of Exile 2.
-- **Same build folder** as the original program, if you have it.
-- **Fixed:** runes with a limit are now counted across the whole character. All "Legacy of ..." runes share one slot, and the plan and the build library could suggest two.
+- **Your character stands in the middle**, laid out like the inventory in the game. The Life globe fills up as you get tough enough for the map tier or act boss you aim for; the number inside is how many hits you survive.
+- **Click anything to see only that**: a piece of gear, a skill, the Life globe, the Mana globe. Click nothing and the panel shows what to do next, five steps at a time.
+- **Point at a step and the character tries it on.** The new item appears in its slot, the globe rises, the damage changes.
+- **Errors in the build come first**, above the shopping list.
+- **No waiting in front of an empty page.** Your gear shows at once and steps appear while the app is still testing.
+- **Repeated pages are merged or gone.** Next steps, slot cards, toughness charts and the build check are now one screen.
+- **New look**: colours of the game, item rarity used the way the game uses it, new typefaces, one page frame everywhere, also on the board beside the game and the panel at your cursor.
+- **Fixed:** verdicts of checked tricks were drawn in the corner of the page.
+
+Your characters, plans and settings are kept. Language moved to *Settings*, the gear at the top right.
 
 **Tiếng Việt**
-- **Trọn bộ Path of Building nằm trong app**, đúng giao diện gốc, đủ hai game. Mở ở mục *Path of Building* trong menu.
-- **Kiểm build**: sửa tới đâu app chỉ ra chỗ sai, chỗ phí tới đó: thiếu chỉ số, Mana cạn sau mấy giây, quá Spirit, support vô dụng, điểm chưa cộng, ô trống, con số damage dựa trên giả định nào.
-- **Copy món trong game** là vào thẳng tab Items để so. Unique hiện giá Hardcore.
-- **Save** lưu về nhân vật trong app; **Đưa vào game** ghi file Build Planner cho Path of Exile 2.
-- **Dùng chung thư mục build** với Path of Building đã cài.
-- **Đã sửa:** rune có giới hạn giờ tính chung cả người. Mọi rune "Legacy of ..." dùng chung một suất, trước đây kế hoạch và kho build có thể khuyên gắn hai.
+- **Giao diện làm lại quanh nhân vật.** Bản cũ có 14 mục, một câu hỏi mà năm trang cùng trả lời. Giờ còn năm mục, mỗi trang đúng một chỗ.
+- **Nhân vật đứng giữa**, đồ xếp như trong game. Bình máu đầy tới đâu là đủ trâu tới đó, số trong bình là chịu được mấy đòn.
+- **Bấm vào gì thì chỉ hiện chuyện của thứ đó**: món đồ, skill, bình máu, bình mana. Không bấm gì thì bên phải là việc nên làm, mỗi lần năm việc.
+- **Rê vào một việc là nhân vật mặc thử ngay**: món mới vào ô, bình máu dâng lên, damage đổi theo.
+- **Chỗ sai của build đứng trước** danh sách mua.
+- **Không phải ngồi nhìn trang trống**: đồ hiện ra ngay, việc nên làm hiện dần trong lúc app đang thử.
+- **Màu và chữ theo không khí của game**, một khuôn cho mọi trang, cả bảng cạnh game lẫn thẻ cạnh chuột.
+- Nhân vật, kế hoạch và cài đặt cũ giữ nguyên. Đổi ngôn ngữ ở *Cài đặt*, bánh răng góc phải trên.

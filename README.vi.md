@@ -2,15 +2,25 @@
 
 Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 và 2** Hardcore trên Windows. Dán nhân vật vào, app trả lời ba câu: cái gì sẽ giết bạn, chạy được map bậc nào, nên mua gì trước. Lúc chơi có một bảng nhỏ nổi trên game: việc nên làm, khu đang đứng nguy hiểm vì gì, điểm passive kế tiếp. Đặt chuột lên món đồ, bấm Ctrl+C, cạnh chuột hiện nên mặc hay bán, đáng bao nhiêu và craft thêm gì thì lời. [English](README.md)
 
-![Cái gì giết nhân vật này, giá của từng bậc map, và nên mua gì theo thứ tự nào](docs/character.webp)
+![Nhân vật như trong game: đồ đang mặc, bình máu đầy tới đâu là an toàn tới đó, bên phải là việc nên làm](docs/character-vi.webp)
 
 ![Bảng nổi trên cửa sổ game, chụp trên Windows](docs/board-vi.webp)
 
-![Rê chuột vào món đang mặc: hiện món đó cạnh món nên thay, như bảng đồ trong game](docs/hover.webp)
+![Rê chuột vào một việc: nhân vật đội thử mũ mới, bình máu dâng lên, damage đổi theo](docs/hover-vi.webp)
 
-![Nhân vật đang ở act 4: các act phía trước, những bậc map đầu tiên và cần vá gì trước mỗi chặng](docs/campaign.webp)
+![Nhân vật đang lên level: boss act kế tiếp, chỗ sai của build, và cách vá rẻ nhất](docs/campaign.webp)
 
 ![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.webp)
+
+## Một nhân vật, một bảng
+
+App có năm mục: Nhân vật, Craft, Giá, Build mới, Path of Building. Mỗi trang chỉ có một chỗ.
+
+- **Nhân vật đứng giữa**, đồ xếp như bảng đồ trong game. Bình máu đầy là đủ trâu cho bậc map hay boss act bạn đang nhắm. Số trong bình là chịu được mấy đòn.
+- **Bấm vào gì thì chỉ hiện chuyện của thứ đó.** Bấm một món: nó có gì, nâng bằng cách nào, nên tìm món ra sao. Bấm một skill: đang gắn support nào, đổi cái nào mạnh hơn. Bấm bình máu: từng loại sát thương. Bấm bình mana: skill tốn bao nhiêu, bao lâu thì cạn. Không bấm gì thì bảng là việc nên làm.
+- **Rê vào một việc là nhân vật mặc thử.** Món mới hiện ngay ở ô của nó, bình máu dâng lên, damage đổi theo. Bấm *Đã làm xong* thì mới tính là làm.
+- **Số trên món đồ trùng với số trong danh sách**, nhìn là biết ô nào đáng lo.
+- **Không có trang trống.** Đồ hiện ra ngay, kết quả hiện dần trong lúc app còn đang thử.
 
 ## Tính thật trên nhân vật của bạn
 
@@ -18,7 +28,7 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 - **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
-- **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước, rồi hiện từng bậc map kèm giá: đã an toàn, miễn phí (điểm passive còn trống luôn được dùng trước), hoặc bộ việc rẻ nhất để tới đó. Bấm vào một bậc thì danh sách bên dưới thành danh sách mua cho bậc ấy, có vạch cho biết tới đâu là an toàn ở bậc nào. "An toàn" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
+- **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước. Chọn mục tiêu thì danh sách thành danh sách mua cho mục tiêu ấy: bậc map nào cũng có giá, việc miễn phí như điểm passive còn trống đứng trước, vạch xanh cho biết tới đâu là sống được ở bậc nào. "Sống được" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
 - **Dùng được từ act 1, không chỉ khi vào map.** Nhân vật còn đang lên level thì đường đi là các act phía trước: từng boss act kèm level khu, đã đủ trâu chưa, thiếu thì vá bằng cách nào rẻ nhất. Đòn lấy từ quái của đúng các khu đó, nên con Rare nào đánh đau hơn boss thì được gọi tên. Path of Building dùng đúng mức trừ kháng của act bạn đang ở, và mỗi chặng sau tính luôn phần kháng sẽ bị trừ thêm khi tới đó.
 - **Học từ những gì xảy ra thật.** Bật đọc log thì app đếm bạn đã chạy bao nhiêu map ở từng bậc, và nhắc khi bạn cứ chạy cao hơn sức nhân vật. Chết thì app cho biết lúc đó thiếu gì ở khu ấy. Nếu app từng xếp khu đó là đủ trâu, từ đó nó đòi cao hơn 15%.
 - **Vài giây là có câu trả lời đầu tiên.** Một bảng học từ 28 build khác hẳn nhau của mỗi game (`ci/make-prior.mjs`) quyết định thử món nào trước. Khoảng 170 lượt thử đầu đã có phần lớn việc đáng làm nhất; phần còn lại vẫn được thử sau. Đã tính một lần thì app nhớ, nên lần sau mở lại hay có giá mới chỉ phải tính lại tiền.
@@ -47,7 +57,7 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 ![Giao diện gốc của Path of Building chạy trong app, bên phải là bảng kiểm build](docs/pob-vi.webp)
 
-Bấm *Path of Building* trong menu là ra đúng giao diện gốc: cây passive, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, đủ cả hai game. Đây là chương trình thật chạy trong app, nên số nào, nút nào cũng như bạn vẫn quen.
+Bấm *Path of Building* ở thanh trên là ra đúng giao diện gốc: cây passive, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, đủ cả hai game. Đây là chương trình thật chạy trong app, nên số nào, nút nào cũng như bạn vẫn quen.
 
 Nằm trong app thì có thêm:
 
@@ -176,9 +186,7 @@ Con số được đối chứng bằng cách craft thử từng dòng mod thậ
 
 ## Kèo: máy tự săn
 
-![Xếp hạng món đáng craft trước cho nhân vật](docs/finds.webp)
-
-- **Nên craft gì trước.** Máy thử mọi bộ 2 và 3 dòng hợp nhân vật trên từng ô đồ, giải ra giá, rồi xếp theo điểm được trên mỗi đồng.
+- **Nên craft gì trước.** Dành cho nhân vật không có mã Path of Building: máy thử mọi bộ 2 và 3 dòng hợp nhân vật trên từng ô đồ, giải ra giá, rồi xếp theo điểm được trên mỗi đồng. Có mã thì trang Nhân vật trả lời bằng số tính thật.
 - **Harvest chắc 100% (PoE1).** Quét mọi loại đồ, mọi loại craft và mọi cách bịt chỗ trống để tìm lúc pool chỉ còn một dòng. Ví dụ +1 mọi Lightning Skill Gem trên Amulet.
 - **Omen chắc ăn (PoE2).** Omen vị chúa cộng omen chọn bên: những tổ hợp chỉ còn một hoặc hai dòng.
 - **Đổi 3 lấy 1 (PoE2).** So giá hai bên của Forgemaster's Bench theo giá Hardcore và số lượng giao dịch, để biết chỗ nào có lãi thật và chỗ nào nên mua thẳng.
@@ -206,7 +214,6 @@ Lời trong clip chỉ là giả thuyết. Mỗi mẹo được tính lại bằ
 ![Trang Sống sót: đòn to nhất chịu được của từng loại sát thương, so với boss và quái ở đúng khu đang đứng](docs/survival.webp)
 
 - **Đòn to nhất bạn chịu được** của từng loại sát thương, đặt cạnh đòn của boss và quái Rare **ở đúng khu bạn đang đứng**. Dữ liệu của hơn 300 khu PoE2 và 700 khu PoE1.
-- **Nâng món nào trước.** App craft thử từng ô 40 lần, chỉ tính món thật sự hơn món đang mặc và không làm thiếu kháng hơn, rồi xếp theo phần chịu đòn thêm được cho mỗi đồng.
 - **Mọi lời khuyên craft đều theo chỗ yếu nhất.** Copy một món đồ là thấy "Chịu đòn: Sét +55%, Lửa −15%" so với món đang mặc.
 - **Tự nhận khu và level** từ file log của game, nếu bạn bật. Vào khu nguy hiểm thì cảnh báo hiện vài giây ở mép màn hình, cùng số với trang Nhân vật.
 - **Mất máu từ từ.** Mỗi giây bạn tự hồi bao nhiêu, bị boss đánh chảy máu thì mất thêm bao nhiêu trong 5 giây, và mặt đất xấu cỡ nào thì còn đứng được.
@@ -232,7 +239,7 @@ Tải `Tempersmith.exe` ở mục [Releases](../../releases) rồi chạy, khôn
 
 File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có thể đối chiếu với `SHA256SUMS.txt` hoặc tự build. Mọi bản phát hành đều do GitHub Actions build từ chính repo này.
 
-**Lên bản mới.** Từ 0.27.0 app tự lên bản: kiểm lúc mở app và mỗi nửa giờ, tải ngầm bản mới, kiểm SHA-256, chạy thử một lần cho chắc rồi thay file chương trình. Lần mở app tới là bản mới, hoặc bấm *Mở lại* ở cuối menu. App không tự đóng lúc bạn đang chơi, nhân vật vẫn còn nguyên. Tắt được ở trang *Giá và cài đặt*. Bản 0.26.0 trở về trước cần tải tay một lần cuối.
+**Lên bản mới.** Từ 0.27.0 app tự lên bản: kiểm lúc mở app và mỗi nửa giờ, tải ngầm bản mới, kiểm SHA-256, chạy thử một lần cho chắc rồi thay file chương trình. Lần mở app tới là bản mới, hoặc bấm *Mở lại* ở thanh trên. App không tự đóng lúc bạn đang chơi, nhân vật vẫn còn nguyên. Tắt được ở trang *Cài đặt*. Bản 0.26.0 trở về trước cần tải tay một lần cuối.
 
 Đặt game ở chế độ *Windowed Fullscreen* để bảng cạnh game và bảng cạnh chuột nổi lên trên được. Bấm **Ctrl+Alt+C** thì game ghi thêm bậc và loại dòng, app đọc chính xác nhất.
 

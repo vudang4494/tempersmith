@@ -2,15 +2,25 @@
 
 Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on Windows, in English and Vietnamese. Paste your character and it answers three questions: what will kill you, which map tier you can run, and what to buy first. Play with a small board on top of the game: next steps, what is dangerous where you stand, your next passive. Point at an item, press Ctrl+C, and a panel at your cursor says whether to wear it, what it is worth and which craft pays off. [Tiếng Việt](README.vi.md)
 
-![What kills this character, the price of every map tier, and what to buy in which order](docs/character.webp)
+![Your character as in the game: worn gear, a Life globe filled as far as you are safe, and what to do next on the right](docs/character.webp)
 
 ![The board over the game, with its setup page and a working preview](docs/board.webp)
 
-![Pointing at an equipped item shows it next to its replacement, as in the game](docs/hover.webp)
+![Pointing at a step puts the new helmet on the character: the Life globe rises and the damage changes](docs/hover.webp)
 
-![A character in act 4: the acts ahead, the first map tiers and what to fix before each](docs/campaign.webp)
+![A levelling character: the next act boss, what is wrong with the build, and the cheapest fix](docs/campaign.webp)
 
 ![First run: paste a code, drop a file or try a sample](docs/start.webp)
+
+## One figure, one panel
+
+The app has five sections: Character, Craft, Prices, New build and Path of Building. Each page has one place.
+
+- **Your character stands in the middle**, laid out like the inventory in the game. The Life globe is full when you are tough enough for the map tier or act boss you aim for. The number inside is how many hits you survive.
+- **Click anything to see only that.** A piece of gear: what it does, how to improve it, what to look for. A skill: its supports and which swap is stronger. The Life globe: every damage type. The Mana globe: what your skills cost and when you run dry. Click nothing and the panel is your list of things to do.
+- **Point at a step and the character tries it on.** The new item appears in its slot, the globe rises, the damage changes. Nothing is applied until you press *Done*.
+- **Numbers on the gear match the list**, so you see at a glance which slots matter.
+- **Never an empty page.** Gear shows at once; results appear while the app is still testing.
 
 ## Your character, really calculated
 
@@ -18,7 +28,7 @@ The app runs the calculation code of Path of Building ([PoE1](https://github.com
 
 - **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
-- **The road to tier 16.** The top of the page names the damage type that kills you first and shows every map tier with its price: safe already, free (unspent passive points come first), or the cheapest set of steps that gets you there. Click a tier and the list below becomes the shopping list for it, with a line where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
+- **The road to tier 16.** The headline names the damage type that kills you first. Pick a goal and the list becomes the shopping list for it: every map tier comes with its price, free steps such as unspent passive points come first, and a green line marks where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
 - **From act 1, not only in maps.** A character that is still levelling gets the acts ahead instead: each act boss with its area level, whether you are tough enough, and the cheapest fix. The hits come from the monsters of those areas, so a Rare that hits harder than the boss is named. Path of Building uses the resistance penalty of your act, and every later stage counts the penalty you will have by then.
 - **It learns from what really happens.** With the game log turned on, the app counts the maps you ran per tier and warns when you keep running above what the character can take. After a death it shows what was missing in that area. If it had called the area safe, it asks for 15% more toughness from then on.
 - **First answers in seconds.** A table learned from 28 very different builds per game (`ci/make-prior.mjs`) decides what to try first. About 170 trials already contain most of the best changes; everything else is still tried afterwards. What was calculated once is kept, so opening the app later, or getting new prices, only recounts the money.
@@ -45,7 +55,7 @@ Checked: 1,440 numbers on ten Hardcore characters of both games are identical to
 
 ![The original Path of Building interface inside the app, with the build check on the right](docs/pob.webp)
 
-Open *Path of Building* in the menu and you get the original interface: tree, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, for both games. It is the real program running in the app, so every number and every button behaves as you know it.
+Open *Path of Building* at the top and you get the original interface: tree, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, for both games. It is the real program running in the app, so every number and every button behaves as you know it.
 
 What it gains by living here:
 
@@ -190,9 +200,7 @@ The numbers are checked by rolling real modifiers one at a time (`web/craft.js`,
 
 ## Finds: the app hunts for you
 
-![Ranking of what to craft first for a character](docs/finds.webp)
-
-- **What to craft first.** Every pair and trio of useful modifiers on every slot, solved for cost and ranked by gain per currency spent.
+- **What to craft first.** For characters without a Path of Building code: every pair and trio of useful modifiers on every slot, solved for cost and ranked by gain per currency spent. With a code, the Character page answers this from real calculations.
 - **100% Harvest crafts (PoE1).** All item types, all craft types and all ways of closing off slots, searched for the cases where one modifier family is left. For example +1 to all Lightning Skill Gems on an amulet.
 - **Near-certain omens (PoE2).** A lord omen plus a side omen: the combinations with only one or two outcomes.
 - **3 for 1 profit (PoE2).** Forgemaster's Bench upgrades compared at Hardcore prices and trade volume, so you see what really pays and what to buy outright.
@@ -220,7 +228,6 @@ What a video says is only a claim. Each trick here is recalculated from game dat
 ![The Survival page: the biggest hit you survive per damage type, against the boss and monsters of the area you are in](docs/survival.webp)
 
 - **The biggest hit you survive** of each damage type, next to the boss and Rare monster hits **of the area you are in**. Covers over 300 PoE2 areas and 700 PoE1 areas.
-- **What to upgrade first.** Every slot is test-crafted 40 times. Only crafts that beat the equipped item without leaving you shorter on resistances count, ranked by toughness gained per currency spent.
 - **Every crafting tip follows your weakest spot.** Copy an item and see "Lightning +55%, Fire −15%" against what you wear.
 - **Follows your area and level** from the game's log file, if you turn it on. Enter an area that can kill you and a warning shows at the screen edge for a few seconds, with the same numbers as the Character page.
 - **Damage over time.** What you regenerate each second, how much a bleeding boss hit takes over the next 5 seconds, and which ground effects you can stand in.
@@ -246,7 +253,7 @@ Download `Tempersmith.exe` from [Releases](../../releases) and run it. No instal
 
 The file is not code-signed, so SmartScreen may warn you. Compare it with `SHA256SUMS.txt`, or build it yourself. Every release is built from this repository by GitHub Actions.
 
-**Updates.** From 0.27.0 the app updates itself: it checks when it starts and every half hour, downloads the new version in the background, checks its SHA-256, runs it once to make sure it works, then swaps the program file. The next start is the new version, or press *Restart* in the menu. It never closes while you play, and your characters stay. Turn it off under *Prices and settings*. Version 0.26.0 and older need one last download by hand.
+**Updates.** From 0.27.0 the app updates itself: it checks when it starts and every half hour, downloads the new version in the background, checks its SHA-256, runs it once to make sure it works, then swaps the program file. The next start is the new version, or press *Restart* at the top. It never closes while you play, and your characters stay. Turn it off under *Settings*. Version 0.26.0 and older need one last download by hand.
 
 Run the game in *Windowed Fullscreen* so the board and the panel can appear on top. **Ctrl+Alt+C** copies tiers and affix types too and gives the most accurate read.
 
@@ -302,7 +309,7 @@ node ci/follow.mjs build                # all of the above plus engine and refer
 GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.exe .
 ```
 
-`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/worth.js` values a copied item, `web/brief.js` sums up the character for the board over the game (`web/dock-ui.js`, `dock_windows.go`), `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
+`web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/worth.js` values a copied item, `web/brief.js` sums up the character for the board over the game (`web/dock-ui.js`, `dock_windows.go`), `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` knows what the character needs and `web/hero-ui.js` draws the page, `web/menu.js` holds the five sections, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
 
