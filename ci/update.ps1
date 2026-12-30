@@ -30,7 +30,7 @@ Until "tu tai va thay file" 180 { (Test-Path "$exe.old") -and (Test-Path $exe) -
 if ($p.HasExited) { throw "App tu dong khi dang chay" }
 Start-Sleep 5; Shot "11-update-ready.png"; Get-Content "$dir\serve.log"
 $h = [V.U]::FindWindow([NullString]::Value, "Tempersmith"); [void][V.U]::SetForegroundWindow($h); $r = New-Object V.U+RECT; [void][V.U]::GetWindowRect($h, [ref]$r)
-[void][V.U]::SetCursorPos($r.L + 49, $r.T + 624); Start-Sleep -Milliseconds 300; [V.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [V.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+[void][V.U]::SetCursorPos($r.L + 851, $r.T + 60); Start-Sleep -Milliseconds 300; [V.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [V.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 Until "ban cu thoat" 30 { $p.HasExited }
 Until "ban moi mo cua so" 60 { [V.U]::FindWindow([NullString]::Value, "Tempersmith") -ne [IntPtr]::Zero }
 $q = Get-CimInstance Win32_Process | ? { $_.ExecutablePath -eq $exe }; if (@($q).Count -ne 1 -or $q.ProcessId -eq $p.Id) { throw "Phai co dung mot app dang chay tu file moi" }

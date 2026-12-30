@@ -31,9 +31,9 @@ export function risen() { const was = S.ran; if (!U.have || was === U.have) retu
 const page = () => api('open', { method: 'POST', body: 'release' }).catch(() => {});
 /** Nút ở cuối menu. Không có gì mới thì không hiện. */
 export function updateButton(redraw, fail) {
-  if (U.ready) return h('button', { className: 'mi newer ready', title: T('Đóng rồi mở lại bằng bản mới. Mọi thứ của bạn giữ nguyên.', 'Close and reopen with the new version. Everything of yours is kept.'), onclick: e => restart(e, fail) }, h('span', { className: 'lb' }, T(`Mở lại để lên ${bare(U.ready)}`, `Restart for ${bare(U.ready)}`)), h('span', { className: 'sh' }, T('Lên bản', 'Restart')));
-  if (loading()) return h('div', { className: 'mi newer', role: 'status' }, h('span', { className: 'lb' }, T(`Đang tải ${bare(U.newer)}: `, `Getting ${bare(U.newer)}: `), left()), h('span', { className: 'sh' }, left()));
-  if (U.newer) return h('button', { className: 'mi newer', title: U.error, onclick: () => U.self && !U.error ? look(redraw, true).catch(fail) : page() }, h('span', { className: 'lb' }, T(`Có bản mới ${bare(U.newer)}`, `New version ${bare(U.newer)}`)), h('span', { className: 'sh' }, T('Bản mới', 'Update')));
+  if (U.ready) return h('button', { className: 'newer ready', title: T('Đóng rồi mở lại bằng bản mới. Mọi thứ của bạn giữ nguyên.', 'Close and reopen with the new version. Everything of yours is kept.'), onclick: e => restart(e, fail) }, h('span', { className: 'lb' }, T(`Mở lại để lên ${bare(U.ready)}`, `Restart for ${bare(U.ready)}`)));
+  if (loading()) return h('div', { className: 'newer', role: 'status' }, h('span', { className: 'lb' }, T(`Đang tải ${bare(U.newer)}: `, `Getting ${bare(U.newer)}: `), left()));
+  if (U.newer) return h('button', { className: 'newer', title: U.error, onclick: () => U.self && !U.error ? look(redraw, true).catch(fail) : page() }, h('span', { className: 'lb' }, T(`Có bản mới ${bare(U.newer)}`, `New version ${bare(U.newer)}`)));
   return '';
 }
 /** Phần phiên bản trong trang cài đặt. */

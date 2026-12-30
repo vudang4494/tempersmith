@@ -26,7 +26,7 @@ export function treeLine(ch, taste) {
 const count = r => r.steps.reduce((a, s) => a + s.add.length, 0);
 
 // ---------- Bản đồ ----------
-const pen = document.createElement('canvas').getContext('2d'), wide = t => { pen.font = '600 14.5px BVN, sans-serif'; return pen.measureText(t).width; };
+const pen = document.createElement('canvas').getContext('2d'), wide = t => { pen.font = '700 15px "Alegreya Sans", sans-serif'; return pen.measureText(t).width; };
 /** Đặt nhãn: phải, trái, dưới, trên; chỗ nào cũng đè lên nhãn hay chấm khác thì ẩn nhãn đó. u: số đơn vị cây trên một pixel. */
 function place(L, marks, u) {
   const R = marks.map(([x, y]) => [x / u - 9, y / u - 9, x / u + 9, y / u + 9]), hit = (a, own) => R.some((b, i) => i !== own && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
@@ -60,9 +60,9 @@ async function makeTree(game, map) {
   function ink() {
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); const M = by(), R = [], L = [], ring = (q, col, w, o) => { const [x, y] = at(q), r = Math.max(5, (q.r || 40) * 0.82 / u + 3); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return null; c.globalAlpha = o; c.strokeStyle = col; c.lineWidth = w; c.shadowColor = col; c.shadowBlur = 10; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.shadowBlur = 0; return [x, y, r]; };
     if (find) for (const q of N) if (hits(q)) ring(q, '#ffffff', 2.5, 1);
-    plan.steps.forEach((s, i) => { const on = plan.k == null || i === plan.k; for (const [list, col, ink] of [[s.drop, '#ff5a3c', '#ff9a84'], [s.add, '#6fe8d8', '#c9fff6']]) for (const q of list) { const n = { ...M.get(q.i), x: q.x, y: q.y }, p = ring(n, col, on ? 3 : 1.6, on ? 1 : 0.4); if (p) { R.push([p[0] - p[2], p[1] - p[2], p[0] + p[2], p[1] + p[2]]); if (on && q.k !== 's') L.push({ q, p, ink, at: R.length - 1, take: list === s.add }); } } });
-    c.globalAlpha = 1; c.font = '600 14.5px BVN, sans-serif'; c.lineJoin = 'round'; c.textBaseline = 'middle'; const hit = (a, own) => R.some((b, i) => i !== own && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-    for (const { q, p: [x, y, r], ink, at } of L.sort((a, b) => b.take - a.take)) { const w = c.measureText(q.name).width, k = [[x + r + 5, y], [x - r - 5 - w, y], [x - w / 2, y + r + 12], [x - w / 2, y - r - 12]].find(([a, b]) => !hit([a, b - 9, a + w, b + 9], at)); if (!k) continue; R.push([k[0], k[1] - 9, k[0] + w, k[1] + 9]); c.lineWidth = 5; c.strokeStyle = '#01070ad9'; c.strokeText(q.name, ...k); c.fillStyle = ink; c.fillText(q.name, ...k); }
+    plan.steps.forEach((s, i) => { const on = plan.k == null || i === plan.k; for (const [list, col, ink] of [[s.drop, '#ff5a3c', '#ff9a84'], [s.add, '#c4e283', '#f2ffd6']]) for (const q of list) { const n = { ...M.get(q.i), x: q.x, y: q.y }, p = ring(n, col, on ? 3 : 1.6, on ? 1 : 0.4); if (p) { R.push([p[0] - p[2], p[1] - p[2], p[0] + p[2], p[1] + p[2]]); if (on && q.k !== 's') L.push({ q, p, ink, at: R.length - 1, take: list === s.add }); } } });
+    c.globalAlpha = 1; c.font = '700 15px "Alegreya Sans", sans-serif'; c.lineJoin = 'round'; c.textBaseline = 'middle'; const hit = (a, own) => R.some((b, i) => i !== own && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
+    for (const { q, p: [x, y, r], ink, at } of L.sort((a, b) => b.take - a.take)) { const w = c.measureText(q.name).width, k = [[x + r + 5, y], [x - r - 5 - w, y], [x - w / 2, y + r + 12], [x - w / 2, y - r - 12]].find(([a, b]) => !hit([a, b - 9, a + w, b + 9], at)); if (!k) continue; R.push([k[0], k[1] - 9, k[0] + w, k[1] + 9]); c.lineWidth = 5; c.strokeStyle = '#0a0705d9'; c.strokeText(q.name, ...k); c.fillStyle = ink; c.fillText(q.name, ...k); }
     if (hover) ring(hover, '#ffe9b0', 2, 0.9);
   }
   const hits = q => q.find, search = t => { api.query = t; find = t.trim().toLowerCase(); const w = find.split(/\s+/); for (const q of N) { const s = `${q.n} ${(q.sd || q.fx?.flat() || []).map(l => `${l} ${S.lang === 'vi' ? say(l, 'vi') : ''}`).join(' ')}`.toLowerCase(); q.find = !!find && w.every(x => s.includes(x)); } redraw(); return N.filter(q => q.find).length; };

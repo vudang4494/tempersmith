@@ -25,7 +25,7 @@ const num = v => { const f = x => S.lang === 'vi' ? String(x).replace('.', ',') 
 export const short = (v, snap, g) => v >= snap.divine * NEAR ? [num(v / snap.divine), 'Divine Orb'] : [num(v), g === 'poe2' ? 'Exalted Orb' : 'Chaos Orb'];
 const TONE = [{ bg: 'rgba(4,18,22,.72)', line: 'rgba(120,150,150,.35)', fg: '#b9c9c6' }, { bg: 'rgba(4,20,25,.9)', line: '#3f6a70', fg: '#f4ead6' }, { bg: 'rgba(20,22,14,.94)', line: '#c79a45', fg: '#ffe2a3' }, { bg: 'rgba(48,26,6,.97)', line: '#ffcf6b', fg: '#fff3d2' }];
 const plate = (c, x, y, w, h2, t, k) => { c.beginPath(); c.roundRect(x + 0.5, y + 0.5, w - 1, h2 - 1, 4 * k); c.fillStyle = t.bg; c.fill(); c.strokeStyle = t.line; c.lineWidth = Math.max(1, 1.4 * k); c.stroke(); };
-const font = (px, bold = true) => `${bold ? 600 : 400} ${px}px ${bold ? 'Grenze' : 'BVN'}, sans-serif`;
+const font = (px, bold = true) => `${bold ? 700 : 400} ${px}px "Alegreya Sans", sans-serif`;
 /** Mọi thứ cần vẽ cho màn hình rộng W cao H. Trả về { box, draw(c) }: box là vùng nhỏ nhất chứa đủ, draw vẽ vào một canvas có gốc ở góc của vùng đó. */
 export async function tags(g, { all, loot }, W, H) {
   const snap = priceSnap(g), k = H / 1080, probe = document.createElement('canvas').getContext('2d'), put = [], coin = {}; await document.fonts.load(font(20)); await document.fonts.load(font(14, false));

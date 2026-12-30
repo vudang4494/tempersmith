@@ -7,7 +7,7 @@ import { CLASSES, newCharacter } from './profiles.js';
 /** Các trang chia sẻ build mà chính Path of Building cũng mở được. */
 export const LINK = /^https?:\/\/(?:www\.)?(?:pobb\.in|maxroll\.gg\/poe2?\/pob|pob\.codes\/b|(?:poedb|poe2db)\.tw\/pob|pastebin\.com|rentry\.co)\/[\w./-]+$/i;
 /** Dán nhầm thứ khác vào ô mã thì nói rõ đó là gì và phải làm gì. */
-export const notCode = t => /^Rarity:/m.test(t) ? T('Đây là một món đồ, không phải mã nhân vật. Mở trang Soi đồ rồi dán ở đó.', 'This is an item, not a character code. Paste it on the Item page.')
+export const notCode = t => /^Rarity:/m.test(t) ? T('Đây là một món đồ, không phải mã nhân vật. Mở Craft, Soi một món, rồi dán ở đó.', 'This is an item, not a character code. Open Craft, Check an item, and paste it there.')
   : /https?:\/\/|poe\.ninja|pobb\.in|pastebin/.test(t) ? T('App không mở được link này. Mở link đó, bấm nút copy cạnh "Import code for Path of Building", rồi dán lại.', 'The app cannot open this link. Open it, press copy next to "Import code for Path of Building", then paste again.')
     : T('Đây không phải mã Path of Building. Mã là một dãy chữ và số rất dài, thường mở đầu bằng "eN".', 'This is not a Path of Building code. A code is one very long run of letters and digits, usually starting with "eN".');
 /** Nhận bất cứ thứ gì người dùng đưa vào: mã, link, nội dung file .xml, hay danh sách nhân vật đã lưu. Trả về câu báo. */

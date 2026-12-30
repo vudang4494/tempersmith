@@ -71,7 +71,7 @@ function onLog(e) {
 }
 
 // Font phải có sẵn trước lần hiện đầu, vì chiều cao được đo ngay khi vẽ
-await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
+await Promise.all(['400 15px "Alegreya Sans"', '700 15px "Alegreya Sans"', '700 20px "Alegreya SC"'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
 await Promise.all([load(), ready()]);
 listen({ item: show, state: load, market: loadMarket, log: onLog, pob: () => location.reload() });
 window.tempersmith = { show, draw, S, log: onLog };

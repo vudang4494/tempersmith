@@ -55,22 +55,22 @@ Start-Sleep 20; $b2 = Rect "Tempersmith panel"; "Bang sau khi thu do: $($b2 | Co
 [void][W.U]::SetCursorPos(1000, 740); Start-Sleep 2
 $c = Rect "Tempersmith panel"; "Sau khi roi chuot: $($c | ConvertTo-Json -Compress)"; Shot "3-item.png"
 if ($c.X -gt -30000) { throw "Bang khong tu an" }
-# Toạ độ = tâm nút trên trang rộng 1008 px, tiếng Việt, cộng khung cửa sổ (8, 31). Menu trái đổi thì đo lại.
+# Toạ độ = tâm nút trên trang rộng 1008 px, tiếng Việt, cộng khung cửa sổ (8, 31). Thanh trên đổi thì đo lại.
 # Lò rèn: bấm nút, đợi giải xong, đánh vài nhát bằng phím cách, rồi cho tự rèn
 function Click($x, $y, $wait) { [void][W.U]::SetCursorPos($a.X + $x, $a.Y + $y); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep $wait }
-$menu = @{ viec = 139; unique = 174; cay = 209; gem = 244; pob = 279; map = 322; khu = 357; soi = 400; loren = 435; keo = 470; kho = 505; san = 540; dung = 583; canh = 666 }
-Click 49 $menu.loren 14; Shot "4-forge.png"
-Click 500 160 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
+function Go($area, $sub, $wait) { Click @{ nhanvat = 275; craft = 356; gia = 413; dung = 485; pob = 608; canh = 947 }[$area] 60 1; if ($sub) { Click @{ gem = 141; map = 216; de = 194; kho = 312; unique = 141; keo = 225 }[$sub] 108 $wait } else { Start-Sleep $wait } }
+Go craft de 14; Shot "4-forge.png"
+Click 600 296 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
 # Nguyên liệu, kèo (máy săn chạy ở luồng riêng), gem
-Click 49 $menu.kho 3; Shot "5-materials.png"
+Go craft kho 3; Shot "5-materials.png"
 # Sàn giá: app phải tự lấy những giờ còn thiếu từ GGG rồi cất trên máy
-Click 49 $menu.san 3; Shot "5-market.png"
+Go gia '' 3; Shot "5-market.png"
 function Newest($f) { [long]((Get-Content -Raw $f | ConvertFrom-Json).poe2.h.PSObject.Properties.Name | % { [long]$_ } | Sort-Object | Select-Object -Last 1) }
 $mk = "$env:APPDATA\Tempersmith\market.json"; $due = [long][Math]::Floor([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() / 3600) * 3600 - 3600; $kit = Newest "web\market.json" # $due: giờ mới nhất GGG đã công bố
 if (Test-Path $mk) { $top = Newest $mk; "Gia san: gio moi nhat $top, GGG da co toi $due, ban kem app $kit"; if ($top -lt $due - 3600) { throw "Gia san bi cu" } } elseif ($kit -lt $due - 3600) { throw "App khong tu lay gia Currency Exchange" } else { "Gia san: ban kem app con moi, khong phai lay them" }
-Click 49 $menu.keo 20; Shot "5-finds.png"
+Go gia keo 20; Shot "5-finds.png"
 # Trang Gem, rồi copy một support: bảng phải hiện lại với nội dung về gem
-Click 49 $menu.gem 2; Shot "5-gems.png"
+Go nhanvat gem 2; Shot "5-gems.png"
 [void][W.U]::SetCursorPos(200, 420)
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero)
 Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonance`r`n--------`r`nSupport, Remnant`r`nLevel: 1"; Start-Sleep -Milliseconds 120
@@ -78,15 +78,15 @@ Set-Clipboard -Value "Item Class: Support Gems`r`nRarity: Gem`r`nRemnant Resonan
 $g = Rect "Tempersmith panel"; "Bang gem: $($g | ConvertTo-Json -Compress)"; Shot "6-gem-panel.png"
 if ($g.X -lt 0 -or $g.H -lt 120 -or $g.H -eq $b.H) { throw "Bang gem khong hien dung" }
 # Trang Nhân vật: bộ máy Path of Building chạy trong WebView2, quét xong phải có kế hoạch
-Click 49 $menu.viec 9; Shot "8-first-list.png"; Start-Sleep 45; Shot "8-character.png"
+Go nhanvat '' 9; Shot "8-first-list.png"; Start-Sleep 45; Shot "8-character.png"
 $st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if (-not $st.plans.w1.good.Count) { throw "Path of Building trong app khong ra ke hoach" }; "Ke hoach: $($st.plans.w1.tried) thay doi da thu, $($st.plans.w1.good.Count) co loi"
-Click 49 $menu.unique 2; Click 511 71 6; Shot "8-uniques.png"
-Click 49 $menu.dung 6; Shot "8-new-build.png"
+Go gia unique 2; Click 266 222 6; Shot "8-uniques.png"
+Go dung '' 6; Shot "8-new-build.png"
 # Giao diện Path of Building gốc: vẽ được, dùng chung thư mục build của Path of Building trên máy, và ghi được file Build Planner cho game
-Click 49 $menu.pob 25; Shot "8-pob.png"; $pt = New-Object Drawing.Bitmap 600, 500; [Drawing.Graphics]::FromImage($pt).CopyFromScreen($a.X + 330, $a.Y + 130, 0, 0, $pt.Size); $tints = @{}; for ($i = 0; $i -lt 600; $i += 6) { for ($k = 0; $k -lt 500; $k += 6) { $tints[$pt.GetPixel($i, $k).ToArgb()] = 1 } }; "Path of Building trong app: $($tints.Count) mau tren khung cay"; if ($tints.Count -lt 200) { throw "Giao dien Path of Building khong ve ra cay passive" }
-Click 558 59 4; $plan = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner") -Filter *.build -ErrorAction SilentlyContinue); if (-not $plan.Count) { Shot "error.png"; throw "Khong ghi duoc file Build Planner" }; "Build Planner: $($plan[0].Name), $($plan[0].Length) byte"
-Click 111 98 4; Shot "8-pob-list.png"
-Click 49 $menu.canh 3; Shot "8-beside-the-game.png"
+Go pob '' 25; Shot "8-pob.png"; $pt = New-Object Drawing.Bitmap 600, 500; [Drawing.Graphics]::FromImage($pt).CopyFromScreen($a.X + 330, $a.Y + 130, 0, 0, $pt.Size); $tints = @{}; for ($i = 0; $i -lt 600; $i += 6) { for ($k = 0; $k -lt 500; $k += 6) { $tints[$pt.GetPixel($i, $k).ToArgb()] = 1 } }; "Path of Building trong app: $($tints.Count) mau tren khung cay"; if ($tints.Count -lt 200) { throw "Giao dien Path of Building khong ve ra cay passive" }
+Click 612 119 4; $plan = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner") -Filter *.build -ErrorAction SilentlyContinue); if (-not $plan.Count) { Shot "error.png"; throw "Khong ghi duoc file Build Planner" }; "Build Planner: $($plan[0].Name), $($plan[0].Length) byte"
+Click 37 159 4; Shot "8-pob-list.png"
+Go canh '' 3; Shot "8-beside-the-game.png"
 
 # ---------- Bảng cạnh game ----------
 # Game giả: một cửa sổ không viền phủ kín màn hình, đúng tên cửa sổ của PoE2
@@ -112,14 +112,14 @@ Tap ($t.X + 18) ($t.Y + 60); $o = Rect "Tempersmith board"; "Bang mo bang chuot:
 if ($o.W -lt 380 -or $o.H -lt 200 -or $o.Y + $o.H -gt $scr.Height) { throw "Bang khong mo khi bam vao the" }; InGame "Bam vao the"
 Tap ($o.X + 150) ($o.Y + 78); Shot "9-board-area.png"; InGame "Doi muc tren bang"
 $o = Rect "Tempersmith board"; Tap ($o.X + 250) ($o.Y + 78); Shot "9-board-tree.png"; InGame "Muc cay passive"
-# Tìm nút màu cam trong một cửa sổ: trả về tâm của nó
-function Orange($r) {
-  $i = New-Object Drawing.Bitmap $r.W, $r.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.X, $r.Y, 0, 0, $i.Size); $hot = { param($x, $y) $x -lt $r.W -and $y -lt $r.H -and ($i.GetPixel($x, $y).ToArgb() -band 0xFFFFFF) -eq 0xF0843A }
+# Tìm nút chính màu đỏ trong một cửa sổ: trả về tâm của nó
+function MainButton($r) {
+  $i = New-Object Drawing.Bitmap $r.W, $r.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.X, $r.Y, 0, 0, $i.Size); $hot = { param($x, $y) if ($x -ge $r.W -or $y -ge $r.H) { return $false }; $c = $i.GetPixel($x, $y); $c.R -gt 112 -and $c.R -lt 185 -and $c.G -lt 60 -and $c.B -lt 52 -and $c.R - $c.G -gt 78 }
   for ($y = 40; $y -lt $r.H - 12; $y += 3) { for ($x = 8; $x -lt $r.W - 30; $x += 6) { if ((& $hot $x $y) -and (& $hot $x ($y + 5)) -and (& $hot ($x + 6) $y)) { return @(($r.X + $x + 12), ($r.Y + $y + 8)) } } }
-  Shot "error.png"; throw "Khong thay nut mau cam"
+  Shot "error.png"; throw "Khong thay nut chinh"
 }
 # Nút Chép của điểm đầu tiên: chữ phải vào clipboard, bảng thu lại thành tin ngắn
-Set-Clipboard -Value "chua chep"; $o = Rect "Tempersmith board"; $q = Orange $o; Tap $q[0] $q[1]; $clip = Get-Clipboard; $f1 = Rect "Tempersmith board"; "Da chep: $clip, bang: $($f1 | ConvertTo-Json -Compress)"; Shot "9-board-copied.png"
+Set-Clipboard -Value "chua chep"; $o = Rect "Tempersmith board"; $q = MainButton $o; Tap $q[0] $q[1]; $clip = Get-Clipboard; $f1 = Rect "Tempersmith board"; "Da chep: $clip, bang: $($f1 | ConvertTo-Json -Compress)"; Shot "9-board-copied.png"
 if ($clip -eq "chua chep" -or -not $clip) { throw "Nut Chep khong dua duoc chu vao clipboard" }; if ($f1.H -gt 220) { throw "Chep xong bang phai thu lai" }; InGame "Nut Chep"
 Start-Sleep 8; Key 0x73; $k = Rect "Tempersmith board"; "Bang mo bang F4: $($k | ConvertTo-Json -Compress)"; if ($k.W -lt 380) { Shot "error.png"; throw "F4 khong mo bang" }
 Key 0x73; $k = Rect "Tempersmith board"; if ($k.W -gt 60) { Shot "error.png"; throw "F4 khong thu bang" }
@@ -127,7 +127,7 @@ Key 0x73; $k = Rect "Tempersmith board"; if ($k.W -gt 60) { Shot "error.png"; th
 [void][W.U]::SetCursorPos(420, 330); $loot = "Item Class: Sceptres`r`nRarity: Rare`r`nDoom Call`r`nRattling Sceptre`r`n--------`r`nItem Level: 81`r`n--------`r`n+4 to Level of all Minion Skills`r`n+20% to Fire Resistance"
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero); Set-Clipboard -Value $loot; Start-Sleep -Milliseconds 120; [W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
 Start-Sleep 14; $s1 = Rect "Tempersmith panel"; "Bang gia ban: $($s1 | ConvertTo-Json -Compress)"; Shot "9-sell-in-game.png"; if ($s1.X -lt 0) { throw "Bang gia ban khong hien" }; InGame "Soi mon trong game"
-$q = Orange $s1; Tap $q[0] $q[1]; Start-Sleep 9; $tr = Rect "Tempersmith trade"; "Trang trade: $($tr | ConvertTo-Json -Compress)"; Shot "9-trade-in-game.png"; if (-not $tr.Top -or $tr.X -lt 0) { throw "Trang trade khong mo canh game" }
+$q = MainButton $s1; Tap $q[0] $q[1]; Start-Sleep 9; $tr = Rect "Tempersmith trade"; "Trang trade: $($tr | ConvertTo-Json -Compress)"; Shot "9-trade-in-game.png"; if (-not $tr.Top -or $tr.X -lt 0) { throw "Trang trade khong mo canh game" }
 [void][W.U]::PostMessage([W.U]::FindWindow([NullString]::Value, "Tempersmith trade"), 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3; if ($p.HasExited) { throw "Dong trang trade lam tat ca app" }; if ([W.U]::FindWindow([NullString]::Value, "Tempersmith trade") -ne [IntPtr]::Zero) { throw "Trang trade khong dong" }; InGame "Dong trang trade"
 [void][W.U]::SetCursorPos($scr.Width - 200, $scr.Height - 200); Start-Sleep 2
 # Ctrl+C lên một chồng rune: giá theo giao dịch thật, kèm orb nên đổi
@@ -143,7 +143,7 @@ $tags = "Tempersmith loot prices"; function Seen { [W.U]::IsWindowVisible([W.U]:
 function Grab { $i = New-Object Drawing.Bitmap $scr.Width, $scr.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i }
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); Key 0x72; Start-Sleep 3; if (Seen) { throw "Chua bat ma van chup man hinh khi bam F3" }
 # Bật ngay trên bảng, ở mục Món
-Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 350) ($o.Y + 78); Shot "9-loot-off.png"; $q = Orange (Rect "Tempersmith board"); Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
+Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 350) ($o.Y + 78); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board"); Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); $was = Grab; Key 0x72; Start-Sleep 5; if (-not (Seen)) { Shot "error.png"; throw "Bam F3 khong hien gia loot" }; InGame "Xem gia loot"
 $now = Grab; Shot "9-loot-prices.png"; $r = Rect $tags; "Lop gia loot: $($r | ConvertTo-Json -Compress)"; if (-not $r.Top) { throw "Lop gia khong nam tren game" }
 # Cạnh phải của từng nhãn có giá phải có thẻ: đếm điểm ảnh khác trước
@@ -161,6 +161,6 @@ $r = Rect "Tempersmith board"; "Keo sang phai: $($r | ConvertTo-Json -Compress)"
 # Rời game: bảng biến mất
 Stop-Process $game; Start-Sleep 3; $r = Rect "Tempersmith board"; if ($r.X -gt -30000) { Shot "error.png"; throw "Dong game roi ma bang con hien" }
 # Trang Map: cho nhân vật đi thử map ngẫu nhiên
-Click 49 $menu.map 14; Shot "10-map.png"
+Go nhanvat map 14; Shot "10-map.png"
 Stop-Process $p
 "OK"

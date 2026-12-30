@@ -11,7 +11,7 @@ import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { huntPage, onFound } from './hunt-ui.js';
-import { mePage, setView } from './me-ui.js';
+import { mePage, show, shutPane } from './hero-ui.js'; import { setView, viewNow } from './me-ui.js';
 import { menu } from './menu.js'; import { deskAway, deskItem, deskPage, deskRun } from './desk-ui.js';
 import { brief, doneFrom, playing, pulseOf, skipFrom, tookFirst } from './brief.js';
 import { listed, sellOf, sellSoon } from './worth-ui.js';
@@ -40,7 +40,7 @@ import { G, GEMS, HOST, L, RULES, S, SLOTS, T, analyse, api, areaName, art, bar,
 const $ = id => document.getElementById(id);
 let page = 'item', copied = null, wantFam = null, busy = '', message = '', filter = '', pick = null, find = '', kind = null;
 /** go('me', 'unique'): trang nhân vật, mục Unique. go('slot', 'ring'): cách làm món mới cho ô nhẫn. */
-const go = (p, slot) => { page = p; if (p === 'me') setView(slot || 'gear'); else if (slot !== undefined) S.slot = slot; message = ''; wantFam = null; render(); $('view').scrollTop = 0; };
+const go = (p, slot) => { page = p; if (p === 'me') { setView(slot || 'gear'); show(null); } else if (slot !== undefined) S.slot = slot; message = ''; wantFam = null; render(); $('view').scrollTop = 0; };
 const persist = () => { save(); render(); cast(); };
 
 // ---------- Khung ----------
@@ -84,14 +84,14 @@ function side() {
       h('p', { className: 'dim tip' }, ch.code ? T('Lấy từ mã Path of Building. Đổi đồ trong game thì dán mã mới.', 'Taken from your Path of Building code. Paste a new one after changing gear.') : T('Chép từ bảng nhân vật của game (phím C). Có đủ Life và kháng thì app chấm đồ theo đúng chỗ bạn dễ chết nhất.', 'Copy from the in-game character sheet (C). With Life and resistances the app scores gear by what is most likely to kill you.')))];
 }
 function render() {
-  const wide = START() || WIDE.includes(page) || page === 'item' && !!char().code, open = document.body.classList.contains('menu-open'); document.body.className = `${START() ? 'at-start ' : ''}${wide ? 'wide ' : ''}at-${page}${open ? ' menu-open' : ''}`;
-  const rail = $('rail'), y = rail.querySelector('.mgroups')?.scrollTop || 0; rail.replaceChildren(...menu({ page, go, game, near: S.dock?.on !== false, pickChar, setLang: speak, redraw: persist, fail: sorry })); const m = rail.querySelector('.mgroups'); if (m) m.scrollTop = y; $('side').replaceChildren(...(wide ? [] : side()));
+  const wide = START() || WIDE.includes(page) || page === 'item' && !!char().code; document.body.className = `${START() ? 'at-start ' : ''}${wide ? 'wide ' : ''}at-${page}${page === 'me' && viewNow() === 'gear' ? ' at-hero' : ''}`;
+  const m = $('top').querySelector('.who1'), was = m?.open; $('top').replaceChildren(...menu({ page, go, game, near: S.dock?.on !== false, pickChar, redraw: persist, fail: sorry })); if (was) $('top').querySelector('.who1').open = true; $('side').replaceChildren(...(wide ? [] : side()));
   const kids = [{ me: () => mePage(meTools), map: () => mapPage({ redraw: () => { if (page === 'map') keep(); }, go }), new: () => newPage({ go: (p, m) => { go(p); if (m) { message = m; keep(); } }, say: m => { message = m; keep(); } }, char().game), item: itemPage, live: () => livePage({ redraw: m => { if (typeof m === 'string' && m) message = m; refresh(); keep(); }, go }), slot: slotPage, kho: khoPage, san: () => marketPage({ redraw: keep }), tips: () => huntPage(() => { if (page === 'tips') keep(); }, (base, want) => { aim(char(), base, want); save(); go('force'); }, { go, reps, scoring, classes: classesOf, pick: (ch, c) => { const s = SLOTS.map(x => x[0]).find(x => slotClass(ch, x) === c); return pickBases(G[ch.game], ch, c, s || 'weapon', 1)[0]; } }), force: () => { onFound(redrawForce); return forcePage(redrawForce, go); }, gem: () => gemPage(keep => { if (keep) save(); render(); }), char: charPage, chars: () => rosterPage({ redraw: m => { message = m || ''; copied = null; refresh(); keep(); }, go: (p, m) => { copied = null; S.slot = null; refresh(); persist(); go(p); if (m) { message = m; render(); } }, add }), settings: settingsPage, pob: () => deskPage(deskTools), near: () => nearPage({ redraw: keep, game, send: command, brief: makeBrief, copy: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } }) }[page]()].flat(9).filter(Boolean);
   if (page !== 'pob') deskAway(); else if (kids[0].parentNode === $('view')) return; // khung Path of Building đang ở đó thì để yên, gỡ ra là mất con trỏ gõ
-  $('view').replaceChildren(...(S.ask && page !== 'pob' ? [askBar()] : []), ...(HOST && (page === 'me' || page === 'map') && S.watch !== true ? [allowBar()] : []), ...((busy || message) && page !== 'pob' ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids); unhint();
+  $('view').replaceChildren(...(S.ask && page !== 'pob' ? [askBar()] : []), ...(HOST && (page === 'me' && char().code || page === 'map') && S.watch !== true ? [allowBar()] : []), ...((busy || message) && page !== 'pob' ? [h('p', { className: 'toast', role: 'status' }, busy ? `${busy}...` : message)] : []), ...kids); unhint();
 }
 
-const meTools = { redraw: m => { if (typeof m === 'string' && m) { message = m; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 12000); } refresh(); keep(); }, go: p => go(p), start: (base, want) => { aim(char(), base, want); save(); go('force'); } };
+const meTools = { redraw: m => { if (typeof m === 'string' && m) { message = m; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 12000); } refresh(); keep(); }, go: (p, s) => go(p, s), start: (base, want) => { aim(char(), base, want); save(); go('force'); } };
 const deskTools = { go: (p, s) => go(p, s), persist, redraw: () => keep(), open: t => open(t) };
 const allowBar = () => h('div', { className: 'toast ask-bar' }, h('span', null, T('Cho app đọc món đồ mỗi khi bạn bấm copy trong game? App không gửi phím nào vào game.', 'Let the app read an item each time you press copy in game? It never sends input to the game.')), h('button', { className: 'main', onclick: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }); persist(); } }, T('Cho phép', 'Allow')));
 /** Vẽ lại mà không nhảy lên đầu trang. */
@@ -265,7 +265,7 @@ function charPage() {
 // ---------- Cài đặt ----------
 function settingsPage() {
   const g = char().game, sn = priceSnap(g), P = prices(g), names = Object.keys(P).filter(n => n.toLowerCase().includes(filter.toLowerCase())).sort();
-  return h('div', { className: 'single' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T('Giá và cài đặt', 'Prices and settings'))), h('div', { className: 'acts' }, h('button', { className: 'main', onclick: () => go('item') }, T('Xong', 'Done')))),
+  return h('div', { className: 'single' }, h('header', { className: 'ihead' }, h('div', null, h('h1', null, T('Cài đặt', 'Settings')))), h('section', { className: 'set' }, h('h2', null, T('Ngôn ngữ', 'Language')), h('div', { className: 'taste', role: 'group', 'aria-label': T('Ngôn ngữ', 'Language') }, LANGS.map(([k, n]) => h('button', { 'aria-pressed': String(k === langNow()), onclick: () => { speak(k); persist(); } }, n)))),
     HOST && h('section', { className: 'set' }, h('h2', null, T('Bảng cạnh chuột', 'Cursor panel')), h('label', { className: 'inline' }, h('input', { type: 'checkbox', checked: !!S.watch, onchange: e => { S.watch = e.target.checked; api('watch', { method: 'POST', body: String(S.watch) }); persist(); } }), T('Hiện bảng mỗi khi tôi copy một món đồ', 'Show the panel whenever I copy an item')), h('p', { className: 'dim' }, T('Để game ở Windowed Fullscreen. Cửa sổ này có thể thu nhỏ, nhưng đừng đóng.', 'Set the game to Windowed Fullscreen. You can minimise this window, but keep it running.'))),
     updateSettings({ redraw: quietly, persist, fail: sorry }),
     h('section', { className: 'set' }, h('h2', null, T(`Giá ${sn.league}`, `${sn.league} prices`)), h('p', { className: 'dim' }, T(`${sn.official ? `Orb, omen, essence, rune: giao dịch thật trên Currency Exchange do GGG công bố, tới ${clock(priceTime(g))}, tự cập nhật mỗi giờ. Unique: poe.ninja.` : `Lấy ${clock(priceTime(g))} theo giờ máy bạn, nguồn poe.ninja.`} 1 Divine = ${sn.divine} ${unit(g)}.`, `${sn.official ? `Orbs, omens, essences, runes: real Currency Exchange trades published by GGG, up to ${clock(priceTime(g))}, updated every hour. Uniques: poe.ninja.` : `Taken ${clock(priceTime(g))} (your local time) from poe.ninja.`} 1 Divine = ${sn.divine} ${unit(g)}.`)), h('div', { className: 'inline' }, h('button', { disabled: !!busy, onclick: () => work(T('Đang lấy giá', 'Fetching prices'), updatePrices) }, T('Lấy giá mới', 'Update prices')), h('input', { id: 'find', placeholder: T('Tìm orb, essence, omen, rune', 'Find an orb, essence, omen, rune'), value: filter, oninput: e => { filter = e.target.value; const p = e.target.selectionStart; render(); const i = $('find'); i.focus(); i.setSelectionRange(p, p); } })),
@@ -307,7 +307,7 @@ async function freshPrices() {
 const quietly = () => { if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.activeElement.type === 'checkbox') keep(); };
 const sorry = e => { message = T(`Không làm được: ${told(e)}.`, `Failed: ${told(e)}.`); keep(); };
 /** Có bản mới thì tải ngầm. Hỏi lúc mở app, mỗi nửa giờ, và khi quay lại cửa sổ sau một lúc. */
-async function checkVersion() { await look(quietly); const v = risen(); if (v) { message = T(`Đã lên bản ${v}. Có gì mới: xem ở trang Giá và cài đặt.`, `Now on version ${v}. See what changed under Prices and settings.`); keep(); const m = message; setTimeout(() => { if (message === m) { message = ''; quietly(); } }, 15000); } if (U.have) save(); }
+async function checkVersion() { await look(quietly); const v = risen(); if (v) { message = T(`Đã lên bản ${v}. Có gì mới: xem ở trang Cài đặt.`, `Now on version ${v}. See what changed under Settings.`); keep(); const m = message; setTimeout(() => { if (message === m) { message = ''; quietly(); } }, 15000); } if (U.have) save(); }
 
 onRedraw(keep);
 await load(); await ready(); page = 'me';
@@ -320,6 +320,7 @@ if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (!e.old && (r === 'zone' || r === 'level') && char().game === e.game) { const p = pulseOf(r, char()); if (p) pulse = p.k === 'zone' && S.log.note === false ? { ...p, title: null } : p; } if (r || e.kind === 'zone') cast(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }
 listen({ game: onGame, update: progress, shot: d => onShot(d, cast), dock: d => { if (d.side) { S.dock = { ...dockOf(), side: d.side, y: d.y }; save(); if (page === 'near') keep(); cast(); } }, pob: got => { message = takePob(got); render(); }, item: async t => { try { if (page !== 'pob' || !await deskItem(t)) open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, market: async () => { await loadMarket(); refresh(); keep(); }, log: onLog });
 if (HOST && S.log.on) api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && page === 'me' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && shutPane()) keep(); });
 document.addEventListener('paste', e => { if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t) || looksLikeCode(t)) { e.preventDefault(); open(t); } });
 window.tempersmith = { open, go, deskRun, state: () => S, persist, log: onLog };
 applyDock(); cast(); if (HOST && lootOf().on) setTimeout(() => wakeEyes(char().game)?.catch(() => {}), 4000); document.body.dataset.ready = '1';

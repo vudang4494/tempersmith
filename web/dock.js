@@ -9,7 +9,7 @@ const say = c => { if (c.cmd === 'link') api(tradeIn === 'browser' ? 'open' : 'o
 const copy = text => api('clip', { method: 'POST', body: text }).then(() => true, () => false);
 /* Cửa sổ đúng bằng nội dung: đo sau khi vẽ rồi xin đổi cỡ */
 const fit = (mode, w, tall) => { const cap = Math.round((screen.availHeight || 900) * 0.82), hgt = Math.max(60, Math.min(tall, cap)), k = `${mode} ${w} ${hgt}`; root.style.setProperty('--cap', `${cap}px`); if (k !== size) { size = k; tell({ cmd: 'mode', mode, w, h: hgt }); } };
-await Promise.all(['400 14px BVN', '600 14px BVN', '600 20px Grenze'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
+await Promise.all(['400 15px "Alegreya Sans"', '700 15px "Alegreya Sans"', '700 20px "Alegreya SC"'].map(f => document.fonts.load(f, 'aệ'))).catch(() => {});
 await loadLite();
 const board = makeBoard(root, { send: say, copy, onMode: fit, grab: () => tell({ cmd: 'grab' }), key: () => key });
 const place = d => { key = d?.key || 'F4'; root.dataset.side = d?.side === 'right' ? 'right' : 'left'; };
