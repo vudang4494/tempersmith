@@ -2,6 +2,7 @@
 import { gather } from './check.js';
 import { painter, typeface } from './desk-gl.js';
 import { lua, unpack } from './lua.js';
+import { tidyXml } from './pob.js';
 import { fail, wrap } from './words.js';
 import { gunzipSync, gzipSync, unzlibSync, zlibSync } from './zlib.js';
 
@@ -34,7 +35,7 @@ function answer(bytes) {
   switch (op) {
     case 'tex': return String(idOf(text())); case 'size': { const f = text(), q = art.at[f] || art.at[`TreeData/${art.version}/${f.slice(9)}`]; return q ? `${q[0][7]} ${q[0][8]}` : null; }
     case 'copy': clip = text(); say({ ev: 'copy', text: clip }); return ''; case 'paste': return clip; case 'url': say({ ev: 'url', url: text() }); return '';
-    case 'inflate': try { return body[0] === 0x1f ? gunzipSync(body) : unzlibSync(body); } catch { return null; } case 'deflate': return zlibSync(body, { level: 9 }); case 'gzip': return gzipSync(body, { level: 9 });
+    case 'inflate': try { const r = body[0] === 0x1f ? gunzipSync(body) : unzlibSync(body); if (r[0] !== 60 || r.length > 2e7) return r; const t = dec.decode(r), u = tidyXml(t); return u === t ? r : enc.encode(u); /* dán mã poe.ninja kiểu mới vào tab Import */ } catch { return null; } case 'deflate': return zlibSync(body, { level: 9 }); case 'gzip': return gzipSync(body, { level: 9 });
     case 'app': { const s = text(), n = s.indexOf('\n'); say({ ev: 'app', what: s.slice(0, n), data: s.slice(n + 1) }); return ''; }
     case 'fetch': { const [id, url, ...r] = text().split('\n'), k = r.indexOf(''); say({ ev: 'fetch', id, url, header: r.slice(0, k).join('\n'), body: r.slice(k + 1).join('\n') }); return ''; }
     case 'write': { const n = body.indexOf(10); return files(op, [dec.decode(body.subarray(0, n))], body.slice(n + 1)); }

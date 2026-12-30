@@ -13,7 +13,8 @@ import { parseItem } from './parse.js';
 import { route, simulate } from './planner.js';
 import { board, lastHour, overlay } from './market.js';
 import { table } from './prices.js';
-import { decode, itemText, maxFrom, ownerOf, read as readBuild, statsFrom, encode, tidyCode, tuneFrom } from './pob.js';
+import { decode, itemText, maxFrom, ownerOf, read as readBuild, statsFrom, encode, tidyXml, tuneFrom } from './pob.js';
+import { stagesOf } from './stages.js';
 import { CLASSES, DEFENCES, SLOTS, STYLES, budgetFor, needsOffhand, newCharacter, setLevel, slotClass, weaponsFor } from './profiles.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
@@ -326,14 +327,16 @@ function styleFrom(g, name) {
 const ownDef = (st, lv) => { const L = [[st.armour > lv * 28, 'ar'], [st.evasion > lv * 28, 'ev'], [st.es > st.life * 0.35, 'es']].filter(x => x[0]).map(x => x[1]).join('_'); return DEFENCES[L] ? L : null; };
 /** Dán mã Path of Building: điền level, class, chỉ số, đồ đang mặc và bộ gem. Trả câu tóm tắt. */
 export async function importBuild(code, into = null) {
-  let xml; try { xml = /<PathOfBuilding/.test(code) ? code : await decode(code); } catch { throw new Error(T('mã bị thiếu hoặc không phải mã Path of Building', 'the code is incomplete or not a Path of Building code')); }
-  const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null; const short = /<PathOfBuilding/.test(code) ? await encode(xml.trim()) : tidyCode(code);
+  let xml; try { xml = /<PathOfBuilding/.test(code) ? tidyXml(code) : await decode(code); } catch { throw new Error(T('mã bị thiếu hoặc không phải mã Path of Building', 'the code is incomplete or not a Path of Building code')); }
+  const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null; const short = await encode(xml.trim()); /* luôn cất bản đã sửa, để chép mã ra Path of Building cũng đúng */
   const worn = {}, byName = n => G[g].byName.get(n)?.c; for (const [s, raw] of Object.entries(b.items)) { const t = itemText(raw, g, byName), it = t && read(t, g); if (it && !it.error) worn[s] = t; }
-  let ch = into || ownerOf(S.chars, { game: g, cls, level: b.level, worn }, char()); const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
+  const St = stagesOf(xml), many = St.list.length > 1; /* build mẫu nhiều mốc không bao giờ ghi đè lên nhân vật của người chơi, và ngược lại */
+  let ch = into || (many ? S.chars.find(c => c.game === g && c.cls === cls && c.stages?.length === St.list.length && c.stages.every((x, i) => x.name === St.list[i].name)) : ownerOf(S.chars.filter(c => !(c.stages?.length > 1)), { game: g, cls, level: b.level, worn }, char())) || null; const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
   if (added) { ch = newCharacter(g, cls || Object.keys(CLASSES[g])[0]); const n = b.asc || ch.name, used = new Set(S.chars.map(c => c.name)); let k = 1; while (used.has(k > 1 ? `${n} ${k}` : n)) k++; ch.name = k > 1 ? `${n} ${k}` : n; S.chars.push(ch); } S.cur = ch.id;
   if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; delete ch.byHand; delete ch.act; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
-  delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
+  if (many) { ch.stages = St.list.map(({ name, level }) => ({ name, level })); ch.stage = St.at; } else { delete ch.stages; delete ch.stage; } delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
   const w = GEMS[g], sets = b.groups.map((names, i) => ({ i, L: names.map(n => w.get(n)).filter(Boolean) })).map(q => ({ ...q, main: q.L.find(x => !x.sup) })).filter(q => q.main && q.L.length > 1); if (sets.length) ch.gems = sets.sort((x, y) => (y.i === b.main - 1) - (x.i === b.main - 1)).map((q, k) => ({ id: `p${k}${Math.random().toString(36).slice(2, 6)}`, main: q.main.n, parts: q.L.filter(x => x !== q.main).map(x => x.n).slice(0, 5) }));
+  if (added && many && sets[0]) { const n = `${sets[0].main.n} ${b.asc || b.cls}`, used = new Set(S.chars.filter(c => c !== ch).map(c => c.name)); if (!used.has(n)) ch.name = n; }
   const style = styleFrom(g, sets[0]?.main.n); if (style && STYLES[style]) ch.style = style; const wp = wornItem(ch, 'weapon')?.base?.c, of = wornItem(ch, 'offhand')?.base?.c, body = wornItem(ch, 'body')?.base; if (wp && weaponsFor(g, ch.style).includes(wp)) ch.weapon = wp; else if (!weaponsFor(g, ch.style).includes(ch.weapon)) ch.weapon = weaponsFor(g, ch.style)[0];
   ch.offhand = !needsOffhand(ch.weapon) ? 'none' : needsOffhand(ch.weapon) === 'Quiver' ? 'Quiver' : of && /Focus|Shield|Targe|Buckler/.test(of) ? of : 'none'; const own = st.life > 0 && ownDef(st, b.level); if (own) ch.def = own; else if (body && tagOf(body)) ch.def = tagOf(body); parsed.clear();
   const kept = added && kin.length ? T(` Đây là nhân vật mới tên ${ch.name}, ${kin.map(c => c.name).join(', ')} vẫn còn nguyên.`, ` Added as ${ch.name}; ${kin.map(c => c.name).join(', ')} stays as it was.`) : '';

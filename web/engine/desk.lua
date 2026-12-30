@@ -77,4 +77,12 @@ function desk_input(s)
 end
 -- Một khung hình. Trả '1' khi còn việc chạy dở nên cần vẽ tiếp ngay.
 function desk_frame() runCallback('OnFrame'); for i = 1, #late do KEYS[late[i]] = nil; late[i] = nil end; for k in pairs(new) do new[k] = nil end; local b = main.modes.BUILD; local ct = main.mode == 'BUILD' and b.calcsTab; return (next(main.onFrameFuncs) or main.newMode or (main.toastMessages or {})[1] and (main.toastMode == 'SHOWING' or main.toastMode == 'HIDING') or (ct and ct.powerBuilder)) and '1' or '0' end
+-- Đổi loadout: Path of Building xét tay trái bằng cây cũ, nên sang mốc vừa có Giant's Blood là khiên của mốc đó bị tháo mất. Tính lại với cây mới rồi đeo lại đúng món của bộ đồ đó.
+do local B = main.modes.BUILD; local was = B.SetActiveLoadout
+  if was then function B:SetActiveLoadout(l)
+    local set, keep = l and self.itemsTab.itemSets[l.itemSetId], {}; for _, n in ipairs({ 'Weapon 2', 'Weapon 2 Swap', 'Weapon 2 Set 3' }) do local s = set and set[n]; if s and (s.selItemId or 0) ~= 0 then keep[n] = s.selItemId end end
+    was(self, l); if not next(keep) then return end; self.calcsTab:BuildOutput()
+    for n, id in pairs(keep) do local s = self.itemsTab.slots[n]; if s and s.selItemId == 0 and self.itemsTab.items[id] and self.itemsTab:IsItemValidForSlot(self.itemsTab.items[id], n) then s:SetSelItemId(id); s:Populate(); self.buildFlag = true end end
+  end end
+end
 return 'ok'

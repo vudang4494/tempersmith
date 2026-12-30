@@ -36,3 +36,13 @@ export function upgradeUrl(game, league, cls, rows, { worn = '', par = null, max
   const q = { query: { status: { option: 'available' }, stats: [{ type: 'weight', value: { min: Math.max(1, Math.round(floor)) }, filters: [...W].map(([id, q]) => ({ id, value: { weight: round(q.w) } })) }], filters: { type_filters: { filters: { category: { option: type }, rarity: { option: 'nonunique' } } }, ...(max > 0 && { trade_filters: { filters: { price: { max: Math.max(1, Math.round(max)) } } } }) } }, sort: { 'statgroup.0': 'desc' } };
   return { url: page(game, league, q), floor: Math.round(floor), n: W.size };
 }
+/** Mã trade của từng dạng câu, lập một lần cho mỗi game. */
+const codes = new Map(); function codeOf(game, mods) { if (!codes.has(game)) { const m = new Map(); for (const q of mods) if (!q.d) q.x.forEach((x, i) => { const id = SAME[q.h?.[i]] || q.h?.[i]; if (id && q.x.length === 1 && !m.has(shape(x))) m.set(shape(x), id); }); codes.set(game, m); } return codes.get(game); }
+/** Tìm món giống món trong build mẫu: cùng loại đồ, đủ gần hết các dòng, mỗi dòng từ 70% con số của build trở lên. text: chữ của món; mods: mọi mod của game. */
+export function alikeUrl(game, league, cls, text, mods, { ratio = 0.7, must = null } = {}) {
+  const type = CATEGORY[cls], C = codeOf(game, mods), seen = new Map(); if (!league || !type) return null;
+  for (const l of text.replace(/\r/g, '').split('\n')) { if (/\((?:implicit|rune|enchant)\)$/.test(l)) continue; const id = C.get(shape(l)), v = middle(l); if (id && v > 0) { const k = `explicit.stat_${id}`, o = seen.get(k); seen.set(k, { v: (o?.v || 0) + v, must: o?.must || !!must?.test(l) }); } }
+  const F = [...seen].map(([id, q]) => ({ q, f: { id, value: { min: q.v >= 10 ? Math.floor(q.v * ratio) : Math.max(1, Math.round(q.v * ratio)) } } })); if (!F.length) return null; const hard = F.filter(x => x.q.must), soft = F.filter(x => !x.q.must);
+  const stats = [...(hard.length ? [{ type: 'and', filters: hard.map(x => x.f) }] : []), ...(soft.length ? [{ type: 'count', value: { min: Math.max(1, soft.length - 2) }, filters: soft.map(x => x.f) }] : [])];
+  return page(game, league, { query: { status: { option: 'available' }, stats, filters: { type_filters: { filters: { category: { option: type } } } } }, sort: { price: 'asc' } });
+}

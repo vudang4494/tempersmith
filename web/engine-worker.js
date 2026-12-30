@@ -7,7 +7,7 @@ import { lua, unpack } from './lua.js';
 import { album, inBrowser, Memo, onHost, recall } from './memo.js';
 import { broken, chores, gain, inside, manaCurve, measure, renew, sides, supports, vector } from './plan.js';
 import { chores1, filled } from './plan-poe1.js';
-import { decode, encode } from './pob.js';
+import { decode, encode, swapSets } from './pob.js';
 import { poe1 } from './rules-poe1.js';
 import { poe2 } from './rules-poe2.js';
 import { ahead, best, brief, idle, survey, whole } from './tree.js';
@@ -109,7 +109,7 @@ async function grow({ taste, manaF, groups }) {
 /** Việc dài chia nhiều nhịp: giữa chừng mà nhân vật đã đổi (mở người khác, đổi hẳn một món) thì bỏ, không trộn số của hai nhân vật. */
 const steady = () => { const b = base, t = L; return () => { if (base !== b || L !== t) throw fail('nhân vật đã đổi', 'the character was switched'); }; };
 const audited = new WeakSet(), OPS = {
-  async open({ game, code, done, main, penalty, host }) { const my = turn, off = () => my !== turn; if (off()) return null; await boot(game, () => !off(), host); if (off()) return null; say({ ev: 'load', at: 'read' }); drop(); forget(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); if (off()) return null; info = await ask('load', { xml, main, penalty }); drop(); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.squire && !main ? 'squire' : info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
+  async open({ game, code, done, main, penalty, host }) { const my = turn, off = () => my !== turn; if (off()) return null; await boot(game, () => !off(), host); if (off()) return null; say({ ev: 'load', at: 'read' }); drop(); forget(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); if (off()) return null; info = await ask('load', { xml, main, penalty }); /* Skill chính đánh bằng Weapon Set II hay III: đưa set đó lên trước rồi đọc lại */ const flip = game === 'poe2' && info.wset > 1 ? info.wset : 0; if (flip) { const was = info.skills.find(s => s.i === info.main)?.name; info = await ask('load', { xml: swapSets(xml, flip), main: main || was, penalty }); info.flip = flip; } if (off()) return null; drop(); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.squire && !main ? 'squire' : info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
   async main({ i }) { turn++; drop(); forget(); const none = i == null; if (none) i = info.main; base = info.stats = await ask('main', { i, none }); drop(); info.main = i; state = { ...state, main: none ? 'squire' : i }; await recollect(); return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
   /** Chạy từng nhóm nhỏ để việc quét kế hoạch đang dở không bị chặn lâu. */
@@ -134,14 +134,16 @@ const audited = new WeakSet(), OPS = {
   /** Lệnh vẽ của Path of Building cho cây này, kèm điểm nên lấy và nên bỏ. */
   async draw({ add = [], drop = [] }) { return ask('draw', { add, drop }); },
   /** Mã đầy đủ của nhân vật đang mở, đã gồm những việc người chơi bấm "đã làm". */
-  async xml() { await breathe(); if (!L) throw fail('nhân vật đã đổi', 'the character was switched'); return L.run("return build:SaveDB('code')"); },
+  async xml() { await breathe(); if (!L) throw fail('nhân vật đã đổi', 'the character was switched'); return swapSets(L.run("return build:SaveDB('code')"), info.flip); },
   /** Kiểm cả build: nhường chỗ sau mỗi phép tính nhỏ. */
-  async audit() { const same = steady(), l = L; let F = null; if (!audited.has(l)) { const meta = await fetch(at('engine/info.json')).then(r => r.json()), src = await text(`engine/audit${meta.lua || '.lua'}`); same(); l.run(src, '=audit'); audited.add(l); } for await (F of gather(async (f, a) => { await breathe(); same(); return l.call(f, a); })); return F; },
+  async audit() { const same = steady(), l = L; let F = null; if (!audited.has(l)) { const meta = await fetch(at('engine/info.json')).then(r => r.json()), src = await text(`engine/audit${meta.lua || '.lua'}`); same(); l.run(src, '=audit'); audited.add(l); } for await (F of gather(async (f, a) => { await breathe(); same(); return l.call(f, a); })); F.flip = info.flip || 0; if (info.nset > 1) { same(); F.needs = await ask('needs'); } return F; },
   /** Tên, dòng của mọi điểm; điểm đã đo thì kèm lợi ích khi lấy (off) hoặc phần mất khi bỏ (on). */
   async names() {
     const N = await ask('names'), V = trees?.on === base ? trees.V : null; if (!V) return { N }; const by = new Map(V.T.nodes.map(q => [q.i, q])), two = c => c && !c.bad ? [c.dmg, c.tough] : null;
     for (const n of N) { const q = by.get(n.i); if (!q?.name) continue; const L = q.on ? [q.set ? null : V.on.get(q.sd?.join('|'))] : q.attr ? (q.opt || []).map(o => V.off.get(o.sd.join('|'))) : q.k === 'M' ? (q.fx || []).map(f => V.off.get(f.sd.join('|'))) : [V.off.get(q.sd?.join('|'))]; const c = L.filter(Boolean).sort((a, b) => b.dmg + b.tough - a.dmg - a.tough)[0], v = two(c); if (v) n.v = v; } return { N, measured: true };
   },
+  /** Chỉ số để mặc đồ ở từng Weapon Set. */
+  async needs() { return ask('needs'); },
   /** Hình cả cây để vẽ. */
   async map() { const T = await ask('tree', { far: 0 }); return { start: T.start, nodes: T.nodes.map(q => [q.i, q.x, q.y, q.k, q.on ? q.set ? 2 : 1 : 0, q.to]) }; },
   /** Dựng một nhân vật từ số 0 bằng forge.lua. Chạy trong worker riêng, báo dần từng bản tốt hơn. */

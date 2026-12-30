@@ -22,11 +22,21 @@ The app has five sections: Character, Craft, Prices, New build and Path of Build
 - **Numbers on the gear match the list**, so you see at a glance which slots matter.
 - **Never an empty page.** Gear shows at once; results appear while the app is still testing.
 
+## Follow a build
+
+![A guide build: pick a level range, read how to play it, its skills and its gear](docs/guide.webp)
+
+- **Every level range in one code.** A Path of Building code with several loadouts shows a strip of levels. Each one opens the right gear, gems, tree and notes. *Earthshatter Master at Arms* for Hardcore comes with the app.
+- **Follow.** Open your own character and the app lists the passives, gems and items of the build you are missing at your level.
+- **The tree goes step by step.** It fills the page, and the arrows take you to the next point.
+- **Attributes are checked, not assumed.** The Gear page says how much Strength, Dexterity and Intelligence you need, which item asks for it and which of your items you must not lose. Weapon Sets I, II and III are read apart.
+- **Write your own guide text.** Add `<Guide lang="en" stage="Level 60">` elements to the .xml file. Path of Building ignores them, the app reads them.
+
 ## Your character, really calculated
 
 The app runs the calculation code of Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) itself, on your exact character. No scoring table in between.
 
-- **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples to try first. Characters stay on your computer.
+- **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples and a guide build to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
 - **The road to tier 16.** The headline names the damage type that kills you first. Pick a goal and the list becomes the shopping list for it: every map tier comes with its price, free steps such as unspent passive points come first, and a green line marks where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
 - **From act 1, not only in maps.** A character that is still levelling gets the acts ahead instead: each act boss with its area level, whether you are tough enough, and the cheapest fix. The hits come from the monsters of those areas, so a Rare that hits harder than the boss is named. Path of Building uses the resistance penalty of your act, and every later stage counts the penalty you will have by then.

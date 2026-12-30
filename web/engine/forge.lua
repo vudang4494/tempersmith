@@ -274,7 +274,7 @@ local TURN = { 'Triggered', 'SummonsTotem', 'Trapped', 'RemoteMined', 'Brand' }
 local function turns(e) for _, t in ipairs(e.addSkillTypes or {}) do for _, k in ipairs(TURN) do if SkillType[k] and t == SkillType[k] then return k end end end; local n = e.name or ''; return n:find('^Cast ') and 'Triggered' or n:find('Totem') and n ~= 'Multiple Totems' and 'SummonsTotem' or nil end
 local SUP
 -- Gem mà Path of Building cộng thẳng dù điều kiện hiếm khi giữ được khi đứng đánh boss (PoE2): tiêu Rage mỗi lần dùng, phải chạy một đoạn mới dùng lại được, tự mất máu để giữ Rage
-local NEVER = TWO and { ['Rageforged I'] = true, ['Rageforged II'] = true, ['Hit and Run'] = true, ['Berserk'] = true } or {}
+local NEVER = TWO and { ['Rageforged I'] = true, ['Rageforged II'] = true, ['Hit and Run'] = true, ["Garukhan's Resolve"] = true, ['Ambrosia I'] = true, ['Ambrosia II'] = true, ['Concoct I'] = true, ['Concoct II'] = true, ['Berserk'] = true } or {}
 F.never = NEVER
 local function supports()
   if SUP then return SUP end; SUP = {}; for id, d in pairs(data.gems) do local e = d.grantedEffect; if e and e.support and not e.hidden and not e.legacy and not NEVER[d.name] and not d.name:find('^Cast ') and not d.name:find('Overexertion') then

@@ -22,11 +22,21 @@ App có năm mục: Nhân vật, Craft, Giá, Build mới, Path of Building. M�
 - **Số trên món đồ trùng với số trong danh sách**, nhìn là biết ô nào đáng lo.
 - **Không có trang trống.** Đồ hiện ra ngay, kết quả hiện dần trong lúc app còn đang thử.
 
+## Theo một build
+
+![Build mẫu: chọn mốc level, bên phải là cách chơi, skill, đồ](docs/guide-vi.webp)
+
+- **Một mã, đủ các mốc level.** Mã Path of Building có nhiều loadout thì app hiện dải level. Chọn mốc nào là ra đồ, gem, cây và lời hướng dẫn của mốc đó. App có sẵn build *Earthshatter Master at Arms* cho Hardcore.
+- **Theo build.** Mở nhân vật của mình, app chỉ ra điểm passive, gem và món đồ còn thiếu so với build ở đúng level đó.
+- **Cây đi từng bước.** Cây chiếm cả trang, mũi tên đưa tới điểm kế tiếp.
+- **Đủ chỉ số mới tính.** Trang Đồ ghi cần bao nhiêu Strength, Dexterity, Intelligence, vì món nào, và món nào bỏ ra là thiếu. Weapon Set I, II, III xem riêng.
+- **Tự viết lời hướng dẫn được.** Thêm thẻ `<Guide lang="vi" stage="Level 60">` vào file .xml của Path of Building. Path of Building bỏ qua thẻ này, app thì đọc.
+
 ## Tính thật trên nhân vật của bạn
 
 App chạy thẳng phần tính toán của Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) trên đúng nhân vật đó, không qua bảng điểm tự chế.
 
-- **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
+- **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu và một build mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
 - **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước. Chọn mục tiêu thì danh sách thành danh sách mua cho mục tiêu ấy: bậc map nào cũng có giá, việc miễn phí như điểm passive còn trống đứng trước, vạch xanh cho biết tới đâu là sống được ở bậc nào. "Sống được" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
 - **Dùng được từ act 1, không chỉ khi vào map.** Nhân vật còn đang lên level thì đường đi là các act phía trước: từng boss act kèm level khu, đã đủ trâu chưa, thiếu thì vá bằng cách nào rẻ nhất. Đòn lấy từ quái của đúng các khu đó, nên con Rare nào đánh đau hơn boss thì được gọi tên. Path of Building dùng đúng mức trừ kháng của act bạn đang ở, và mỗi chặng sau tính luôn phần kháng sẽ bị trừ thêm khi tới đó.

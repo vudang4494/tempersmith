@@ -8,7 +8,7 @@ import { GEMS, L, S, T, char, h, head, priceSnap, seg, ML } from './common.js';
 const SLOTS = 5, INF = ['fire', 'cold', 'light'], res = r => typeof RES[r] === 'string' ? RES[r] : L(RES[r]), list = a => a.map(res).join(', ');
 const G1 = n => gemPic(char().game, n, 'gi') || '';
 const nid = () => Math.random().toString(36).slice(2, 8), x2 = v => `×${v.toFixed(2)}`;
-let open = null, find = '', filter = '', wide = new Set(); // open: {set: id} hoặc {gem: tên}
+let open = null, find = '', filter = '', group = 'damage', wide = new Set(); // open: {set: id} hoặc {gem: tên}
 const W = () => GEMS[char().game], vi = x => ML() === 'vi' ? W().vi(x) : x.l;
 const partsOf = b => b.parts.map(n => W().get(n)).filter(Boolean);
 /** Mở một gem theo tên. Trả false nếu app không biết gem đó. */
@@ -88,7 +88,8 @@ function supports(w, x, b, P, { go, put }) {
   const box = h('section', { className: 'glist', id: 'gsup' }, h('div', { className: 'ghead' }, h('div', null, h('h2', null, T(`Support gắn được`, 'Supports that fit'), h('span', { className: 'dim' }, ` ${all.length}`)), h('p', { className: 'dim' }, T('× là damage nhân lên, ước tính khi bạn đã có đồ và passive bình thường.', '× is the damage multiplier, estimated on top of ordinary gear and passives.'))),
       h('label', { className: 'inline' }, h('span', { className: 'dim' }, T('Lọc', 'Filter')), h('input', { id: 'gemfilter', placeholder: T('remnant, Life, tốc độ', 'remnant, life, speed'), value: filter, oninput: e => { filter = e.target.value; const p = e.target.selectionStart; redraw(); const i = document.getElementById('gemfilter'); i.focus(); i.setSelectionRange(p, p); } }))),
     !A.length && h('p', { className: 'none' }, missing(w, x, q) || T('Không có support nào khớp.', 'No support matches.')),
-    [...by].filter(([, a]) => a.length).map(([k, a]) => { const all = q || wide.has(k), n = all ? a.length : k === 'useless' ? 0 : k === 'damage' ? 10 : 5; return h('div', { className: `ggroup ${k}` }, h('h3', null, L(GROUPS[k]), h('span', { className: 'dim' }, ` ${a.length}`)), n > 0 && h('ol', { className: 'ways' }, a.slice(0, n).map(row)), a.length > n && h('button', { onclick: () => { wide.add(k); redraw(); } }, k === 'useless' ? T(`Xem ${a.length} cái và lý do`, `Show ${a.length} and why`) : T(`Xem thêm ${a.length - n}`, `${a.length - n} more`))); }));
+    q ? h('ol', { className: 'ways' }, A.slice(0, wide.has('q') ? 200 : 8).map(row), A.length > 8 && !wide.has('q') ? h('li', null, h('button', { onclick: () => { wide.add('q'); redraw(); } }, T(`Xem thêm ${A.length - 8}`, `${A.length - 8} more`))) : '') : (() => { const K = [...by].filter(([, a]) => a.length), at = K.find(x => x[0] === group) || K[0]; if (!at) return ''; const [k, a] = at, n = wide.has(k) ? a.length : 6; /* mỗi lúc một nhóm, bấm tên nhóm để đổi, không kéo dài cả trang */
+      return [h('div', { className: 'chips gtabs', role: 'group' }, K.map(([x, L0]) => h('button', { 'aria-pressed': String(x === k), onclick: () => { group = x; redraw(); } }, L(GROUPS[x]), h('small', null, ` ${L0.length}`)))), h('ol', { className: `ways ggroup ${k}` }, a.slice(0, n).map(row)), a.length > n ? h('button', { onclick: () => { wide.add(k); redraw(); } }, T(`Xem thêm ${a.length - n}`, `${a.length - n} more`)) : '']; })());
   return box;
 }
 /** Người chơi lọc tên một support có thật mà không gắn được: nói lý do thay vì để trống. */

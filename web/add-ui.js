@@ -26,6 +26,11 @@ export function takeAll(t) {
 }
 /** Nhân vật mẫu cho người muốn xem app làm gì trước khi đưa nhân vật của mình vào. */
 export async function sample(game) { const x = (await (await fetch('samples.json')).json())[game], m = await importBuild(x); const c = S.chars.find(q => q.id === S.cur); c.sample = true; save(); return m; }
+/** Build mẫu đi theo app: mỗi build đủ các mốc level và lời hướng dẫn. */
+let guides = null;
+export const guidesIn = async () => guides ??= await (await fetch('guides.json')).json();
+/** Lấy một build mẫu vào danh sách. back: mở lại nhân vật này sau khi lấy, để so với build. */
+export async function takeGuide(game, name, back = null) { const q = (await guidesIn())[game].find(x => x.name === name), m = await importBuild(q.code), c = S.chars.find(x => x.id === S.cur); c.name = q.name; c.sample = true; if (back) { back.follow = c.id; S.cur = back.id; } save(); return m; }
 
 /** Ô nhận nhân vật: dán, kéo thả, hoặc chọn file. done(câu báo, có nhập được không) */
 export function pasteCode(done, rows = 2) {
@@ -39,7 +44,7 @@ export function pasteCode(done, rows = 2) {
 export const howto = () => h('ul', { className: 'howto' }, h('li', null, h('b', null, 'poe.ninja'), ': ', T('mở Builds, tìm nhân vật của bạn, bấm nút copy cạnh "Import code for Path of Building".', 'open Builds, find your character, press copy next to "Import code for Path of Building".')), h('li', null, h('b', null, 'Path of Building'), ': ', T('tab Import/Export Build, bấm Generate rồi Copy. Hoặc chọn thẳng file .xml trong thư mục Builds.', 'Import/Export Build tab, Generate, then Copy. Or pick the .xml file from its Builds folder.')), h('li', null, h('b', null, T('Link build', 'Build links')), ': ', HOST ? 'pobb.in, maxroll.gg, pob.codes, poedb.tw, poe2db.tw, pastebin.com, rentry.co.' : T('mở link rồi copy mã; bản Windows thì dán thẳng link được.', 'open the link and copy the code; the Windows app takes the link itself.')));
 /** Giá trong app là của league nào. */
 export const league = () => h('p', { className: 'dim' }, T(`Giá lấy từ league Hardcore có trade của mùa hiện tại: ${['poe2', 'poe1'].map(g => priceSnap(g).league).join(', ')}.`, `Prices come from the current Hardcore trade leagues: ${['poe2', 'poe1'].map(g => priceSnap(g).league).join(', ')}.`));
-export const samples = done => h('div', { className: 'tryit' }, h('p', { className: 'dim' }, T('Chưa có mã? Xem thử với nhân vật mẫu', 'No code at hand? Try a sample character')), h('div', { className: 'duo' }, [['poe2', 'Infernalist', 'Path of Exile 2'], ['poe1', 'Elementalist', 'Path of Exile 1']].map(([g, n, game]) => h('button', { className: `pic-${g}`, style: `--face:url(${heroUrl(g, n)})`, onclick: async () => { try { done(await sample(g), true); } catch (e) { done(told(e), false); } } }, h('b', null, n), h('small', null, game)))));
+export const samples = done => h('div', { className: 'tryit' }, h('p', { className: 'dim' }, T('Chưa có mã? Xem thử với nhân vật mẫu', 'No code at hand? Try a sample character')), h('div', { className: 'duo' }, [['poe2', 'Infernalist', 'Path of Exile 2'], ['poe1', 'Elementalist', 'Path of Exile 1']].map(([g, n, game]) => h('button', { className: `pic-${g}`, style: `--face:url(${heroUrl(g, n)})`, onclick: async () => { try { done(await sample(g), true); } catch (e) { done(told(e), false); } } }, h('b', null, n), h('small', null, game)))), h('p', { className: 'dim' }, T('Hoặc xem một build mẫu có hướng dẫn từng mốc level', 'Or open a guide build with notes for every level range')), h('div', { className: 'duo' }, h('button', { className: 'pic-poe2', style: `--face:url(${heroUrl('poe2', 'Master at Arms')})`, onclick: async () => { try { done(await takeGuide('poe2', 'Earthshatter Master at Arms'), true); } catch (e) { done(told(e), false); } } }, h('b', null, 'Earthshatter Master at Arms'), h('small', null, T('Hardcore, level 24 tới 92', 'Hardcore, level 24 to 92')))));
 
 let sure = null;
 /** Trang quản lý: thêm, đổi tên, mở, chép mã, xoá, mang sang máy khác. */

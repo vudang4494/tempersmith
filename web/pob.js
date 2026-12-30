@@ -3,6 +3,7 @@
 import { capOf } from './plan.js';
 import { TYPES, maxHit, sheetOf } from './survive.js';
 import { fail } from './words.js';
+import RUNE from './rune-ids.js';
 
 const SLOT = { 'Weapon 1': 'weapon', 'Weapon 2': 'offhand', Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Amulet: 'amulet', 'Ring 1': 'ring', 'Ring 2': 'ring2', Belt: 'belt' };
 const XML = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }, plain = s => s.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (a, d, x, n) => d ? String.fromCodePoint(+d) : x ? String.fromCodePoint(parseInt(x, 16)) : XML[n] ?? a);
@@ -18,7 +19,14 @@ export async function decode(code) {
   const raw = atob(tidyCode(code).replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
   const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), parts = []; let size = 0;
   for (;;) { const { done, value } = await r.read(); if (done) break; if ((size += value.length) > 2e7) throw fail('mã quá lớn', 'the code is too large'); parts.push(value); }
-  const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return new TextDecoder().decode(all);
+  const all = new Uint8Array(size); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } return tidyXml(new TextDecoder().decode(all));
+}
+const NEW = /^[ \t]*(?:Base ID|Rune ID|UniqueID|(?:\w+ )*Word IDs?): |\{stats:\{/m;
+/** Từ cuối tháng 12/2026 mã của poe.ninja ghi món đồ kiểu mới: rune ghi bằng mã trong file game, mỗi dòng rune kèm {stats:{...}}. Path of Building 0.28.1 không hiểu, nên tưởng lỗ rune còn trống và bỏ luôn chỉ số của rune.
+ *  Đổi về đúng kiểu Path of Building tự ghi. Mã kiểu cũ thì để nguyên. */
+export function tidyXml(xml) {
+  if (!NEW.test(xml)) return xml;
+  return xml.replace(/<Item\b[^>]*>[^]*?<\/Item>/g, t => t.replace(/\{stats:\{[^{}]*\}\}/g, '').replace(/^[ \t]*Rune ID: (?:\S*\/)?([^\/\s]+)[ \t]*\r?\n/gm, (_, id) => RUNE[id] ? `Rune: ${RUNE[id]}\n` : '').replace(/^[ \t]*(?:Base ID|UniqueID|(?:\w+ )*Word IDs?): .*\r?\n/gm, ''));
 }
 
 /** Nội dung file .xml thành mã ngắn, đúng dạng Path of Building đọc được. */
@@ -41,11 +49,23 @@ export function itemText(raw, game, clsOf = () => '') {
 }
 
 /** Toàn bộ những gì app dùng được trong một file Path of Building. */
+/* ---------- Weapon Set ----------
+   Path of Building và app luôn coi "Weapon 1", "Weapon 2" là tay đang dùng. Nhân vật đánh bằng Weapon Set II hay III thì phải đưa set đó lên trước, không thì app đi khuyên đổi vũ khí của set không đánh. */
+const HAND = { 2: ' Swap', 3: ' Set 3' };
+/** Đổi chỗ Weapon Set I và Weapon Set k trong cả mã: đồ, điểm passive, skill. Làm hai lần thì về như cũ. */
+export function swapSets(xml, k) {
+  if (!HAND[k]) return xml; const slot = n => { const m = /^(Weapon [12])( Swap| Set 3)?$/.exec(n); return !m ? n : !m[2] ? m[1] + HAND[k] : m[2] === HAND[k] ? m[1] : n; }, num = v => +v === 1 ? k : +v === k ? 1 : v, at = (t, key) => new RegExp(`\\s${key}="([^"]*)"`).exec(t)?.[1], put = (t, key, v) => at(t, key) == null ? t.replace(/^<\w+/, `$& ${key}="${v}"`) : t.replace(new RegExp(`(\\s${key}=")[^"]*`), `$1${v}`);
+  return xml.replace(/<Slot\s[^>]*>/g, t => t.replace(/(\sname=")([^"]*)/, (_, a, n) => a + slot(n))).replace(/<ItemSet\s[^>]*>/g, t => put(t, 'weaponSet', num(at(t, 'weaponSet') ?? (at(t, 'useSecondWeaponSet') === 'true' ? 2 : 1))))
+    .replace(/(<\/?WeaponSet)([123])(?=[\s/>])/g, (_, a, n) => a + num(n)).replace(/<Skill\s[^>]*>/g, t => { const s = [1, 2, 3].map(i => at(t, `set${i}`)); if (s.every(v => v == null)) return t.replace(/(\sslot=")([^"]*)/, (_, a, n) => a + slot(n)); const on = i => s[i - 1] != null ? s[i - 1] : i === 3 && (s[0] === 'false' || s[1] === 'false') ? 'false' : 'true', A = on(1), B = on(k); return put(put(t, 'set1', B), `set${k}`, A).replace(/(\sslot=")([^"]*)/, (_, a, n) => a + slot(n)); });
+}
+/** Weapon Set mà skill chính dùng, theo đúng cách Path of Building chọn: set đang mở nếu skill dùng được ở đó, không thì set đầu tiên dùng được. */
+const handOf = (active, g) => { const ok = i => g?.[`set${i}`] !== 'false'; return ok(active) ? active : [1, 2, 3].find(ok) || active; };
 export function read(xml) {
   const game = /<PathOfBuilding2[\s>]/.test(xml) ? 'poe2' : /<PathOfBuilding[\s>]/.test(xml) ? 'poe1' : null; if (!game) return null;
   const b = attrs(/<Build(\s[^>]*)>/.exec(xml)?.[1] || ''), stat = {}; for (const m of xml.matchAll(/<PlayerStat(\s[^>]*?)\/>/g)) { const a = attrs(m[1]); if (a.stat && !(a.stat in stat)) stat[a.stat] = +a.value; }
   const box = /<Items(\s[^>]*)?>([^]*?)<\/Items>/.exec(xml), I = box?.[2] || '', byId = new Map(tags(I, 'Item').map(t => [t.a.id, t.in.replace(/<ModRange[^>]*\/>/g, '')])), sets = tags(I, 'ItemSet'), on = attrs(box?.[1] || '').activeItemSet, set = sets.find(s => s.a.id === on) || sets[0], items = {};
-  for (const m of (set?.in || I).matchAll(/<Slot(\s[^>]*?)\/>/g)) { const a = attrs(m[1]), s = SLOT[a.name]; if (s && a.itemId !== '0' && byId.has(a.itemId)) items[s] = byId.get(a.itemId); }
+  const K0 = /<Skills(\s[^>]*)?>([^]*?)<\/Skills>/.exec(xml), k0 = tags(K0?.[2] || '', 'SkillSet'), G0 = [...((k0.find(s => s.a.id === attrs(K0?.[1] || '').activeSkillSet) || k0[0])?.in ?? K0?.[2] ?? '').matchAll(/<Skill(\s[^>]*?)>/g)].map(m => attrs(m[1])), hand = game === 'poe2' ? handOf(+set?.a.weaponSet || (set?.a.useSecondWeaponSet === 'true' ? 2 : 1), G0[(+b.mainSocketGroup || 1) - 1]) : 1, own = n => HAND[hand] ? n === `Weapon 1${HAND[hand]}` ? 'Weapon 1' : n === `Weapon 2${HAND[hand]}` ? 'Weapon 2' : /^Weapon/.test(n) ? '' : n : n;
+  for (const m of (set?.in || I).matchAll(/<Slot(\s[^>]*?)\/>/g)) { const a = attrs(m[1]), s = SLOT[own(a.name)]; if (s && a.itemId !== '0' && byId.has(a.itemId)) items[s] = byId.get(a.itemId); }
   const K = /<Skills(\s[^>]*)?>([^]*?)<\/Skills>/.exec(xml), ks = tags(K?.[2] || '', 'SkillSet'), act = attrs(K?.[1] || '').activeSkillSet, groups = [...((ks.find(s => s.a.id === act) || ks[0])?.in ?? K?.[2] ?? '').matchAll(/<Skill(\s[^>]*?)>([^]*?)<\/Skill>/g)].filter(m => attrs(m[1]).enabled !== 'false').map(m => tags(m[2], 'Gem').filter(g => g.a.enabled !== 'false').map(g => g.a.nameSpec).filter(Boolean)).filter(g => g.length);
   return { game, level: +b.level || 1, cls: b.className || '', asc: /None/.test(b.ascendClassName || 'None') ? '' : b.ascendClassName, main: +b.mainSocketGroup || 1, stat, items, groups };
 }

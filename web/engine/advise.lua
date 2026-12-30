@@ -18,7 +18,7 @@ local function pack(o)
   local r = {}; for _, k in ipairs(STAT) do r[k] = num(o[k]) end
   for _, e in ipairs({ 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e] = num(o[e .. 'Resist']) + num(o[e .. 'ResistOverCap']); r[e .. 'Max'] = num(o[e .. 'Resist']) end
   r.n = math.max(1, num(o.Bodies)); local d = crowd(o, r.n, num(o.CombinedDPS)) -- skill vừa tự đánh vừa gọi minion (Absolution of Inspiring): lấy phần lớn hơn
-  if o.Minion then local n = many(o); local m = crowd(o.Minion, n, num(o.Minion.CombinedDPS)); if m >= d then r.n, d = n, m end end; r.dps = MUTE and 0 or d; r.heal = heal(o); r.regen, r.regenES = num(o.NetLifeRegen or o.LifeRegenRecovery), num(o.EnergyShieldRegenRecovery); for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e .. 'Dot'] = num(o[e .. 'TakenDotMult']) end -- hồi luôn có, và phần damage theo thời gian mỗi loại thật sự ăn vào máu
+  if o.Minion then local n = many(o); local m = crowd(o.Minion, n, num(o.Minion.CombinedDPS)); if m >= d then r.n, d = n, m end end; r.dps = MUTE and 0 or d; r.aoe = num(o.AreaOfEffectMod); r.heal = heal(o); r.regen, r.regenES = num(o.NetLifeRegen or o.LifeRegenRecovery), num(o.EnergyShieldRegenRecovery); for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do r[e .. 'Dot'] = num(o[e .. 'TakenDotMult']) end -- hồi luôn có, và phần damage theo thời gian mỗi loại thật sự ăn vào máu
   local m = o.Minion; if m and num(m.PhysicalMaximumHitTaken) > 0 then local t = 0; for _, e in ipairs({ 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos' }) do t = t + math.log(math.max(1, num(m[e .. 'MaximumHitTaken']))) end; r.mob = math.exp(t / 5) end -- độ trâu của minion
   return r
 end
@@ -47,6 +47,8 @@ local function tune()
   C.buildModListForNodeList = function(env, nodes, finish, keys)
     if env.mode == 'MAIN' then return all(env, nodes, finish, keys) end
     local near, free, n, R, inc = {}, {}, 0, env.radiusJewelList, 0
+    -- Như bản gốc: jewel bán kính phải biết nguồn trước khi ghép điểm đầu tiên. Thiếu bước này thì nhân vật thứ hai có jewel Time-Lost không mở được
+    for _, rad in pairs(R) do if rad.data and rad.nodeId then wipeTable(rad.data); rad.data.modSource = 'Tree:' .. rad.nodeId end end
     for id, node in pairs(nodes) do local w = strange(node.modList); if w == 2 then return all(env, nodes, finish, keys) elseif w == 1 then inc = inc + node.modList:Sum('INC', nil, 'SmallPassiveSkillEffect') end
       local hit; for _, rad in pairs(R) do if rad.nodes and rad.nodes[node.id] then hit = true; break end end; if hit then near[id] = node else n = n + 1; free[n] = node end end
     if inc ~= 0 and (next(near) or finish and next(env.extraRadiusNodeList or {})) then return all(env, nodes, finish, keys) end -- phần tăng cho điểm nhỏ phải tính trên cả cây
@@ -112,19 +114,22 @@ local function gemSet(c, f)
 end
 -- Tắt hẳn một gem rồi đo, để biết Path of Building có tính được tác dụng của nó không
 local function gemOff(c) local g = build.skillsTab.socketGroupList[c.group].gemList[c.index]; local on = g.enabled; g.enabled = false; local ok, r = pcall(calc, nil, true); g.enabled = on; if not ok then error(r) end; return r end
+-- Skill chỉ dùng được ở vài Weapon Set thì trả danh sách các set đó; dùng được ở mọi set thì trả nil
+local function inSets(g) if not build.itemsTab.GetWeaponSetCount then return nil end; local n, r = build.itemsTab:GetWeaponSetCount(), {}; for i = 1, n do if g['set' .. i] ~= false then r[#r + 1] = i end end; return #r > 0 and #r < n and r or nil end
+local function mainSet() local S = build.skillsTab; return S.GetSocketGroupWeaponSet and S:GetSocketGroupWeaponSet(S.socketGroupList[build.mainSocketGroup]) or 1 end
 local function groups() local r = {}
   for i, g in ipairs(build.skillsTab.socketGroupList) do
     build.mainSocketGroup = i; local ok, o = pcall(function() local _, b = fresh(); return pack(b) end)
     local names, act, first = {}, nil, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then first = s.grantedEffect or d and d.grantedEffect; act = s.nameSpec ~= '' and s.nameSpec or first and first.name; names[k].name = act or '' end end -- Thorns, quái nổ khi chết: Path of Building tự thêm, gem không có tên
-    if act then r[#r + 1] = { i = i, name = act, gems = names, slot = g.slot, dps = ok and o.dps or 0, n = ok and o.n > 1 and o.n or nil, block = g.source == 'Explode' or first and first.skillTypes and first.skillTypes[SkillType.ActiveBlock or 0] or nil } end
+    if act then r[#r + 1] = { i = i, name = act, gems = names, slot = g.slot, given = g.source and true or nil, sets = inSets(g), dps = ok and o.dps or 0, n = ok and o.n > 1 and o.n or nil, block = g.source == 'Explode' or first and first.skillTypes and first.skillTypes[SkillType.ActiveBlock or 0] or nil } end
   end
   return r
 end
 -- Dòng của món Unique mà Path of Building không tính được gì: thay món đi là mất mà con số không cho thấy (Headhunter)
 local function silent(it) if it.rarity ~= 'UNIQUE' and it.rarity ~= 'RELIC' then return nil end; local L = {}
-  for _, m in ipairs(it.explicitModLines or {}) do if it:CheckModLineVariant(m) and (m.extra or not m.modList or #m.modList == 0) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar, m.corruptedRange) or m.line end end; return #L > 0 and L or nil end
-local function gear() local r = {}
-  for _, n in ipairs(SLOTS) do local it = worn(n); if it then
+  for _, m in ipairs(it.explicitModLines or {}) do if it:CheckModLineVariant(m) and not m.line:find('Metadata/', 1, true) and not m.line:find('^[%a ]*ID: ') and not m.line:find('^LevelReq: ') and not m.line:find('^Item Level: ') and (m.extra or not m.modList or #m.modList == 0) then L[#L + 1] = m.range and itemLib.applyRange(m.line, m.range, m.valueScalar, m.corruptedRange) or m.line end end; return #L > 0 and L or nil end
+local function gear(L) local r = {}
+  for _, n in ipairs(L or SLOTS) do local it = worn(n); if it then
     local an = {}; for _, m in ipairs(it.enchantModLines or {}) do local x = m.line:match('Allocates (.+)'); if x then an[#an + 1] = x end end
     r[n] = { raw = it:BuildRaw(), name = it.title or it.name, base = it.baseName, type = it.base.type, rarity = it.rarity, quality = it.quality or 0, sockets = it.itemSocketCount or 0, runes = it.runes or {}, corrupted = (it.corrupted or it.mirrored) and true or false, ilvl = it.itemLevel or 0, catalyst = it.catalyst, anoint = an, silent = silent(it) } end end
   return r
@@ -162,7 +167,23 @@ function API.load(a)
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
   local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
-  return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), jewels = sockets(), stats = calc() }
+  return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), gears = { ['2'] = gear({ 'Weapon 1 Swap', 'Weapon 2 Swap' }), ['3'] = gear({ 'Weapon 1 Set 3', 'Weapon 2 Set 3' }) }, wset = mainSet(), nset = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 1, jewels = sockets(), stats = calc() }
+end
+-- Strength, Dexterity, Intelligence: có bao nhiêu, cần bao nhiêu ở từng weapon set, và món nào đang gánh bao nhiêu
+local ATT = { 'Str', 'Dex', 'Int' }
+function API.needs()
+  local C, two, r = build.calcsTab.calcs, build.data.itemMods.Runes ~= nil, { sets = {}, by = {} }
+  local home, split = {}, false; for _, g in ipairs(build.skillsTab.socketGroupList) do if inSets(g) then split = true end; for _, x in ipairs(g.gemList) do home[x] = g end end
+  -- Gem chỉ dùng ở Weapon Set này thì không đòi chỉ số ở Weapon Set kia; Path of Building gộp cả hai nên báo thiếu oan
+  local function at(w, slot) local env = C.initEnv(build, 'CALCULATOR', { weaponSet = two and w or nil, repSlotName = slot }); env.triggerSourceCache = {}; C.perform(env, true); local o, q = env.player.output, {}
+    for _, a in ipairs(ATT) do local top, src = 0, nil
+      for _, k in ipairs(env.requirementsTable or {}) do local v, m, g = num(k[a]), 1, k.sourceGem and home[k.sourceGem]
+        if k.source == 'Item' then m = num(k.sourceItem.base.weapon and o.GlobalWeaponAttributeRequirements or o.GlobalItemAttributeRequirements or 1) elseif k.source == 'Gem' then m = num(o.GlobalGemAttributeRequirements or 1); if g and g['set' .. w] == false then v = 0 end elseif w > 1 and split then v = 0 end
+        v = math.floor(v * m); if v > top then top = v; src = k.sourceItem and (k.sourceItem.rarity == 'UNIQUE' and k.sourceItem.title or k.sourceItem.baseName) or k.sourceGem and k.sourceGem.nameSpec or 'Support' end end
+      q[a] = num(o[a]); q['Req' .. a] = math.min(top, num(o['Req' .. a])); if q['Req' .. a] > 0 then q['why' .. a] = src end end; return q end
+  for w = 1, two and build.itemsTab:GetWeaponSetCount() or 1 do r.sets[w] = at(w) end
+  for _, n in ipairs(SLOTS) do if worn(n) and not n:find('Weapon') then local q = at(1, n); local d, any = { slot = n }, false; for _, a in ipairs(ATT) do local v = r.sets[1][a] - q[a]; if v >= 1 then d[a] = v; any = true end end; if any then r.by[#r.by + 1] = d end end end
+  return r
 end
 -- Mọi món Unique nhân vật này mặc được: ô nào, cần level mấy, dòng nào (số giữa khoảng roll), dòng nào Path of Building không đọc được
 local GEAR = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
@@ -317,7 +338,7 @@ end
 -- Mọi điểm trên cây kể cả ascendancy: chỗ, cỡ, tên, dòng, để rê chuột vào là đọc được
 function API.names() local S, T, r = build.spec, build.spec.tree, {}; for id, n in pairs(S.nodes) do if n.x and n.dn and n.size and KIND[n.type] and not (n.group and n.group.isProxy) and not n.isProxy then
   local fx; if n.type == 'Mastery' and not n.alloc then fx = {}; for _, e in ipairs(n.masteryEffects or {}) do local f = T.masteryEffects[e.effect]; if f then fx[#fx + 1] = f.sd end end; if #fx == 0 then fx = nil end end
-  r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, asc = n.ascendancyName } end end; return r end
+  r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, asc = n.ascendancyName, quest = n.isQuestReward or nil } end end; return r end
 -- Điểm giả để đo: chỉ lấy các dòng không nằm trong skip; attr là lựa chọn của điểm thuộc tính, effect là hiệu ứng mastery
 local function ghost(x)
   local S, T = build.spec, build.spec.tree; local n = S.nodes[x.id]; if not n then error('không có điểm passive ' .. tostring(x.id)) end
