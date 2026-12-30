@@ -1,6 +1,7 @@
 // Màn chính: nhân vật của bạn, tiêu bao nhiêu thì mạnh lên bao nhiêu, và làm việc gì trước. Mọi con số do Path of Building tính.
 import { kindOfMap, needs, readiness } from './map-ui.js';
-import { E, after, checkPlan, grow, holds, open as openEngine, packed, planKey, replant, saved, scan, setMain, stale, tryAll, uniqTable } from './engine.js';
+import { judge } from './check.js'; import { clashes, countText, findings } from './desk-ui.js';
+import { E, after, auditOf, checkPlan, grow, holds, open as openEngine, packed, planKey, replant, saved, scan, setMain, stale, tryAll, uniqTable } from './engine.js';
 import { calmly, G, GEMS, S, SLOTS, T, bareHand, cash, char, fmt, givesText, h, linkNote, openLink, priceSnap, save, unit, told, ML, speak, prices } from './common.js';
 import { SLOT, bundle, conditional, correct, ladder, rung } from './plan.js';
 import { graft } from './tree.js';
@@ -195,10 +196,16 @@ export function mePage(o) {
   const how = first ? h('div', { className: 'taste', role: 'group', 'aria-label': T('Lập kế hoạch theo', 'Plan by') }, [['road', R[0].leg ? T('Theo chặng', 'By stage') : T('Theo bậc map', 'By map tier')], ['money', T('Theo số tiền', 'By budget')]].map(([k, n]) => h('button', { 'aria-pressed': String(mode === k), onclick: () => { p.mode = k; opened = null; save(); o.redraw(); } }, n))) : '';
   const purse = mode !== 'money' ? '' : h('div', { className: 'purse' }, h('label', null, h('span', null, T('Tiêu tối đa', 'Spend up to')), range, amount), h('button', { className: 'link', 'aria-expanded': String(chartOpen), onclick: () => { chartOpen = !chartOpen; o.redraw(); } }, chartOpen ? T('Cất biểu đồ', 'Hide the chart') : T('Xem biểu đồ', 'Show the chart')), C ? h('div', { className: 'plot' }, C.el, h('p', { className: 'keys' }, h('span', { className: 'gd' }, 'Damage'), h('span', { className: 'gt' }, T('Độ trâu', 'Toughness')))) : '');
   if (base) paintSteps(); const undo = [ch.done?.length ? h('p', { className: 'dim' }, T(`Đã đánh dấu làm xong ${ch.done.length} việc. `, `${ch.done.length} ${ch.done.length === 1 ? 'step' : 'steps'} marked done. `), h('button', { className: 'link', onclick: () => { ch.done = []; delete S.plans?.[ch.id]; E.key = null; E.opening = null; save(); o.redraw(); } }, T('Bỏ đánh dấu, tính lại', 'Clear and recount'))) : '', ch.skip?.length ? h('p', { className: 'dim' }, T(`Đang bỏ qua ${ch.skip.length} món. `, `Skipping ${ch.skip.length} ${ch.skip.length === 1 ? 'item' : 'items'}. `), h('button', { className: 'link', onclick: () => { ch.skip = []; exactKey = ''; save(); o.redraw(); } }, T('Xét lại tất cả', 'Consider them again'))) : ''];
-  return h('div', { className: 'me home' }, h('header', { className: 'mtop' }, base ? answer(base, aim, now, g) : h('div', { className: 'answer' }, h('h1', null, ch.name)), ctl), alerts, base ? bygone(ch, W, o) : '', pasting,
+  return h('div', { className: 'me home' }, h('header', { className: 'mtop' }, base ? answer(base, aim, now, g) : h('div', { className: 'answer' }, h('h1', null, ch.name)), ctl), alerts, base ? bygone(ch, W, o) : '', base ? sound(ch, o) : '', pasting,
     R ? rail(R, mode === 'road' ? aim?.id : 0, g, t => { p.goal = t; p.mode = 'road'; opened = null; save(); o.redraw(); }) : '', progress(D, ch, o),
     !base ? '' : h('div', { className: 'desk' }, h('section', { className: 'dleft' }, h('div', { className: 'planby' }, how, mode === 'money' ? taste : '', list.length ? h('button', { className: 'quiet', onclick: e => shop(list, e.currentTarget) }, T('Chép danh sách mua', 'Copy shopping list')) : ''), purse, sumLine, steps, more, info && !D?.live ? levelBox(ch, o.redraw) : '', undo, lived(ch, R, o)),
       h('section', { className: 'dright' }, stand, slotsPane(ch, D, base, o), read, doubt(ch, D, info), lineage(ch, D, onRoad))));
+}
+/** Kiểm cả build: chỗ sai thì nói ngay, chỗ nên sửa thì bấm mới mở. */
+let sounding = false;
+function sound(ch, o) {
+  const F = auditOf(ch, o.redraw); if (!F) return ''; const L = judge(F, ch.game, clashes(F, ch.game)), first = L.filter(x => x.lv === 'bad').slice(0, 2); if (!L.length) return '';
+  return h('div', { className: `sound${first.length ? ' wrong' : ''}` }, h('div', { className: 'shead' }, h('b', null, `${T('Kiểm build', 'Build check')}: ${countText(L)}`), h('button', { className: 'link', 'aria-expanded': String(sounding), onclick: () => { sounding = !sounding; o.redraw(); } }, sounding ? T('Thu gọn', 'Collapse') : T(`Xem cả ${L.length} điều`, `See all ${L.length}`)), h('button', { className: 'link', onclick: () => o.go('pob') }, T('Sửa trong Path of Building', 'Edit in Path of Building'))), sounding ? findings(L) : first.map(x => h('p', null, T(x.vi, x.en))));
 }
 /** Đồ Unique đang mặc mà mùa này không còn như vậy: chỉ số của phiên bản cũ, hoặc đã ngừng rớt. Hay gặp khi dán mã build của mùa trước. */
 function bygone(ch, W, o) {

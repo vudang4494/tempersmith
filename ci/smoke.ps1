@@ -8,6 +8,8 @@ Copy-Item "test\state-smoke.json" "$env:APPDATA\Tempersmith\state.json"
 $log = "C:\Games\Path of Exile 2\logs\Client.txt"; New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 Set-Content $log '2026/12/23 09:00:00 1000 2caa05ff [DEBUG Client 1] Generating level 1 area "G1_1" with seed 1'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+# Coi như máy đã có Path of Building với một build trong thư mục của nó
+$pob = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Path of Building (PoE2)\Builds"; New-Item -ItemType Directory -Force $pob | Out-Null; Copy-Item "test\knight.xml" (Join-Path $pob "Build co san.xml")
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
@@ -56,7 +58,7 @@ if ($c.X -gt -30000) { throw "Bang khong tu an" }
 # Toạ độ = tâm nút trên trang rộng 1008 px, tiếng Việt, cộng khung cửa sổ (8, 31). Menu trái đổi thì đo lại.
 # Lò rèn: bấm nút, đợi giải xong, đánh vài nhát bằng phím cách, rồi cho tự rèn
 function Click($x, $y, $wait) { [void][W.U]::SetCursorPos($a.X + $x, $a.Y + $y); [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep $wait }
-$menu = @{ viec = 141; unique = 180; cay = 220; gem = 260; map = 305; khu = 345; soi = 391; loren = 430; keo = 470; kho = 510; san = 549; dung = 595; canh = 664 }
+$menu = @{ viec = 139; unique = 174; cay = 209; gem = 244; pob = 279; map = 322; khu = 357; soi = 400; loren = 435; keo = 470; kho = 505; san = 540; dung = 583; canh = 666 }
 Click 49 $menu.loren 14; Shot "4-forge.png"
 Click 500 160 1; 1..5 | % { [W.U]::keybd_event(0x20, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x20, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Shot "4-strikes.png"
 # Nguyên liệu, kèo (máy săn chạy ở luồng riêng), gem
@@ -80,6 +82,10 @@ Click 49 $menu.viec 9; Shot "8-first-list.png"; Start-Sleep 45; Shot "8-characte
 $st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if (-not $st.plans.w1.good.Count) { throw "Path of Building trong app khong ra ke hoach" }; "Ke hoach: $($st.plans.w1.tried) thay doi da thu, $($st.plans.w1.good.Count) co loi"
 Click 49 $menu.unique 2; Click 511 71 6; Shot "8-uniques.png"
 Click 49 $menu.dung 6; Shot "8-new-build.png"
+# Giao diện Path of Building gốc: vẽ được, dùng chung thư mục build của Path of Building trên máy, và ghi được file Build Planner cho game
+Click 49 $menu.pob 25; Shot "8-pob.png"; $pt = New-Object Drawing.Bitmap 600, 500; [Drawing.Graphics]::FromImage($pt).CopyFromScreen($a.X + 330, $a.Y + 130, 0, 0, $pt.Size); $tints = @{}; for ($i = 0; $i -lt 600; $i += 6) { for ($k = 0; $k -lt 500; $k += 6) { $tints[$pt.GetPixel($i, $k).ToArgb()] = 1 } }; "Path of Building trong app: $($tints.Count) mau tren khung cay"; if ($tints.Count -lt 200) { throw "Giao dien Path of Building khong ve ra cay passive" }
+Click 558 59 4; $plan = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner") -Filter *.build -ErrorAction SilentlyContinue); if (-not $plan.Count) { Shot "error.png"; throw "Khong ghi duoc file Build Planner" }; "Build Planner: $($plan[0].Name), $($plan[0].Length) byte"
+Click 111 98 4; Shot "8-pob-list.png"
 Click 49 $menu.canh 3; Shot "8-beside-the-game.png"
 
 # ---------- Bảng cạnh game ----------

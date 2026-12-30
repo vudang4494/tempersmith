@@ -20,6 +20,7 @@ function io.lines(n) return assert(io.open(n)):lines() end
 -- Lối tắt cho vài phép so cờ được gọi hàng triệu lần mỗi phút: đa số dòng mod không có cờ nào, và bản này không có trình biên dịch LuaJIT để tự bỏ qua. Kết quả y hệt; không thấy đúng câu cần thay thì để nguyên.
 local function quick(n, s)
   if n:find('Classes/Mod', 1, true) then return (s:gsub('band%(flags, mod%.flags%) == mod%.flags and MatchKeywordFlags%(keywordFlags, mod%.keywordFlags%)', '(mod.flags == 0 or band(flags, mod.flags) == mod.flags) and (mod.keywordFlags == 0 or MatchKeywordFlags(keywordFlags, mod.keywordFlags))')) end
+  if __DESK and n:find('Modules/Main.lua', 1, true) then return (s:gsub('pairsYield%(%{%}%)', 'pairsYield(data.uniques)', 1):gsub('pairsYield%(%{%}%)', 'pairsYield(data.rares)', 1)) end -- giao diện đầy đủ có danh sách mọi món Unique và Rare mẫu
   if n:find('Data/Global.lua', 1, true) then s = s:gsub('local function and2%(a, b%)', '%0 if a == 0 or b == 0 then return 0 end if a > 0 and b > 0 and a < 0x80000000 and b < 0x80000000 then return bit_band(a, b) end ') end
   return s
 end
@@ -32,7 +33,7 @@ do local plain, ART = dofile, host_read('art.lua'); ART = ART and load(ART, '@ar
   function dofile(n) local r = plain(n); if n:find('_SimpleGraphic', 1, true) then local C = getmetatable(NewImageHandle()); C.Load = function(h, f) h.valid = true; local g = f:gsub('^TreeData/', 'TreeData/' .. (ART.version or '') .. '/', 1); h.file = not ART[f] and ART[g] and g or f end; C.ImageSize = function(h) local z = ART[h.file]; if z then return z[1], z[2] end; return 1, 1 end end; return r end
   plain('HeadlessWrapper.lua'); dofile = plain end
 Deflate = function() return '' end
-do -- món Unique: tìm trong dữ liệu khi cần
+if not __DESK then -- món Unique: tìm trong dữ liệu khi cần
   local M, by = __mainObject__.main, {}
   for _, L in pairs(data.uniques) do for _, raw in pairs(L) do local a, b = raw:match('^%s*([^\n]+)\n([^\n]+)'); if a then by[a .. ', ' .. b] = raw end end end
   if M and M.uniqueDB then setmetatable(M.uniqueDB.list, { __index = function(t, k) local raw = by[k]; if not raw then return end; by[k] = nil; local it = new('Item'):Item(raw, 'UNIQUE', true); if it.base then rawset(t, k, it); return it end end }) end

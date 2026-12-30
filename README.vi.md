@@ -43,6 +43,23 @@ App chạy thẳng phần tính toán của Path of Building ([PoE1](https://git
 
 **Tự cập nhật.** Sáu giờ một lần, hệ thống xem hai kho Path of Building có bản phát hành mới không. Có thì dựng lại bộ máy, cây, mod, gem, quái từ mã gốc, tính số chuẩn bằng bản gốc, mọi test đạt mới đăng. App tự tải gói đó, kiểm SHA-256 rồi dùng luôn, không phải cài lại.
 
+## Trọn bộ Path of Building trong app
+
+![Giao diện gốc của Path of Building chạy trong app, bên phải là bảng kiểm build](docs/pob-vi.webp)
+
+Bấm *Path of Building* trong menu là ra đúng giao diện gốc: cây passive, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, đủ cả hai game. Đây là chương trình thật chạy trong app, nên số nào, nút nào cũng như bạn vẫn quen.
+
+Nằm trong app thì có thêm:
+
+- **Kiểm build.** Bạn sửa tới đâu, app đọc tới đó và chỉ ra chỗ sai, chỗ phí: thiếu chỉ số để mặc đồ, Mana cạn sau mấy giây, dùng quá Spirit, support không ăn hay làm giảm damage, điểm passive, weapon set và Ascendancy chưa cộng, ô rune và ô jewel trống, hai dòng không bao giờ ra cùng một món, và con số damage đang dựa bao nhiêu vào các ô tick ở Configuration. Trang nhân vật cũng có danh sách này.
+- **Copy món đồ trong game** lúc đang mở trang này là món đó vào thẳng tab Items, so với món đang mặc. Một nút xem giá và cách craft.
+- **Giá Hardcore** hiện ngay trong bảng thông tin của từng món Unique.
+- **Bấm Save là lưu về nhân vật**: kế hoạch nâng đồ, trang Map và bảng cạnh game dùng luôn build mới.
+- **Đưa vào game** ghi file cho Build Planner của Path of Exile 2, đủ mọi loadout, có ghi chú weapon set và lựa chọn Ascendancy.
+- **Dùng chung thư mục build** với Path of Building trên máy nếu bạn đã cài. Cài đặt của nó thì không bị đụng tới.
+
+App không đăng nhập GGG thay bạn và không gọi trang trade; nút trade mở sẵn tìm kiếm trong trình duyệt.
+
 ## Map này vào được không?
 
 Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được đưa vào Path of Building trên đúng nhân vật của bạn, rồi bảng cạnh chuột trả lời "Vào được", "Vào được, nhưng cẩn thận" hay "Đừng vào", kèm lý do từng mod.

@@ -1,21 +1,18 @@
-**The app now updates itself**
+**The whole Path of Building is now inside the app**
 
-**One last download by hand.** Versions up to 0.26.0 cannot update themselves. Download this one, close the old app, run the new file. From here on it is automatic.
+Open *Path of Building* in the menu: the original interface, for both games. Tree, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export.
 
-- **New versions arrive by themselves.** The app checks when it starts and every half hour, and downloads in the background. A broken connection continues where it stopped.
-- **Checked before use.** The SHA-256 must match the release, and the new program has to start and report the right version. If any step fails, the version you have stays in place.
-- **Your game is never interrupted.** The app does not close by itself. The next start is the new version, or press *Restart* at the bottom of the menu. Characters and settings are kept.
-- **You can turn it off** under *Prices and settings*, where you also see the running version and a button to check now.
+- **Build check.** The app reads the build while you edit and lists what is wrong or wasted: short attributes, Mana that runs dry and after how many seconds, too much Spirit, supports that do nothing, unspent points, empty sockets, modifiers that cannot share an item, and how much of the damage number hangs on Configuration boxes. Also on your character page.
+- **Copy an item in game** and it opens in the Items tab, compared with what you wear. One button shows its price and how to craft it. Uniques show their Hardcore price in the tooltip.
+- **Save goes back to your character.** The upgrade plan, maps and the board beside the game use it at once.
+- **Send to the game** writes a Build Planner file for Path of Exile 2.
+- **Same build folder** as the original program, if you have it.
+- **Fixed:** runes with a limit are now counted across the whole character. All "Legacy of ..." runes share one slot, and the plan and the build library could suggest two.
 
 **Tiếng Việt**
-- **App tự lên bản mới.** Bản 0.26.0 trở về trước chưa tự lên được, nên bạn tải tay lần này là lần cuối: tắt app cũ, chạy file mới.
-- **Tải ngầm lúc mở app và mỗi nửa giờ.** Mạng đứt thì tải tiếp chỗ đang dở.
-- **Kiểm rồi mới dùng.** File phải đúng SHA-256 và chạy được trên máy bạn. Hỏng ở bước nào thì bản đang dùng vẫn còn nguyên.
-- **Không tự đóng lúc bạn đang chơi.** Lần mở tới là bản mới, hoặc bấm *Mở lại* ở cuối menu. Nhân vật và cài đặt giữ nguyên.
-- **Tắt được** ở trang *Giá và cài đặt*.
-
-**Limits.** The 30 reference characters all play Earthshatter, so weapons and shields are compared less exactly than the other slots. PoE2 modifier odds are community estimates, because GGG does not publish them. Asking for 3 hits against a Rare is the app's own safety margin, in a white map. For Magic and Rare items the number is the cost of crafting the same modifiers again, not what a buyer will pay. The weighted trade search has the same form Path of Building uses, but has not been tried on the live site yet. The Hardcore market is thin, so check the live listings before selling something expensive.
-
-The app sends no input to the game and does not read its memory. It reads the clipboard once per Ctrl+C and the screen once per press of the loot key, each only after you turn it on, and writes the clipboard only when you press a Copy button. Prices are Hardcore only. The file is not code-signed, so Windows SmartScreen may warn. Compare it with `SHA256SUMS.txt`.
-
-Item, currency, rune, gem, map, skill and ascendancy pictures belong to Grinding Gear Games. They come from the [RePoE](https://github.com/repoe-fork/repoe-fork.github.io) exports of the game files and from the Path of Building repositories; see `web/art/README.txt`. Includes Path of Building Community (MIT) and Lua (MIT); see `web/engine/LICENSE.txt`. Letter shapes: Fontin SmallCaps by Jos Buivenga (exljbris). This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+- **Trọn bộ Path of Building nằm trong app**, đúng giao diện gốc, đủ hai game. Mở ở mục *Path of Building* trong menu.
+- **Kiểm build**: sửa tới đâu app chỉ ra chỗ sai, chỗ phí tới đó: thiếu chỉ số, Mana cạn sau mấy giây, quá Spirit, support vô dụng, điểm chưa cộng, ô trống, con số damage dựa trên giả định nào.
+- **Copy món trong game** là vào thẳng tab Items để so. Unique hiện giá Hardcore.
+- **Save** lưu về nhân vật trong app; **Đưa vào game** ghi file Build Planner cho Path of Exile 2.
+- **Dùng chung thư mục build** với Path of Building đã cài.
+- **Đã sửa:** rune có giới hạn giờ tính chung cả người. Mọi rune "Legacy of ..." dùng chung một suất, trước đây kế hoạch và kho build có thể khuyên gắn hai.

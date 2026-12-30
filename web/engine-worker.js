@@ -1,6 +1,7 @@
 // Luồng riêng chạy Path of Building thật (Lua trên WebAssembly). Vừa quét kế hoạch vừa trả lời câu hỏi lẻ của người chơi.
 import { Game } from './core.js';
 import { ask as job, close } from './jobs.js';
+import { gather } from './check.js';
 import { crew, spread } from './lanes.js';
 import { lua, unpack } from './lua.js';
 import { album, inBrowser, Memo, onHost, recall } from './memo.js';
@@ -107,7 +108,7 @@ async function grow({ taste, manaF, groups }) {
 }
 /** Việc dài chia nhiều nhịp: giữa chừng mà nhân vật đã đổi (mở người khác, đổi hẳn một món) thì bỏ, không trộn số của hai nhân vật. */
 const steady = () => { const b = base, t = L; return () => { if (base !== b || L !== t) throw fail('nhân vật đã đổi', 'the character was switched'); }; };
-const OPS = {
+const audited = new WeakSet(), OPS = {
   async open({ game, code, done, main, penalty, host }) { const my = turn, off = () => my !== turn; if (off()) return null; await boot(game, () => !off(), host); if (off()) return null; say({ ev: 'load', at: 'read' }); drop(); forget(); const xml = /<PathOfBuilding/.test(code) ? code : await decode(code); if (off()) return null; info = await ask('load', { xml, main, penalty }); drop(); base = info.stats; if (done?.length) { takeOn(await ask('all', { list: done, keep: true })); } state = { xml, done: done || [], main: info.squire && !main ? 'squire' : info.main, ...(penalty != null && { penalty }) }; await recollect(); return info; },
   async main({ i }) { turn++; drop(); forget(); const none = i == null; if (none) i = info.main; base = info.stats = await ask('main', { i, none }); drop(); info.main = i; state = { ...state, main: none ? 'squire' : i }; await recollect(); return base; },
   async try({ list }) { return (await ask('try', { list })).map(r => r.error ? r : { ...r, ...gain(r, base), bad: broken(r, base) }); },
@@ -132,6 +133,10 @@ const OPS = {
   async fit({ name, key, foul }) { return fitOne(ask, info, base, { name, key, foul }); },
   /** Lệnh vẽ của Path of Building cho cây này, kèm điểm nên lấy và nên bỏ. */
   async draw({ add = [], drop = [] }) { return ask('draw', { add, drop }); },
+  /** Mã đầy đủ của nhân vật đang mở, đã gồm những việc người chơi bấm "đã làm". */
+  async xml() { await breathe(); if (!L) throw fail('nhân vật đã đổi', 'the character was switched'); return L.run("return build:SaveDB('code')"); },
+  /** Kiểm cả build: nhường chỗ sau mỗi phép tính nhỏ. */
+  async audit() { const same = steady(), l = L; let F = null; if (!audited.has(l)) { const meta = await fetch(at('engine/info.json')).then(r => r.json()), src = await text(`engine/audit${meta.lua || '.lua'}`); same(); l.run(src, '=audit'); audited.add(l); } for await (F of gather(async (f, a) => { await breathe(); same(); return l.call(f, a); })); return F; },
   /** Tên, dòng của mọi điểm; điểm đã đo thì kèm lợi ích khi lấy (off) hoặc phần mất khi bỏ (on). */
   async names() {
     const N = await ask('names'), V = trees?.on === base ? trees.V : null; if (!V) return { N }; const by = new Map(V.T.nodes.map(q => [q.i, q])), two = c => c && !c.bad ? [c.dmg, c.tough] : null;

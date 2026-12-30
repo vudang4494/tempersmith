@@ -1,7 +1,7 @@
 // Phía cửa sổ của bộ máy Path of Building: mở đúng nhân vật, giữ kết quả quét, tự tắt khi lâu không dùng để nhả bộ nhớ cho game.
 import { G, GEMS, HOST, S, api, char, market, priceSnap, save } from './common.js'; import { steady } from './gems.js';
 import { heldBack, keepsake, swapsOf, wearsOf } from './unique.js';
-import { sheetFrom } from './pob.js'; import { actOf, penaltyAt } from './road.js';
+import { decode, sheetFrom } from './pob.js'; import { actOf, penaltyAt } from './road.js';
 import { fail, two } from './words.js';
 
 export const E = { at: 'off', load: null, scan: null, error: null, info: null, key: null };
@@ -44,6 +44,11 @@ export const tryAll = async (ch, list, keep = false) => { await here(ch); const 
 /** +Level kỹ năng: hỏi một lần cho mỗi trạng thái nhân vật. */
 let lv = { k: '' };
 export function levelsOf(ch, done) { const k = `${E.key}|${ch.done?.length || 0}|${E.info?.main}|${priceSnap(ch.game).plan}`; if (lv.k === k) return lv.r; if (!holds(ch) || E.at !== 'ready') return null; lv = { k, r: null }; const mine = lv; send('levels', { game: ch.game, P: market(ch.game) }).then(r => { mine.r = r || { none: true }; done(); }, e => { mine.r = { none: true, err: e.message }; done(); }); return null; }
+/** Kiểm cả build (check.js): hỏi một lần cho mỗi trạng thái nhân vật, sau khi các lượt quét nặng đã xong. */
+let au = { k: '' };
+export function auditOf(ch, done) { const k = `${E.key}|${ch.done?.length || 0}|${E.info?.main}`; if (au.k === k) return au.r; if (!holds(ch) || E.at !== 'ready' || E.scan || E.tree) return null; au = { k, r: null }; const mine = au; send('audit').then(r => { mine.r = r; done(); }, e => { mine.r = null; if (au === mine) au = { k: '' }; console.warn(e.message); }); return null; }
+/** Mã XML đầy đủ của nhân vật, gồm cả những việc đã bấm "đã làm" trong app. */
+export async function xmlOf(ch) { if (ch.done?.length) try { await here(ch); return await send('xml'); } catch (e) { console.warn(e.message); } return /<PathOfBuilding/.test(ch.code) ? ch.code : decode(ch.code); }
 /** Mặc thử một món bất kỳ trong sổ tra Unique. */
 export const fit = async (ch, x) => { await here(ch); return send('fit', x); };
 export const checkPlan = async (ch, steps, list, taste, said) => { await here(ch); return send('check', { steps: steps.map(({ kind, slot, socket, name, place, dmg, tough, try: t }) => ({ kind, slot, socket, name, place, dmg, tough, try: t })), list, taste, said }); };

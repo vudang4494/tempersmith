@@ -10,6 +10,7 @@
 IMPORT("read") int host_read(const char *name, int len);      /* trả độ dài file hoặc -1 */
 IMPORT("take") void host_take(char *to);                      /* chép nội dung file vừa hỏi */
 IMPORT("log") void host_log(const char *s, int len);
+void draw_register(lua_State *L); /* draw.c */
 static lua_State *G; static char *out; static int outLen;
 static int l_read(lua_State *L) { size_t n; const char *s = luaL_checklstring(L, 1, &n); int len = host_read(s, (int)n); if (len < 0) { lua_pushnil(L); return 1; } luaL_Buffer b; char *p = luaL_buffinitsize(L, &b, (size_t)len + 1); host_take(p); luaL_pushresultsize(&b, (size_t)len); return 1; }
 static int l_log(lua_State *L) { size_t n; const char *s = luaL_checklstring(L, 1, &n); host_log(s, (int)n); return 0; }
@@ -24,7 +25,7 @@ EXPORT("alloc") char *bridge_alloc(int n) { return malloc((size_t)n + 1); }
 EXPORT("release") void bridge_free(char *p) { free(p); }
 EXPORT("result") char *bridge_result(void) { return out; }
 EXPORT("resultLen") int bridge_len(void) { return outLen; }
-EXPORT("open") int bridge_open(void) { G = luaL_newstate(); if (!G) return 1; luaL_openlibs(G); luaL_newlib(G, OS); lua_setglobal(G, "os"); lua_register(G, "host_read", l_read); lua_register(G, "host_log", l_log); return 0; }
+EXPORT("open") int bridge_open(void) { G = luaL_newstate(); if (!G) return 1; luaL_openlibs(G); luaL_newlib(G, OS); lua_setglobal(G, "os"); lua_register(G, "host_read", l_read); lua_register(G, "host_log", l_log); draw_register(G); return 0; }
 EXPORT("run") int bridge_run(const char *s, int n, const char *name) { lua_pushcfunction(G, trace); int bad = luaL_loadbuffer(G, s, (size_t)n, name); if (!bad) bad = lua_pcall(G, 0, 1, 1); return done(bad); }
 EXPORT("call") int bridge_call(const char *fn, const char *arg, int n) { lua_pushcfunction(G, trace); lua_getglobal(G, fn); lua_pushlstring(G, arg, (size_t)n); return done(lua_pcall(G, 1, 1, 1)); }
 /* pcall của Lua đi qua try/catch của JavaScript, nên không cần setjmp. */

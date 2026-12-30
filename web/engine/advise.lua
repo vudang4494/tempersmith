@@ -244,13 +244,15 @@ function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
   if not ok then error(r) end; return r
 end
 -- Rune, soul core, idol đặt được vào món ở từng ô
-function API.runes(a) local r = {}; local function linesOf(it, name) local base, spec = it:GetSocketedAugmentTypes(); local d, L = build.data.itemMods.Runes[name], {}; if d then for _, k in ipairs(base == spec and { base } or { base, spec }) do for _, x in ipairs(d[k] or {}) do L[#L + 1] = x end end end; return L end
+-- Rune có giới hạn số lượng tính chung trên cả người: nhiều loại dùng chung một suất (mọi Legacy of ... chỉ được một)
+local function limitOf(n) local _, m = next(build.data.itemMods.Runes[n] or {}); if m and m.limit then return m.limitId or n, m.limit end end
+function API.runes(a) local r = { held = {} }; for _, s in pairs(build.itemsTab.slots) do local it = build.itemsTab.items[s.selItemId]; for _, n in ipairs(it and it.runes or {}) do local id = limitOf(n); if id then r.held[id] = (r.held[id] or 0) + 1 end end end; local function linesOf(it, name) local base, spec = it:GetSocketedAugmentTypes(); local d, L = build.data.itemMods.Runes[name], {}; if d then for _, k in ipairs(base == spec and { base } or { base, spec }) do for _, x in ipairs(d[k] or {}) do L[#L + 1] = x end end end; return L end
   for _, slot in ipairs(a.slots) do local it = worn(slot); if it then
     local base, spec = it:GetSocketedAugmentTypes(); local L = {}; local kinds = base == spec and { base } or { base, spec }
     for name, d in pairs(build.data.itemMods.Runes) do local lines, lv, lim, uni = {}, 0, nil, true
       for _, k in pairs(kinds) do local m = d[k]; if m then for _, x in ipairs(m) do lines[#lines + 1] = x end; lv = math.max(lv, m.levelReq or 0); lim = m.limit; uni = m.canSocketInUniqueItems end end
-      if #lines > 0 and lv <= build.characterLevel and (it.rarity ~= 'UNIQUE' or uni) then L[#L + 1] = { name = name, lines = lines, limit = lim } end end
-    table.sort(L, function(x, y) return x.name < y.name end); local now = {}; for i, n in ipairs(it.runes or {}) do now[i] = { name = n, lines = linesOf(it, n) } end; r[slot] = { list = L, now = now } end end
+      if #lines > 0 and lv <= build.characterLevel and (it.rarity ~= 'UNIQUE' or uni) then L[#L + 1] = { name = name, lines = lines, limit = lim, lid = lim and limitOf(name) or nil } end end
+    table.sort(L, function(x, y) return x.name < y.name end); local now = {}; for i, n in ipairs(it.runes or {}) do now[i] = { name = n, lines = linesOf(it, n), lid = limitOf(n) } end; r[slot] = { list = L, now = now } end end
   return r
 end
 -- Mọi notable khắc được lên dây chuyền

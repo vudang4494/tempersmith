@@ -337,11 +337,15 @@ func (a *app) routes() http.Handler {
 	a.dockRoutes(m)
 	a.shotRoutes(m)
 	a.updateRoutes(m)
+	a.deskRoutes(m)
 	m.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) { // chỉ mở trang tải bản mới hoặc trang tìm đồ của GGG
 		b, err := io.ReadAll(io.LimitReader(r.Body, 8192))
 		link := "https://github.com/" + repo + "/releases/latest"
 		if err == nil && string(b) != "release" {
 			if link = tradeLink(string(b)); link == "" {
+				link = refLink(string(b))
+			}
+			if link == "" {
 				http.Error(w, two("link không được phép", "this link is not allowed"), http.StatusBadRequest)
 				return
 			}

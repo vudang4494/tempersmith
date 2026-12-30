@@ -160,6 +160,9 @@ export function analyse(text, slot = null, from = char()) {
   const worn = wornItem(ch, slot), P = prices(it.game), x = prepare(G[it.game], full(ch), it, P, worn), mine = worn && ch.worn[slot].trim() === text.trim();
   return { it, text, slot, ch, x, r: advise(x, it), mine, versus: worn && !mine ? compare(x, it, worn) : null, runes: it.sockets && !it.flags.includes('corrupted') ? bestRunes(x.ctx, P, 1) : [], done: finish(x.ctx, it, x.st) };
 }
+/** Các dòng của một món đã khớp với nhóm mod thật của game, không chấm điểm hay tìm cách craft nên rẻ. */
+const poolOf = new Map();
+export function modsOf(text, game) { const k = game + text; if (!poolOf.has(k)) { if (poolOf.size > 80) poolOf.clear(); const it = read(text, game), ch = S.chars.find(c => c.game === game); poolOf.set(k, it && !it.error && it.base && ch ? prepare(G[game], ch, it, prices(game)).st.mods : []); } return poolOf.get(k); }
 /** Tóm tắt món đang mặc để ghi trên hình nhân. */
 export function wornGrade(ch, slot) {
   if (!ch.worn[slot]) return null; const k = ch.id + slot;
@@ -322,11 +325,11 @@ function styleFrom(g, name) {
 /** Nhân vật sống bằng loại giáp nào: nhìn chỉ số thật, không nhìn cái áo (áo Unique hay lệch loại). */
 const ownDef = (st, lv) => { const L = [[st.armour > lv * 28, 'ar'], [st.evasion > lv * 28, 'ev'], [st.es > st.life * 0.35, 'es']].filter(x => x[0]).map(x => x[1]).join('_'); return DEFENCES[L] ? L : null; };
 /** Dán mã Path of Building: điền level, class, chỉ số, đồ đang mặc và bộ gem. Trả câu tóm tắt. */
-export async function importBuild(code) {
+export async function importBuild(code, into = null) {
   let xml; try { xml = /<PathOfBuilding/.test(code) ? code : await decode(code); } catch { throw new Error(T('mã bị thiếu hoặc không phải mã Path of Building', 'the code is incomplete or not a Path of Building code')); }
   const b = readBuild(xml); if (!b) throw new Error(T('mã này không phải của Path of Building', 'this is not a Path of Building code')); const g = b.game, cls = CLASSES[g][b.cls] ? b.cls : null; const short = /<PathOfBuilding/.test(code) ? await encode(xml.trim()) : tidyCode(code);
   const worn = {}, byName = n => G[g].byName.get(n)?.c; for (const [s, raw] of Object.entries(b.items)) { const t = itemText(raw, g, byName), it = t && read(t, g); if (it && !it.error) worn[s] = t; }
-  let ch = ownerOf(S.chars, { game: g, cls, level: b.level, worn }, char()); const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
+  let ch = into || ownerOf(S.chars, { game: g, cls, level: b.level, worn }, char()); const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
   if (added) { ch = newCharacter(g, cls || Object.keys(CLASSES[g])[0]); const n = b.asc || ch.name, used = new Set(S.chars.map(c => c.name)); let k = 1; while (used.has(k > 1 ? `${n} ${k}` : n)) k++; ch.name = k > 1 ? `${n} ${k}` : n; S.chars.push(ch); } S.cur = ch.id;
   if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; delete ch.byHand; delete ch.act; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
   delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();

@@ -41,6 +41,23 @@ Checked: 1,440 numbers on ten Hardcore characters of both games are identical to
 
 ![Every unique of the league: the ones changed in 3.30, with old and new values side by side](docs/library.webp)
 
+## The whole Path of Building, inside
+
+![The original Path of Building interface inside the app, with the build check on the right](docs/pob.webp)
+
+Open *Path of Building* in the menu and you get the original interface: tree, Skills, Items, Calcs, Configuration, Party, Compare, Import/Export, for both games. It is the real program running in the app, so every number and every button behaves as you know it.
+
+What it gains by living here:
+
+- **Build check.** While you edit, the app reads the build and lists what is wrong or wasted: attributes that are short, Mana that runs dry and after how many seconds, Spirit over the limit, supports that do nothing or cost damage, unspent passive, weapon set and Ascendancy points, empty rune and jewel sockets, two modifiers that can never share an item, and how much of the damage number depends on boxes ticked in Configuration. The same list appears on your character page.
+- **Copy an item in game** while this page is open and it lands in the Items tab, compared with what you wear. One button shows its price and how to craft it.
+- **Hardcore prices** in the tooltip of every Unique.
+- **Save goes back to your character**, so the upgrade plan, maps and the board beside the game use it at once.
+- **Send to the game** writes the build for the Build Planner of Path of Exile 2, every loadout, with notes for weapon sets and Ascendancy choices.
+- **Your build folder is shared** with the original program if you have it installed. Its settings are left alone.
+
+The app does not sign in to GGG for you and does not call the trade site; the trade button opens ready-made searches in your browser instead.
+
 ## Can I run this map?
 
 Press Ctrl+C on a map (PoE1) or a waystone (PoE2). Every modifier goes into Path of Building on your exact character, and the panel next to your cursor says "Safe to run", "Runnable, but be careful" or "Do not run it", with the reason for each modifier.
@@ -288,6 +305,8 @@ GOOS=windows go build -trimpath -ldflags "-s -w -H windowsgui" -o Tempersmith.ex
 `web/plan.js` builds the upgrade plan from Path of Building results (`web/engine/`, built as described in [ci/engine](ci/engine/README.md)), `web/tree.js` searches the passive tree, `web/worth.js` values a copied item, `web/brief.js` sums up the character for the board over the game (`web/dock-ui.js`, `dock_windows.go`), `web/unique.js` tries on Uniques, `web/book.js` knows which version each one belongs to (`ci/make-uniques.mjs` writes `web/uniques/` from Path of Building's own item texts), `pob.go` fetches new engine packages, `web/me-ui.js` is the character page, `web/maps.js` and `web/map-ui.js` rate maps (`ci/make-maps.mjs` builds their modifier list from [RePoE](https://github.com/repoe-fork/repoe-fork.github.io)), `web/new-ui.js` the build library, `web/art.js` and `web/doll.js` draw the game's own item pictures (`python3 ci/make-art.py poe1|poe2 <cache> web/art` collects them again), `builds.go` its download and `node ci/webapp.mjs <folder>` makes a version that runs in any browser. `web/core.js` is game-independent, `web/advice.js` turns it into advice, `web/catalog.js` holds the Materials page, `web/forge-ui.js` the Forgemark table, `web/tricks.js` the checked tricks, `web/survive.js` holds the survival formulas, `web/pob.js` reads Path of Building codes, `gamelog.go` reads the game log, `web/gems.js` holds the gem rules and `web/gem-vi*.js` the Vietnamese wording. Each game has its own rules file (`rules-poe1.js`, `rules-poe2.js`) and data file. CI also runs the real program on Windows, simulates a copy, and checks the panel (`ci/smoke.ps1`).
 
 ## Credits
+
+The interface pictures and bitmap fonts in `web/desk/` come from Path of Building Community; the drawing functions follow [SimpleGraphic](https://github.com/PathOfBuildingCommunity/PathOfBuilding-SimpleGraphic) (MIT). Compression: [fflate](https://github.com/101arrowz/fflate) (MIT).
 
 Letter shapes for reading loot labels: Fontin SmallCaps by Jos Buivenga (exljbris), from the bitmap font shipped with Path of Building.
 

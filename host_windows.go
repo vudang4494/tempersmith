@@ -352,6 +352,13 @@ func runHost(a *app, link string, browser bool) {
 		a.up.exe, a.up.quit = exe, func() { os.Exit(0) }
 		go a.up.sweep(filepath.Join(a.dir, "update"))
 	}
+	documents = func() string {
+		p, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+		if err != nil {
+			return ""
+		}
+		return p
+	}
 	awake()
 	if !browser {
 		if v := webview2.NewWithOptions(webview2.WebViewOptions{DataPath: filepath.Join(a.dir, "webview"), AutoFocus: true, WindowOptions: webview2.WindowOptions{Title: title, Width: 1360, Height: 900, Center: true, IconId: 2}}); v != nil {

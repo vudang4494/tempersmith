@@ -13,13 +13,14 @@ import (
 var buildSites = []struct {
 	link *regexp.Regexp
 	raw  string
+	back *regexp.Regexp
 }{
-	{regexp.MustCompile(`^https?://(?:www\.)?pobb\.in/([\w-]+)/?$`), "https://pobb.in/pob/$1"},
-	{regexp.MustCompile(`^https?://(?:www\.)?maxroll\.gg/(poe2?)/pob/([\w-]+)/?$`), "https://maxroll.gg/$1/api/pob/$2"},
-	{regexp.MustCompile(`^https?://(?:www\.)?pob\.codes/b/([\w-]+)/?$`), "https://api.pob.codes/$1/raw"},
-	{regexp.MustCompile(`^https?://(?:www\.)?(poedb|poe2db)\.tw/pob/([\w-]+)/?$`), "https://$1.tw/pob/$2/raw"},
-	{regexp.MustCompile(`^https?://(?:www\.)?pastebin\.com/(?:raw/)?(\w+)/?$`), "https://pastebin.com/raw/$1"},
-	{regexp.MustCompile(`^https?://(?:www\.)?rentry\.co/([\w-]+)/?$`), "https://rentry.co/paste/$1/raw"},
+	{regexp.MustCompile(`^https?://(?:www\.)?pobb\.in/([\w-]+)/?$`), "https://pobb.in/pob/$1", regexp.MustCompile(`^https://pobb\.in/pob/[\w-]+$`)},
+	{regexp.MustCompile(`^https?://(?:www\.)?maxroll\.gg/(poe2?)/pob/([\w-]+)/?$`), "https://maxroll.gg/$1/api/pob/$2", regexp.MustCompile(`^https://maxroll\.gg/poe2?/api/pob/[\w-]+$`)},
+	{regexp.MustCompile(`^https?://(?:www\.)?pob\.codes/b/([\w-]+)/?$`), "https://api.pob.codes/$1/raw", regexp.MustCompile(`^https://api\.pob\.codes/[\w-]+/raw$`)},
+	{regexp.MustCompile(`^https?://(?:www\.)?(poedb|poe2db)\.tw/pob/([\w-]+)/?$`), "https://$1.tw/pob/$2/raw", regexp.MustCompile(`^https://(?:poedb|poe2db)\.tw/pob/[\w-]+/raw$`)},
+	{regexp.MustCompile(`^https?://(?:www\.)?pastebin\.com/(?:raw/)?(\w+)/?$`), "https://pastebin.com/raw/$1", regexp.MustCompile(`^https://pastebin\.com/raw/\w+$`)},
+	{regexp.MustCompile(`^https?://(?:www\.)?rentry\.co/([\w-]+)/?$`), "https://rentry.co/paste/$1/raw", regexp.MustCompile(`^https://rentry\.co/paste/[\w-]+/raw$`)},
 }
 
 // rawBuild đổi link chia sẻ thành link nội dung. Link lạ trả về chuỗi rỗng, để app không thành công cụ tải trang bất kỳ.
@@ -28,6 +29,9 @@ func rawBuild(s string) string {
 	for _, b := range buildSites {
 		if b.link.MatchString(s) {
 			return b.link.ReplaceAllString(s, b.raw)
+		}
+		if b.back.MatchString(s) {
+			return s // đã là link nội dung, do giao diện Path of Building tự đổi
 		}
 	}
 	return ""
