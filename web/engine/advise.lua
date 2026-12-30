@@ -24,7 +24,14 @@ local function pack(o)
 end
 local function calc(over, fast) return pack(CF(over or {}, false, nil, fast)) end
 -- Tính một lần với phần thay thế over, y như bộ so sánh của Path of Building (getMiscCalculator) nhưng bỏ hai thứ app không đọc: lượt tính nền trước mỗi lần dựng bộ so sánh, và Full DPS, vốn dựng lại cả nhân vật cho từng nhóm gem.
-function RUN(over, _, _, skip) local C = build.calcsTab.calcs; local env = C.initEnv(build, 'CALCULATOR', over); env.triggerSourceCache = {}; C.perform(env, skip); return env.player.output end
+-- Path of Building gộp chỉ số cần của mọi Weapon Set. Gem chỉ dùng ở set khác không được tính vào set đang đánh, không thì nó che mất chỗ thiếu thật; bù lại, set khác cần gì thì đổi ra mức tương đương ở set này (FAR.need) để đổi đồ không làm hỏng set đó.
+local FAR
+-- Mỗi support cần 5 chỉ số theo màu, chỉ tính các bộ gem dùng được ở Weapon Set đó. Path of Building đếm mọi bộ, và lúc thử gem thì không đếm viên mới.
+local function supNeed(w) local n = { 0, 0, 0 }; for _, g in ipairs(build.skillsTab.socketGroupList) do if g.enabled and g['set' .. w] ~= false then for _, x in ipairs(g.gemList) do local e = x.gemData and x.gemData.grantedEffect or x.grantedEffect; if x.enabled and e and e.support and not e.hidden and n[e.color] then n[e.color] = n[e.color] + 1 end end end end
+  return { source = 'Support Gems', Str = n[1] * 5, Dex = n[2] * 5, Int = n[3] * 5 } end
+function RUN(over, _, _, skip) local C = build.calcsTab.calcs; local env = C.initEnv(build, 'CALCULATOR', over); env.triggerSourceCache = {}
+  if env.weaponSet and env.requirementsTable then local off, L = {}, { supNeed(env.weaponSet) }; if FAR then L[2] = FAR.need; for _, g in ipairs(FAR.groups) do for _, x in ipairs(g.gemList) do off[x] = true end end end; for _, k in ipairs(env.requirementsTable) do if k.source ~= 'Support Gems' and not (k.sourceGem and off[k.sourceGem]) then L[#L + 1] = k end end; env.requirementsTable = L end
+  C.perform(env, skip); return env.player.output end
 local function fresh() return RUN, RUN({}) end
 local function reset() CF = RUN end
 local NOFULL = { __index = function() return 0 end }
@@ -166,24 +173,31 @@ function API.load(a)
   MUTE = top <= 0 or (SQUIRE and not a.main); if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
-  local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
+  farther(); local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
   return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), gears = { ['2'] = gear({ 'Weapon 1 Swap', 'Weapon 2 Swap' }), ['3'] = gear({ 'Weapon 1 Set 3', 'Weapon 2 Set 3' }) }, wset = mainSet(), nset = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 1, jewels = sockets(), stats = calc() }
 end
 -- Strength, Dexterity, Intelligence: có bao nhiêu, cần bao nhiêu ở từng weapon set, và món nào đang gánh bao nhiêu
 local ATT = { 'Str', 'Dex', 'Int' }
-function API.needs()
+function API.needs(a)
   local C, two, r = build.calcsTab.calcs, build.data.itemMods.Runes ~= nil, { sets = {}, by = {} }
-  local home, split = {}, false; for _, g in ipairs(build.skillsTab.socketGroupList) do if inSets(g) then split = true end; for _, x in ipairs(g.gemList) do home[x] = g end end
+  local home = {}; for _, g in ipairs(build.skillsTab.socketGroupList) do for _, x in ipairs(g.gemList) do home[x] = g end end
   -- Gem chỉ dùng ở Weapon Set này thì không đòi chỉ số ở Weapon Set kia; Path of Building gộp cả hai nên báo thiếu oan
-  local function at(w, slot) local env = C.initEnv(build, 'CALCULATOR', { weaponSet = two and w or nil, repSlotName = slot }); env.triggerSourceCache = {}; C.perform(env, true); local o, q = env.player.output, {}
+  local function at(w, slot) local env = C.initEnv(build, 'CALCULATOR', { weaponSet = two and w or nil, repSlotName = slot }); env.triggerSourceCache = {}; local L = env.requirementsTable or {}; if two then local L2 = { supNeed(w) }; for _, k in ipairs(L) do if k.source ~= 'Support Gems' then L2[#L2 + 1] = k end end; L = L2; env.requirementsTable = L end; C.perform(env, true); local o, q = env.player.output, {}
     for _, a in ipairs(ATT) do local top, src = 0, nil
-      for _, k in ipairs(env.requirementsTable or {}) do local v, m, g = num(k[a]), 1, k.sourceGem and home[k.sourceGem]
-        if k.source == 'Item' then m = num(k.sourceItem.base.weapon and o.GlobalWeaponAttributeRequirements or o.GlobalItemAttributeRequirements or 1) elseif k.source == 'Gem' then m = num(o.GlobalGemAttributeRequirements or 1); if g and g['set' .. w] == false then v = 0 end elseif w > 1 and split then v = 0 end
+      for _, k in ipairs(L) do local v, m, g = num(k[a]), 1, k.sourceGem and home[k.sourceGem]
+        if k.source == 'Item' then m = num(k.sourceItem.base.weapon and o.GlobalWeaponAttributeRequirements or o.GlobalItemAttributeRequirements or 1) elseif k.source == 'Gem' then m = num(o.GlobalGemAttributeRequirements or 1); if g and g['set' .. w] == false then v = 0 end end
         v = math.floor(v * m); if v > top then top = v; src = k.sourceItem and (k.sourceItem.rarity == 'UNIQUE' and k.sourceItem.title or k.sourceItem.baseName) or k.sourceGem and k.sourceGem.nameSpec or 'Support' end end
       q[a] = num(o[a]); q['Req' .. a] = math.min(top, num(o['Req' .. a])); if q['Req' .. a] > 0 then q['why' .. a] = src end end; return q end
   for w = 1, two and build.itemsTab:GetWeaponSetCount() or 1 do r.sets[w] = at(w) end
+  if a and a.brief then return r end
   for _, n in ipairs(SLOTS) do if worn(n) and not n:find('Weapon') then local q = at(1, n); local d, any = { slot = n }, false; for _, a in ipairs(ATT) do local v = r.sets[1][a] - q[a]; if v >= 1 then d[a] = v; any = true end end; if any then r.by[#r.by + 1] = d end end end
   return r
+end
+-- Nạp xong hoặc đổi skill chính thì tính lại FAR
+function farther() FAR = nil; local n = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 1; if n < 2 then return end
+  local M, G = mainSet(), {}; for _, g in ipairs(build.skillsTab.socketGroupList) do if g['set' .. M] == false then G[#G + 1] = g end end; if #G == 0 and not (worn('Weapon 1 Swap') or worn('Weapon 1 Set 3')) then return end
+  local S, need = API.needs({ brief = true }).sets, { source = 'Support Gems' }; for _, a in ipairs(ATT) do need[a] = 0; for w, q in ipairs(S) do if w ~= M then need[a] = math.max(need[a], q['Req' .. a] - q[a] + S[M][a]) end end; need[a] = math.max(0, math.min(need[a], S[M][a])) end
+  FAR = { groups = G, need = need }
 end
 -- Mọi món Unique nhân vật này mặc được: ô nào, cần level mấy, dòng nào (số giữa khoảng roll), dòng nào Path of Building không đọc được
 local GEAR = { 'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2' }
@@ -215,7 +229,7 @@ function API.reads(a) local r = {}
     return { lines = L, corrupted = it.corrupted and true or nil } end); r[i] = ok and x or { error = tostring(x):sub(1, 200), lines = {} } end
   return r
 end
-function API.main(a) if SQUIRE then MUTE = a.none or false end; build.mainSocketGroup = a.i; reset(); return calc() end
+function API.main(a) if SQUIRE then MUTE = a.none or false end; build.mainSocketGroup = a.i; reset(); farther(); return calc() end
 -- Thử nhiều thay đổi, mỗi cái riêng lẻ: {slot, raw | base, mods | quality, runes, anoint, lines, catalyst}, {slot, empty} hoặc {group, index, gem}
 -- Chế độ so sánh của Path of Building bỏ qua skill do món đồ cho (Curse on Hit, Trigger, Grants Skill, đòn đánh thường theo loại vũ khí PoE2).
 -- Món nào làm đổi các skill đó thì phải mặc hẳn, để Path of Building dựng lại danh sách skill, tính, rồi trả mọi thứ về nguyên trạng.

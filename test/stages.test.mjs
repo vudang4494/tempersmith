@@ -46,3 +46,8 @@ test('nhân vật đánh bằng Weapon Set II hay III: app đọc đúng cây v�
   for (const k of [2, 3]) { const x = swapSets(one, k), b = ask('load', { xml: x }); assert.equal(b.wset, k, `Weapon Set ${k}`); assert.equal(read(x).items.weapon, main); const back = swapSets(x, k), c = ask('load', { xml: back }); assert.equal(c.wset, 1); assert.deepEqual(c.stats, a.stats); assert.deepEqual(c.gear, a.gear); }
   assert.equal(swapSets(one, 1), one); assert.equal(swapSets(one, 0), one);
 });
+test('thử support mới thì đếm đúng chỉ số nó cần, và không khuyên viên nào làm thiếu', async () => {
+  const one = pickStage(xml, list[4]), i = ask('load', { xml: one }), m = i.skills.find(q => q.i === i.main), S = ask('supports', { group: m.i }), at = m.gems.findIndex(g => g.name === 'Heft') + 1, blue = S.find(q => q.name === 'Elemental Penetration'), N = ask('needs').sets[0];
+  const [r] = ask('try', { list: [{ group: m.i, index: at, gem: blue.id }], fast: true }), n = c => m.gems.filter(g => g.support).length; assert.ok(n() > 0); assert.equal(i.stats.ReqInt, N.ReqInt); assert.ok(r.ReqInt >= 5 && r.ReqInt >= i.stats.ReqInt, `cần ${r.ReqInt} Intelligence`);
+  const low = { ...i.stats, Int: i.stats.ReqInt }, L = await supports(async (op, a) => { const x = ask(op, a); return op === 'try' ? x.map(q => ({ ...q, Int: low.Int })) : x; }, i, low, 0.35); for (const c of L) { const [q] = ask('try', { list: [c.try] }); assert.ok(q.ReqInt <= low.Int, `${c.name} cần ${q.ReqInt} Intelligence mà chỉ có ${low.Int}`); }
+});
