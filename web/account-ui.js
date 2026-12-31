@@ -39,6 +39,11 @@ const go = async (path, redraw) => {
   const hint = T('Bấm nút Copy PoB code trên trang này, app tự nhận', 'Click Copy PoB code on this page, the app does the rest'); if (!HOST) { openLink(SITE + path); return; }
   try { const r = await api('ninja', { method: 'POST', body: JSON.stringify({ path, hint }) }); at.window = r.status === 202; } catch (e) { at = { state: 'idle', bad: told(e) }; } redraw();
 };
+/** Lấy lại đúng nhân vật này từ account, dùng ở bảng Cập nhật nhân vật. Chưa từng lấy theo account thì dẫn sang trang Các nhân vật. */
+export function againBox(ch, o) {
+  if (!ch.from) return h('p', null, h('button', { className: 'main', onclick: () => o.go('chars') }, T('Lấy từ account', 'Get it from my account')));
+  const wait = at.state === 'code' && at.pick?.name === ch.from.name, web = !HOST || at.window === false; return h('div', { className: 'again1' }, h('button', { className: 'main', disabled: wait, onclick: () => { at = { state: 'code', game: ch.game, acc: ch.from.acc, pick: { name: ch.from.name, league: ch.from.league, title: ch.from.title }, on: Date.now() }; go(pathOf(ch.game, ch.from.acc, ch.from), () => o.redraw()); o.redraw(); } }, wait ? T('Đang chờ mã', 'Waiting for the code') : T(`Lấy lại ${ch.from.name} từ account`, `Fetch ${ch.from.name} again`)), wait ? h('p', null, web ? T('Bấm Copy PoB code trên trang vừa mở, quay lại đây rồi bấm Ctrl+V.', 'Click Copy PoB code on the page that opened, come back and press Ctrl+V.') : T('Bấm Copy PoB code trên trang vừa mở. App nhận mã rồi tự đóng trang đó.', 'Click Copy PoB code on the page that opened. The app takes the code and closes that page.')) : '');
+}
 const face = (g, cls) => h('span', { className: `face pic-${g}`, style: `--face:url(${heroUrl(g, cls, cls)})`, 'aria-hidden': 'true' });
 const SAW = [[/hour|minute|just now|second/i, 0], [/day/i, 1], [/month|year|week/i, 2]];
 
