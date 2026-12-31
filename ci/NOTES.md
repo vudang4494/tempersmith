@@ -9,6 +9,7 @@
 - **Back in town while levelling**, one button copies the search string for vendors.
 - **"I am wearing it now" sits on the Ctrl+C panel**, so your character updates without leaving the game.
 - **One switch** turns on everything the app needs while you play.
+- 0.32.1: the *Try* buttons on the *In game* page work while the preview is open.
 
 **Tiếng Việt**
 
@@ -21,3 +22,4 @@
 - **Về town lúc đang lên level**, một nút chép chuỗi để lọc đồ của vendor.
 - **Nút "Tôi đã mặc món này" nằm ngay trên thẻ Ctrl+C**, nhân vật đổi theo mà không phải rời game.
 - **Một nút bật hết** những thứ app cần lúc bạn chơi.
+- 0.32.1: nút *Thử* ở trang *Trong game* chạy được cả khi bảng xem thử đang mở.
