@@ -1,0 +1,76 @@
+// Lên level thì bấm điểm nào: đường tới điểm lớn kế tiếp, từng điểm một theo thứ tự bấm, kèm ảnh chụp đúng chỗ đó trên cây.
+// Hai nguồn: build người chơi đang theo, hoặc điểm app đo thấy lợi nhất trên chính nhân vật này. Bảng cạnh game và cửa sổ chính cùng đọc ở đây.
+import { E, chart, drawTree, holds, replant } from './engine.js';
+import { S, save } from './common.js';
+import { treeOf } from './tree-ui.js';
+import { graft } from './tree.js';
+import { book, mesh, painter } from './tree-gl.js';
+import { guidesFor, isGuide } from './read-ui.js';
+import { leap, pointsOf, stageAt, stagesOf, xmlFrom } from './stages.js';
+
+// ---------- Đường theo build ----------
+/** Build đang theo: người chơi đã chọn, chính nó là build mẫu, hoặc có build cùng skill chính. Khác skill thì không tự ý dẫn theo. */
+export function leader(ch) {
+  if (isGuide(ch)) return ch; if (ch.follow === '') return null; const L = guidesFor(ch); return L.find(c => c.id === ch.follow) || L.find(c => c.gems?.[0] && c.gems[0].main === ch.gems?.[0]?.main) || null;
+}
+let read = { k: '' };
+/** Điểm passive ở từng mốc của build đó. Đọc một lần cho mỗi mã. */
+function stagesIn(m, again) {
+  const k = `${m.id}|${m.rev || 0}|${m.code?.length}`; if (read.k === k) return read.v; const mine = read = { k, v: null };
+  xmlFrom(m.code).then(xml => { const L = stagesOf(xml).list; mine.v = L.length ? L.map(s => ({ name: s.name, level: s.level, pts: pointsOf(xml, s.spec) })) : [{ name: '', level: null, pts: pointsOf(xml) }]; again(); }, () => { mine.v = []; }); return null;
+}
+/** Các bước từ cây đang có tới mốc hợp level; mốc đó đủ rồi thì đi tiếp tới mốc sau. */
+function byBuild(ch, m, again) {
+  const L = stagesIn(m, again); if (!L?.length || !E.map || !E.names) return null; const k = stageAt(L, ch.level), none = { all: [], set: new Map(), att: new Map() };
+  const own = m === ch ? ch.stage ?? 0 : -1, base = own < 0 ? { ...none, all: E.map.nodes.filter(q => q[4]).map(q => q[0]) } : (L[own].level || 0) > ch.level ? L[own - 1]?.pts || none : L[own].pts, have = { ...base, all: [...new Set([...base.all, ...(ch.ticks || [])])] };
+  for (const i of [k, k + 1]) { if (!L[i]) continue; const steps = leap(have, L[i].pts, E.map, E.names).filter(s => s.add.length); if (steps.length) return { steps, stage: L[i].name, asc: L[i].pts.all.map(n => E.names.get(n)).filter(n => n?.asc && n.k !== 's' && !n.on).map(n => n.n) }; } return { steps: [], stage: L[Math.min(k, L.length - 1)].name, asc: [] };
+}
+const byApp = t => { const r = t?.road || t?.next; return r?.steps.length ? { steps: r.steps } : t ? { steps: [] } : null; };
+
+// ---------- Đang đi tới đâu ----------
+/* Giữ nguyên đường đang đi cho tới khi xong một bước, để số đo mới về giữa chừng không đổi điểm đích ngay dưới tay người chơi */
+let now = { id: null, src: '', steps: [], gone: new Set() }, queue = [], timer = 0;
+const left = s => ({ ...s, add: s.add.filter(q => !now.gone.has(q.i)) });
+/** { src, sources, steps, stage, guide, free, wait }: steps[0] là bước đang làm, add là các điểm còn phải bấm theo đúng thứ tự. null: chưa có mã. */
+export function pathOf(ch, taste, again = () => {}) {
+  if (!ch.code) return null; const live = holds(ch) && E.at === 'ready'; if (live && !E.map) chart(ch).then(again, () => {}); const m = leader(ch), t = treeOf(ch, taste), G = live && m ? byBuild(ch, m, again) : null, A = byApp(t), sources = [m && 'build', m !== ch && 'app'].filter(Boolean);
+  const src = sources.includes(ch.lead) ? ch.lead : sources[0], got = src === 'build' ? G : A, same = now.id === ch.id && now.src === src && now.rev === ch.rev; if (!same) now = { id: ch.id, src, rev: ch.rev, steps: [], gone: new Set() };
+  const cur = now.steps.find(s => left(s).add.length), half = cur && left(cur).add.length < cur.add.length; /* đang bấm dở một bước */
+  if (got && !half && !queue.length) now = { ...now, ...got, gone: new Set() }; const steps = now.steps.map(left).filter(s => s.add.length);
+  const queued = queue.reduce((a, x) => a + x.add.length, 0), spare = Math.max(0, (live ? E.info.spare + Math.max(0, ch.level - E.info.level) : t?.free ?? 0) - queued - (m === ch ? ch.ticks?.length || 0 : 0)); return { src, sources, steps, stage: now.stage || '', asc: now.asc || [], guide: m, free: spare, wait: !steps.length && (!got || queue.length > 0), all: now.steps };
+}
+export const lead = (ch, src) => { ch.lead = src; now = { id: null, src: '', steps: [], gone: new Set() }; save(); };
+/** Người chơi đã bấm các điểm này trong game. Bảng đổi ngay; Path of Building nhận gộp sau một nhịp. */
+export function took(ch, ids, taste, done = () => {}) {
+  const P = pathOf(ch, taste); if (!P) return; const L = P.steps.flatMap(s => s.add.map(q => ({ q, s }))).filter(x => ids.includes(x.q.i)); if (!L.length) return; for (const { q } of L) now.gone.add(q.i);
+  const drop = [...new Set(L.map(x => x.s))].filter(s => s.drop?.length && s.add.every(q => ids.includes(q.i))).flatMap(s => s.drop);
+  if (P.guide === ch) { ch.ticks = [...new Set([...(ch.ticks || []), ...L.map(x => x.q.i)])]; save(); done(); return; } // build mẫu: chỉ đánh dấu, không đổi mốc của build
+  queue.push({ add: L.map(x => x.q), drop }); const flush = async () => { if (E.scan || E.at === 'loading') { timer = setTimeout(flush, 1000); return; } const Q = queue; try { await replant(ch, graft(Q)); } catch (e) { console.warn(e.message); now.id = null; } queue = queue.filter(x => !Q.includes(x)); done(); }; clearTimeout(timer); timer = setTimeout(flush, 1300); // đang quét đồ thì chờ quét xong, không đổi nhân vật giữa chừng
+}
+
+// ---------- Ảnh chụp cây ----------
+const RATIO = 2; let B = null, P = null, cv = null, off = 0, drawn = '', busy = null;
+const shut = () => { P?.free(); P = B = cv = null; drawn = ''; };
+/** Vẽ một phần cây ra ảnh. Chạy cả khi cửa sổ chính đang thu nhỏ, vì không chờ nhịp vẽ của màn hình. */
+async function paint(ch, { cx, cy, u, w, h }) {
+  clearTimeout(off); off = setTimeout(shut, 45_000); /* không dùng nữa thì trả bộ nhớ card đồ hoạ lại cho game */
+  if (!P || B?.game !== ch.game) { shut(); const b = { ...await book(ch.game), game: ch.game }, c = document.createElement('canvas'), p = painter(c, b); for (const x of b.img) x.close(); if (!p) return null; B = b; P = p; cv = c; }
+  const k = `${E.key}|${ch.done?.length || 0}`; if (drawn !== k) { const m = mesh(await drawTree([], []), B); if (!P) return null; P.load(m); drawn = k; }
+  cv.width = w * RATIO; cv.height = h * RATIO; P.draw(cx, cy, u / RATIO); const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; out.getContext('2d').drawImage(cv, 0, 0); return new Promise(ok => out.toBlob(ok, 'image/webp', 0.86));
+}
+const box = L => { const X = L.map(q => q.x), Y = L.map(q => q.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return { cx: (a + b) / 2, cy: (c + d) / 2, w: b - a, h: d - c }; };
+export const VIEW = { w: 404, h: 270 }, MINI = { w: 104, h: 104 };
+/** Khung nhìn cho một bước: đủ rộng để thấy các điểm phải bấm và chỗ nối vào phần cây đã có. */
+export function frame(step, map, whole = false) {
+  const N = map.nodes, all = box(N.map(q => ({ x: q[1], y: q[2] }))); if (whole) return { cx: all.cx, cy: all.cy, u: Math.max(all.w / MINI.w, all.h / MINI.h) * 1.04, ...MINI };
+  const by = new Map(N.map(q => [q[0], q])), L = [...step.add, ...(step.drop || [])], near = L.length ? (by.get(L[0].i)?.[5] || []).map(i => by.get(i)).filter(q => q?.[4]).map(q => ({ x: q[1], y: q[2] })) : [], b = box([...L, ...near]);
+  const least = all.w * 0.085, u = Math.max((b.w + least * 0.55) / VIEW.w, (b.h + least * 0.45) / VIEW.h, least / VIEW.w); return { cx: b.cx, cy: b.cy, u, ...VIEW };
+}
+let shot = { k: '', v: null };
+/** Ảnh cho bước đang làm: { key, near, mini, at } hoặc null khi chưa vẽ xong. at: hai khung nhìn, để bảng tự đặt số lên đúng điểm. */
+export function picture(ch, step, again) {
+  if (!step || !E.map || !holds(ch) || E.at !== 'ready') return shot.id === ch.id ? shot.v : null; const k = `${ch.id}|${E.key}|${ch.done?.length || 0}|${step.goal.i}`; if (shot.k === k) return shot.v; if (busy === k) return shot.id === ch.id ? shot.v : null; busy = k; const map = E.map, A = frame(step, map), M = frame(step, map, true);
+  (async () => { try { const near = await paint(ch, A), mini = near && await paint(ch, M); shot = { id: ch.id, k, v: near ? { key: k, goal: step.goal.i, near, mini, at: { near: A, mini: M } } : { key: k, plain: true } }; } catch (e) { console.warn(e.message); shot = { id: ch.id, k, v: { key: k, plain: true } }; } finally { if (busy === k) busy = null; } again(); })(); return shot.id === ch.id ? shot.v : null;
+}
+/** Chỗ của một điểm trên ảnh, tính theo phần của bề ngang và bề dọc. */
+export const spotOn = (q, f) => [(q.x - f.cx) / (f.u * f.w) + 0.5, (q.y - f.cy) / (f.u * f.h) + 0.5];

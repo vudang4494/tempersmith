@@ -11,9 +11,9 @@ import { allWays, forgeCard, forgeSlot } from './forge-ui.js';
 import { gemPage, onRedraw, openGem } from './gem-ui.js';
 import { gemText } from './gems.js';
 import { huntPage, onFound } from './hunt-ui.js';
-import { mePage, show, shutPane } from './hero-ui.js'; import { setView, viewNow } from './me-ui.js';
+import { mePage, show, shutPane } from './hero-ui.js'; import { setView, viewNow, wakeUp } from './me-ui.js';
 import { menu } from './menu.js'; import { deskAway, deskItem, deskPage, deskRun } from './desk-ui.js';
-import { brief, doneFrom, playing, pulseOf, skipFrom, tookFirst } from './brief.js';
+import { brief, doneFrom, playing, pulseOf, shotOf, skipFrom, tookFrom, woreIt } from './brief.js'; import { lead } from './walk.js';
 import { listed, sellOf, sellSoon } from './worth-ui.js';
 import { VERB, card, priceCard } from './card.js'; import { answer } from './answer.js';
 import { applyDock, dockOf, feedDemo, nearPage, setLoot } from './near-ui.js';
@@ -23,10 +23,10 @@ import { missing, take, lastHour, route } from './market.js';
 import { U, look, progress, risen, updateSettings } from './update-ui.js';
 import { newPage } from './new-ui.js';
 import { looksLikeMap, mapPage, mapSummary, setMap } from './map-ui.js';
-import { E, onEngine, pobVersion, ready } from './engine.js';
+import { E, after, holds, onEngine, open as openEngine, packed, pobVersion, raise, ready } from './engine.js';
 import { serve, summary, wear, wearCard } from './wear.js';
 import { keyName } from './keys.js';
-import { pasteCode, rosterPage } from './add-ui.js';
+import { pasteCode, rosterPage } from './add-ui.js'; import { importFrom, onNinja } from './account-ui.js';
 import { STATS, livePage, statInput } from './live-ui.js';
 import { looksLikeCode } from './pob.js';
 import { SLOT } from './plan.js';
@@ -48,14 +48,19 @@ const START = () => page === 'item' && !copied, WIDE = ['kho', 'san', 'gem', 'ti
 let game = { on: false, game: null }; // game đang mở, do bản Windows báo
 // ---------- Bảng cạnh game ----------
 const wire = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('tempersmith-dock'); let recent = [], pulse = null, castAt = 0;
-const makeBrief = () => brief({ game, recent, pulse, again: cast });
+let boards = false, sent = ''; const drawing = () => page === 'near' || boards && S.dock?.on !== false, makeBrief = () => brief({ game, recent, pulse, again: cast, draws: drawing() });
 /** Gửi bản tóm tắt mới sang bảng, gộp các lần báo dồn dập. */
-function cast() { clearTimeout(castAt); castAt = setTimeout(() => { try { const b = makeBrief(); wire?.postMessage({ brief: b }); if (page === 'near') feedDemo(b); } catch (e) { console.warn(e.message); } }, 90); }
+function cast() { clearTimeout(castAt); castAt = setTimeout(() => { try { const b = makeBrief(), v = drawing() ? shotOf() : null; if (v && v.key !== sent) { wire?.postMessage({ shot: v }); sent = v.key; } wire?.postMessage({ brief: b }); if (page === 'near') feedDemo(b, v); } catch (e) { console.warn(e.message); } }, 90); }
 const COMMANDS = {
-  hello: () => {}, done: c => doneFrom(c.id), skip: c => skipFrom(c.id), took: () => tookFirst(), char: c => pickChar(c.id), link: c => openLink(c.url), watch: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }).catch(() => {}); save(); },
+  hello: () => { boards = true; sent = ''; stir(char()); }, done: c => doneFrom(c.id), skip: c => skipFrom(c.id), took: c => tookFrom(c.ids || [], () => { const ch = char(); keep(); cast(); if (holds(ch)) after(ch, ch.plan?.taste ?? 0.35, 'tree'); }), lead: c => lead(char(), c.src), level: c => lifted(char(), char().level + (c.by || 1)), wore: async c => { const x = recent.find(r => r.id === c.id); if (x && await woreIt(x.text, x.at)) recent = recent.filter(r => r !== x); },
+  mine: c => answerAsk(c.yes), quiet: c => { const d = dockOf(); S.dock = { ...d, no: [...new Set([...(d.no || []), c.k])] }; save(); }, zoom: c => { S.dock = { ...dockOf(), zoom: Math.min(1.6, Math.max(0.8, +c.z || 1)) }; save(); }, log: () => { S.log = { ...S.log, on: true }; api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {}); save(); }, char: c => pickChar(c.id), link: c => openLink(c.url), watch: () => { S.watch = true; api('watch', { method: 'POST', body: 'true' }).catch(() => {}); save(); },
   loot: () => setLoot({ on: true }, game.game || char().game),
   tier: c => { S.mapTier = { ...S.mapTier, [char().id]: c.t }; save(); }, open: c => { if (c.item) { const x = recent.find(r => r.id === c.item); if (x) { open(x.text); return; } } go(c.page || 'me', c.sub); }
 };
+/** Bộ máy nghỉ sau một lúc không dùng; bảng vừa mở hay vừa lên level thì gọi dậy, mở đúng level mới. true: đang mở lại. */
+function stir(ch) { if (!ch.code || !packed(ch.game) || E.at !== 'off' && holds(ch)) return false; if (E.at === 'loading') return true; openEngine(ch).then(() => { wakeUp(ch); after(ch, ch.plan?.taste ?? 0.35, 'tree'); cast(); }, () => {}); return true; }
+/** Lên level: ghi lại, báo cho Path of Building, rồi đo điểm passive trước mọi thứ khác. */
+async function lifted(ch, level) { if (level > ch.level) { setLevel(ch, level); save(); } cast(); if (!stir(ch) && await raise(ch).catch(e => { console.warn(e.message); return false; })) { cast(); after(ch, ch.plan?.taste ?? 0.35, 'tree'); } }
 /** Lệnh từ bảng: làm đúng như khi bấm trong cửa sổ chính. */
 async function command(c) { const f = COMMANDS[c?.cmd]; if (!f) return; try { await f(c); } catch (e) { console.warn(e.message); } refresh(); if (c.cmd !== 'hello') keep(); cast(); }
 if (wire) wire.onmessage = ({ data }) => { if (data.cmd) command(data); };
@@ -68,6 +73,8 @@ const tell = x => { const A = answer({ it: { rarity: x.rar, flags: x.unid ? ['un
 function remember(text, more) {
   const old = recent.find(x => x.text === text); if (old) { Object.assign(old, more, tell({ ...old, ...more })); cast(); return; } if (!more.name) return; recent = [{ id: `${Date.now()}${recent.length}`, text, ...more, ...tell(more) }, ...recent].slice(0, 8); cast();
 }
+/** Mặc thử lên nhân vật bằng Path of Building, ghi kết quả vào danh sách gần đây của bảng. */
+async function tryOn(d) { const r = await wear(d.ch, d.slot, d.text), s = r && summary(r, d.text, d.ch); if (s) remember(d.text, { at: r.at, wear: { good: s.good, bad: s.bad, hot: !!s.hot, trap: s.trap }, notes: s.notes, dmg: s.dmg, tough: s.tough }); return s; }
 /** Món này bán được bao nhiêu: tính ở luồng riêng rồi ghi vào danh sách gần đây. */
 function appraise(d) { const s = sellOf(d, () => { appraise(d); if (page === 'item' && copied === d) keep(); }); if (s !== 'wait') remember(d.text, { sell: s || null }); }
 /** Game vừa mở, đóng hoặc chuyển sang: chọn đúng nhân vật của game đó. */
@@ -105,16 +112,18 @@ function redrawForce() {
   if (page !== 'force') return; const view = $('view'), Y = [...view.querySelectorAll('.flines, .tray')].map(e => e.scrollTop), at = document.activeElement?.classList?.contains('stage-forge'), open = view.querySelector('details')?.open, i = document.activeElement?.id === 'ffind' ? document.activeElement.selectionStart : null;
   keep(); view.querySelectorAll('.flines, .tray').forEach((e, k) => { e.scrollTop = Y[k] || 0; }); if (at) view.querySelector('.stage-forge')?.focus({ preventScroll: true }); if (open) { const d = view.querySelector('details'); if (d) d.open = true; } if (i != null) { const e = document.getElementById('ffind'); e?.focus(); e?.setSelectionRange(i, i); }
 }
+/** Trả lời câu hỏi đó, từ cửa sổ chính hay từ bảng cạnh game. */
+function answerAsk(yes) { const q = S.ask, ch = q && S.chars.find(c => c.id === q.id); delete S.ask; if (!ch) return; if (yes) { ch.ign = q.name; if (ch.name === ch.cls || ch.name === ch.asc) ch.name = q.name; lifted(ch, q.level); refresh(); } else S.notMe = [...(S.notMe || []), q.name].slice(-60); save(); }
 /** Log báo một nhân vật vừa lên level: hỏi một lần xem có phải của người chơi không, vì người cùng tổ đội cũng hiện trong log. */
 function askBar() {
-  const q = S.ask, ch = S.chars.find(c => c.id === q.id), end = () => { delete S.ask; persist(); }; if (!ch) { delete S.ask; return ''; }
+  const q = S.ask, ch = S.chars.find(c => c.id === q.id); if (!ch) { delete S.ask; return ''; }
   return h('div', { className: 'toast ask-bar', role: 'status' }, h('span', null, T(`Log của game báo ${q.name} (${q.cls}) level ${q.level}. Đây là nhân vật ${ch.name} của bạn?`, `The game log shows ${q.name} (${q.cls}) at level ${q.level}. Is this your ${ch.name}?`)),
-    h('button', { className: 'main', onclick: () => { ch.ign = q.name; if (ch.name === ch.cls) ch.name = q.name; setLevel(ch, q.level); refresh(); end(); } }, T('Đúng, theo dõi level', 'Yes, follow it')), h('button', { onclick: () => { S.notMe = [...(S.notMe || []), q.name].slice(-60); end(); } }, T('Không phải', 'No')));
+    h('button', { className: 'main', onclick: () => { answerAsk(true); persist(); } }, T('Đúng, theo dõi level', 'Yes, follow it')), h('button', { onclick: () => { answerAsk(false); persist(); } }, T('Không phải', 'No')));
 }
-async function code(text) { message = ''; try { message = await importBuild(text); copied = null; page = 'me'; setView('gear'); show(null); const m = message; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 7000); } catch (e) { message = T(`Không nhập được: ${told(e)}.`, `Could not import: ${told(e)}.`); } persist(); }
+async function code(text, from = null) { message = ''; try { message = await importFrom(text, from); copied = null; page = 'me'; setView('gear'); show(null); const m = message; setTimeout(() => { if (message === m) { message = ''; if (page === 'me') keep(); } }, 7000); } catch (e) { message = T(`Không nhập được: ${told(e)}.`, `Could not import: ${told(e)}.`); } persist(); }
 
 // ---------- Món vừa copy ----------
-function open(text, slot) { if (looksLikeMap(text)) { setMap(text); go('map'); return; } if (looksLikeCode(text) || /<PathOfBuilding/.test(text)) { code(text); return; } const gem = gemText(text); if (gem?.uncut) { page = 'gem'; message = T('Mở một bộ gem để xem ô trống nên gắn support nào.', 'Open a setup to see what an open slot needs.'); render(); return; } if (gem) { const g = Object.keys(GEMS).find(k => k === char().game && GEMS[k].get(gem.name)) || Object.keys(GEMS).find(k => GEMS[k].get(gem.name)); if (!g) { message = T(`Chưa có dữ liệu cho gem ${gem.name}.`, `No data for the gem ${gem.name}.`); render(); return; } if (char().game !== g) S.cur = (S.chars.find(c => c.game === g) || char()).id; openGem(gem.name); go('gem'); return; } let d; try { d = analyse(text, slot); } catch (e) { message = T(`Không đọc được món này: ${told(e)}`, `Could not read this item: ${told(e)}`); render(); return; } if (!d) return; if (d.ch && d.ch !== char()) S.cur = d.ch.id; copied = d; if (!d.error) remember(d.text, { name: d.it.name, base: d.it.name === d.it.base.n ? '' : d.it.base.n, r: d.it.rarity.toLowerCase(), pic: { item: { name: d.it.name, base: d.it.base.n, rarity: d.it.rarity } }, rar: d.it.rarity, unid: d.it.flags.includes('unidentified'), ...asked(d), mine: d.mine, versus: d.versus && { diff: d.versus.diff }, r0: { note: d.r.note, status: d.r.status, blocked: d.r.blocked, steps: d.r.steps?.slice(0, 1).map(q => ({ a: { priced: q.a.priced } })) } }); if (!d.error) appraise(d); page = 'item'; message = ''; wantFam = null; render(); }
+function open(text, slot) { if (looksLikeMap(text)) { setMap(text); go('map'); return; } if (looksLikeCode(text) || /<PathOfBuilding/.test(text)) { code(text); return; } const gem = gemText(text); if (gem?.uncut) { page = 'gem'; message = T('Mở một bộ gem để xem ô trống nên gắn support nào.', 'Open a setup to see what an open slot needs.'); render(); return; } if (gem) { const g = Object.keys(GEMS).find(k => k === char().game && GEMS[k].get(gem.name)) || Object.keys(GEMS).find(k => GEMS[k].get(gem.name)); if (!g) { message = T(`Chưa có dữ liệu cho gem ${gem.name}.`, `No data for the gem ${gem.name}.`); render(); return; } if (char().game !== g) S.cur = (S.chars.find(c => c.game === g) || char()).id; openGem(gem.name); go('gem'); return; } let d; try { d = analyse(text, slot); } catch (e) { message = T(`Không đọc được món này: ${told(e)}`, `Could not read this item: ${told(e)}`); render(); return; } if (!d) return; if (d.ch && d.ch !== char()) S.cur = d.ch.id; copied = d; if (!d.error) remember(d.text, { at: d.slot || null, name: d.it.name, base: d.it.name === d.it.base.n ? '' : d.it.base.n, r: d.it.rarity.toLowerCase(), pic: { item: { name: d.it.name, base: d.it.base.n, rarity: d.it.rarity } }, rar: d.it.rarity, unid: d.it.flags.includes('unidentified'), ...asked(d), mine: d.mine, versus: d.versus && { diff: d.versus.diff }, r0: { note: d.r.note, status: d.r.status, blocked: d.r.blocked, steps: d.r.steps?.slice(0, 1).map(q => ({ a: { priced: q.a.priced } })) } }); if (!d.error) { appraise(d); if (boards && !d.mine && d.slot && d.it.rarity !== 'Normal') tryOn(d).catch(e => console.warn(e.message)); } page = 'item'; message = ''; wantFam = null; render(); }
 function refresh() { if (copied && !copied.error) copied = analyse(copied.text, copied.slot); }
 
 const SAMPLE = `Item Class: Body Armours\nRarity: Magic\nSeething Vile Robe of the Furnace\n--------\nEnergy Shield: 290 (augmented)\n--------\nRequires: Level 65, 121 Int\n--------\nSockets: S S\n--------\nItem Level: 80\n--------\n{ Prefix Modifier "Seething" (Tier: 3) — Defences }\n86(80-91)% increased Energy Shield\n{ Suffix Modifier "of the Furnace" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance`;
@@ -312,15 +321,15 @@ async function checkVersion() { await look(quietly); const v = risen(); if (v) {
 onRedraw(keep);
 await load(); await ready(); page = 'me';
 /* Bộ máy báo tiến độ dồn dập: vẽ lại tối đa 3 lần mỗi giây, và không vẽ khi người chơi đang kéo vạch hay gõ */
-let due = 0; onEngine(why => { if (why !== 'load') cast(); if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); if (page === 'tips') keep(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load' || why === 'tree'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, .tmap:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
-serve(async (text, what) => { if (what === 'sell') { const d = analyse(text); return d && !d.error ? sellSoon(d) : null; } if (looksLikeMap(text)) { setMap(text); if (page === 'map') keep(); return mapSummary(text); } const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; const r = await wear(d.ch, d.slot, text); const s = r && summary(r, text, d.ch); if (s) remember(text, { wear: { good: s.good, bad: s.bad, hot: !!s.hot, trap: s.trap }, dmg: s.dmg, tough: s.tough }); return s; });
+let due = 0; onEngine(why => { if (why !== 'load') cast(); if (why === 'done') lifted(char(), 0); if (why === 'done') { simCache.clear(); khoCache.clear(); refresh(); if (page === 'tips') keep(); } if (page !== 'me') return; clearTimeout(due); const hold = why === 'scan' || why === 'load' || why === 'tree'; due = setTimeout(() => { if (page !== 'me' || document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value || $('view').querySelector('.curve:active, .tmap:active, input[type=range]:active')) return; keep(); }, hold ? 330 : 0); });
+serve(async (text, what) => { if (what === 'sell') { const d = analyse(text); return d && !d.error ? sellSoon(d) : null; } if (looksLikeMap(text)) { setMap(text); if (page === 'map') keep(); return mapSummary(text); } const d = analyse(text); if (!d || d.error || d.mine || !d.slot) return null; return tryOn(d); });
 render(); freshPrices().then(tickMarket); checkVersion(); setInterval(checkVersion, 30 * 6e4); addEventListener('focus', () => { if (Date.now() - U.at > 10 * 6e4) checkVersion(); }); setInterval(freshPrices, 30 * 6e4); setInterval(tickMarket, (4 + Math.random() * 2) * 6e4); // lệch nhau vài phút để mọi máy không cùng hỏi GGG một lúc
 if (S.watch) api('watch', { method: 'POST', body: 'true' }).catch(() => {});
 /** Log của game: đổi khu, lên level, chết. Đang gõ dở thì không vẽ lại để khỏi mất chữ. */
-function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (!e.old && (r === 'zone' || r === 'level') && char().game === e.game) { const p = pulseOf(r, char()); if (p) pulse = p.k === 'zone' && S.log.note === false ? { ...p, title: null } : p; } if (r || e.kind === 'zone') cast(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }
-listen({ game: onGame, update: progress, shot: d => onShot(d, cast), dock: d => { if (d.side) { S.dock = { ...dockOf(), side: d.side, y: d.y }; save(); if (page === 'near') keep(); cast(); } }, pob: got => { message = takePob(got); render(); }, item: async t => { try { if (page !== 'pob' || !await deskItem(t)) open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, market: async () => { await loadMarket(); refresh(); keep(); }, log: onLog });
+function onLog(e) { const r = fromLog(e); if (!r && e.kind !== 'state') return; if (r) save(); if (r === 'level') lifted(S.chars.find(c => c.game === e.game && c.ign === e.name) || char(), e.level); if (!e.old && (r === 'zone' || r === 'level') && char().game === e.game) { const p = pulseOf(r, char()); if (p) pulse = p.k === 'zone' && S.log.note === false ? { ...p, title: null } : p; } if (r || e.kind === 'zone') cast(); if (r === 'death') { copied = null; page = 'live'; } refresh(); if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && r !== 'death') return; if (r === 'death') render(); else keep(); }
+listen({ ninja: e => { if (onNinja(e)) keep(); }, code: async d => { await code(d.text, d.page); api('window', { method: 'POST', body: 'main' }).catch(() => {}); }, game: onGame, update: progress, shot: d => onShot(d, cast), dock: d => { if (d.side) { S.dock = { ...dockOf(), side: d.side, y: d.y }; save(); if (page === 'near') keep(); cast(); } }, pob: got => { message = takePob(got); render(); }, item: async t => { try { if (page !== 'pob' || !await deskItem(t)) open(t); } catch (e) { console.error(e); } }, state: async () => { await load(); refresh(); keep(); }, market: async () => { await loadMarket(); refresh(); keep(); }, log: onLog });
 if (HOST && S.log.on) api('log', { method: 'POST', body: JSON.stringify(S.log) }).catch(() => {});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && page === 'me' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && shutPane()) keep(); });
 document.addEventListener('paste', e => { if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return; const t = e.clipboardData.getData('text'); if (/^Rarity:/m.test(t) || looksLikeCode(t)) { e.preventDefault(); open(t); } });
-window.tempersmith = { open, go, deskRun, state: () => S, persist, log: onLog };
+window.tempersmith = { open, go, ninja: e => { if (onNinja(e)) keep(); }, code, deskRun, state: () => S, persist, log: onLog };
 applyDock(); cast(); if (HOST && lootOf().on) setTimeout(() => wakeEyes(char().game)?.catch(() => {}), 4000); document.body.dataset.ready = '1';

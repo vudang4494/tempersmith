@@ -8,7 +8,7 @@ import { judge } from './check.js'; import { clashes, findings } from './desk-ui
 import { gemVi, skillVi } from './gem-vi.js'; import { openGem } from './gem-ui.js';
 import { alikeUrl, tradeUrl, uniqueUrl, upgradeUrl } from './trade.js'; import { heldBack, wearsOf } from './unique.js';
 import { inBook, showUnique, uniqueModes, uniquePane } from './unique-ui.js'; import { showWay, treePane } from './tree-ui.js'; import { levelBox, rareBox } from './level-ui.js';
-import { howto, pasteCode, samples } from './add-ui.js'; import { LEGAL } from './menu.js';
+import { accountBox } from './account-ui.js'; import { howto, pasteCode, samples } from './add-ui.js'; import { LEGAL } from './menu.js';
 import { HAND, bookOf, followOf, followPane, gearPane, guidePane, guidesFor, inStock, isGuide, roman, setsUsed, skillsPane, splitSets, stageBar, stepsOf } from './read-ui.js'; import { leap } from './stages.js';
 
 /** Bảng bên phải đang nói về cái gì. null: việc nên làm. */
@@ -200,5 +200,5 @@ function working(ch, D, o) {
 function welcome(ch, o) {
   const none = ch.code && !packed(ch.game); return h('div', { className: 'hello' }, h('div', { className: 'taste', role: 'group', 'aria-label': 'Language' }, [['vi', 'Tiếng Việt'], ['en', 'English']].map(([v, n]) => h('button', { 'aria-pressed': String(S.lang === v), onclick: () => { if (S.lang !== v) speak(v); save(); o.redraw(); } }, n))),
     h('h1', null, T('Nhân vật của bạn chết vì đâu, và nên mua gì trước?', 'What kills your character, and what should you buy first?')), h('p', { className: 'lead' }, none ? T('Chưa có gói Path of Building cho game này nên app chưa tính được nhân vật. Các trang khác vẫn dùng được.', 'There is no Path of Building package for this game yet. The other pages still work.') : T('Đưa nhân vật vào. App mặc thử hàng nghìn món lên đúng nhân vật đó rồi chỉ ra món nào đáng tiền nhất.', 'Add your character. The app tries thousands of changes on it and shows which are worth the money.')),
-    pasteCode(o.redraw, 2), samples(o.redraw), h('details', { className: 'how1' }, h('summary', null, T('Lấy mã ở đâu?', 'Where do I get a code?')), howto()), h('p', { className: 'dim' }, T('Chưa chơi hoặc vừa chết? ', 'Starting fresh or just died? '), h('button', { className: 'link', onclick: () => o.go('new') }, T('Dựng nhân vật từ số 0', 'Build a character from scratch'))), h('p', { className: 'legal' }, LEGAL));
+    accountBox(o), h('details', { className: 'how1' }, h('summary', null, T('Có sẵn mã, link pobb.in hoặc file Path of Building', 'I have a code, a pobb.in link or a Path of Building file')), pasteCode(o.redraw, 2), howto()), samples(o.redraw), h('p', { className: 'dim' }, T('Chưa chơi hoặc vừa chết? ', 'Starting fresh or just died? '), h('button', { className: 'link', onclick: () => o.go('new') }, T('Dựng nhân vật từ số 0', 'Build a character from scratch'))), h('p', { className: 'legal' }, LEGAL));
 }

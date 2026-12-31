@@ -372,8 +372,9 @@ func runHost(a *app, link string, browser bool) {
 				}
 				pForeground.Call(main)
 			}
-			shop := &tradeView{}
+			shop := &sideView{title: tradeTitle, w: 940, h0: 820}
 			a.beside = func(link string) bool { return shop.show(a, link) }
+			a.ninja, a.ninjaShut = ninjaView(a)
 			p := &panel{h: float(a, panelTitle, link+"panel.html", 460, 480)}
 			if d := (&dock{h: float(a, dockTitle, link+"dock.html", 400, 480), w: 38, t: 150, lens: newLens()}); d.h != 0 {
 				a.dock = d.want

@@ -31,7 +31,7 @@ export const holds = ch => E.key === keyOf(ch);
 /** Mở bộ máy cho nhân vật này, nếu chưa mở. `picked`: người chơi tự chọn skill đo damage; không thì bộ máy tự tìm lại mỗi lần mở. */
 export function open(ch) {
   const key = keyOf(ch); if (E.key === key && E.opening) return E.opening; Object.assign(E, { at: 'loading', error: null, info: null, scan: null, tree: null, uniq: null, map: null, names: null, key });
-  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.picked ? ch.mainSkill : undefined, penalty: penOf(ch), host: HOST }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; ch.asc = info.asc && info.asc !== 'None' ? info.asc : ''; if (!ch.byHand) sheetFrom(info.stats, ch); ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
+  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.picked ? ch.mainSkill : undefined, penalty: penOf(ch), level: ch.level, host: HOST }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; ch.asc = info.asc && info.asc !== 'None' ? info.asc : ''; if (!ch.byHand) sheetFrom(info.stats, ch); ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
 }
 /** Mở xong mà người chơi đã chuyển sang nhân vật khác thì thôi: lệnh gửi muộn sẽ đụng vào nhân vật mới. */
 const gone = ch => !!E.key && !holds(ch) && ch !== char(); // việc nền của nhân vật vừa rời đi: không được mở lại nhân vật đó
@@ -40,7 +40,7 @@ const here = async ch => { if (gone(ch)) throw fail('đã chuyển sang nhân v�
 export const tryMaps = async (ch, list, wear = null) => { await here(ch); return send('maps', { list, wear }); };
 export const fixMap = async (ch, scene, list, all) => { await here(ch); return send('fix', { scene, list, all }); };
 export const tryItems = async (ch, list) => { await here(ch); return send('try', { list }); };
-export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, jewels, skills, main, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (!ch.byHand) sheetFrom(stats, ch); if (gear) { E.info.gear = gear; E.info.jewels = jewels; } if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
+export const tryAll = async (ch, list, keep = false) => { await here(ch); const r = await send('all', { list, keep }); if (keep) { const { gear, jewels, skills, main, spare, dmg, tough, sum, bad, ...stats } = r; E.info.stats = stats; if (spare != null) E.info.spare = spare; if (!ch.byHand) sheetFrom(stats, ch); if (gear) { E.info.gear = gear; E.info.jewels = jewels; } if (skills) { E.info.skills = skills; E.info.main = main; } const s = E.info.skills.find(q => q.i === E.info.main); if (s) s.dps = stats.dps; } return r; };
 /** +Level kỹ năng: hỏi một lần cho mỗi trạng thái nhân vật. */
 let lv = { k: '' };
 export function levelsOf(ch, done) { const k = `${E.key}|${ch.done?.length || 0}|${E.info?.main}|${priceSnap(ch.game).plan}`; if (lv.k === k) return lv.r; if (!holds(ch) || E.at !== 'ready') return null; lv = { k, r: null }; const mine = lv; send('levels', { game: ch.game, P: market(ch.game) }).then(r => { mine.r = r || { none: true }; done(); }, e => { mine.r = { none: true, err: e.message }; done(); }); return null; }
@@ -73,7 +73,7 @@ export async function scan(ch, taste) {
 /** Cây passive: chạy sau khi quét đồ xong, kết quả lưu theo từng mức ưu tiên. */
 let growing = '';
 export async function grow(ch, taste) {
-  const pl = S.plans?.[ch.id], key = `${keyOf(ch)}|${taste}|${ch.done?.length || 0}`; if (gone(ch) || !pl || pl.trees?.[taste] || E.scan || growing === key) return; growing = key; E.treeError = null;
+  const pl = S.plans?.[ch.id], key = `${keyOf(ch)}|${taste}|${ch.done?.length || 0}|${E.info?.level}`; if (gone(ch) || !pl || pl.trees?.[taste] || E.scan || growing === key) return; growing = key; E.treeError = null;
   try { await open(ch); if (S.plans?.[ch.id] !== pl || !holds(ch)) return; const I = E.info, groups = I.skills.filter(s => s.i !== I.main && s.dps > 0.1 * I.stats.dps).slice(0, 6).map(s => s.i), r = await send('tree', { taste, manaF: pl.base.manaF, groups }); if (r && S.plans?.[ch.id] === pl && growing === key) { pl.trees = { ...pl.trees, [taste]: { ...r, on: Date.now() } }; save(); } }
   catch (e) { if (growing === key && holds(ch)) E.treeError = e.message; } finally { if (growing === key) { growing = ''; E.tree = null; paint('grown'); } }
 }
@@ -87,13 +87,17 @@ export async function seek(ch, part = 1) {
   } catch (e) { if (seeking === key && holds(ch)) E.uniqError = e.message; } finally { if (seeking === key) { seeking = ''; E.uniq = null; paint('grown'); } }
 }
 /** Việc dài sau khi quét đồ: phần Unique hứa hẹn, cây passive, phần Unique ít hy vọng, rồi cây passive ưu tiên sống sót cho đường lên bậc map. Mục người chơi đang xem làm trước. */
-export async function after(ch, taste, first = 'unique') { if (first === 'tree') await grow(ch, taste); await seek(ch, 0.4); await grow(ch, taste); await seek(ch); if (taste !== 0.15) await grow(ch, 0.15); }
+export async function after(ch, taste, first = 'unique') { if (first === 'tree' || actOf(ch.game, G[ch.game].foes, ch)) /* đang lên level: điểm passive cần trước đồ Unique */ await grow(ch, taste); await seek(ch, 0.4); await grow(ch, taste); await seek(ch); if (taste !== 0.15) await grow(ch, 0.15); }
 let drawing = null;
 /** Lệnh vẽ cây và tên các điểm, hỏi thẳng Path of Building đang chạy. */
 export const drawTree = (add, drop) => send('draw', { add, drop }), nameTree = () => send('names');
 export async function chart(ch) { if (drawing) return drawing; const key = E.key; drawing = send('map').then(m => { if (E.key === key) { E.map = m; paint('map'); } return send('names'); }).then(r => { if (E.key === key) { E.names = new Map(r.N.map(q => [q.i, q])); paint('map'); } }).finally(() => { drawing = null; }); return drawing; }
 /** Đổi điểm hẳn trên cây của nhân vật này. */
-export async function replant(ch, step) { await tryAll(ch, [step], true); ch.done = [...(ch.done || []), step]; const pl = S.plans?.[ch.id]; if (pl) { pl.base = { ...E.info.stats, manaF: pl.base.manaF }; pl.trees = null; pl.uniq = null; delete pl.first; delete pl.half; pl.moved = true; } E.map = E.names = null; save(); }
+export async function replant(ch, step) { await tryAll(ch, [step], true); ch.done = [...(ch.done || []), step]; moved(ch); E.map = E.names = null; save(); }
+/** Cây hay level đã khác: các số đo trên cây cũ không dùng tiếp được. */
+function moved(ch) { const pl = S.plans?.[ch.id]; if (pl) { pl.base = { ...E.info.stats, manaF: pl.base.manaF }; pl.trees = null; pl.uniq = null; delete pl.first; delete pl.half; pl.moved = true; } }
+/** Vừa lên level trong game: báo cho Path of Building để máu, điểm passive trống và mức gem cắm được đúng theo level mới. Đang quét thì để quét xong. */
+export async function raise(ch) { if (!ch.code || E.scan || !holds(ch) || !(E.info?.level < ch.level)) return false; const lv = ch.level; await tryAll(ch, [{ rise: lv }], true); if (!holds(ch)) return false; E.info.level = lv; moved(ch); save(); return true; }
 /** Dựng nhân vật từ số 0 trong một worker riêng, không đụng tới nhân vật đang mở. on nhận từng bước, kèm bản tốt hơn mỗi khi có. Trả về { done, stop }. */
 export function forge(a, on) {
   const w = new Worker(new URL('engine-worker.js', import.meta.url), { type: 'module' }); let end; const done = new Promise((ok, no) => { end = (e, v) => { w.terminate(); e ? no(e) : ok(v); };

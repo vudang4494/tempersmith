@@ -183,6 +183,10 @@ func refLink(s string) string {
 	switch u.Host {
 	case "www.poe2wiki.net", "www.poewiki.net", "poe2db.tw", "poedb.tw", "pobb.in":
 		return u.String()
+	case "poe.ninja": // trang nối account, phải đăng nhập nên chỉ mở bằng trình duyệt của người chơi
+		if u.Path == "/account" || ninjaPath.MatchString(u.Path) {
+			return u.String()
+		}
 	case "github.com":
 		if strings.HasPrefix(u.Path, "/PathOfBuildingCommunity/") {
 			return u.String()

@@ -8,10 +8,11 @@ precision highp float; uniform sampler2D s0; uniform sampler2D s1; uniform sampl
 void main() { // tự tính mức thu nhỏ rồi chừa mép theo mức đó, để không lấy lẫn điểm ảnh của hình nằm cạnh trong cùng tấm
   vec2 n = R.zw * z[int(M.x + .5)]; float f = clamp(max(length(dFdx(T) * n), length(dFdy(T) * n)), 1., 8.), l = log2(f); vec2 e = min(vec2(.5), .5 * f / n), q = R.xy + (M.y > .5 ? fract(T) : clamp(T, e, 1. - e)) * R.zw;
   o = (M.x < .5 ? textureLod(s0, q, l) : M.x < 1.5 ? textureLod(s1, q, l) : M.x < 2.5 ? textureLod(s2, q, l) : textureLod(s3, q, l)) * C; }`;
-const books = new Map(), r5 = x => Math.round(x * 1e5) / 1e5;
-/** Các tấm hình của một game, tải một lần. */
-export function book(game) {
-  if (!books.has(game)) { const p = (async () => { const get = async f => { const r = await fetch(`tree/${f}`); if (!r.ok) throw fail(`thiếu hình cây ${f}`, `tree image ${f} is missing`); return r; }, j = await (await get(`tree-${game}.json`)).json(); return { ...j, img: await Promise.all(j.pages.map(async ([f]) => createImageBitmap(await (await get(f)).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }))), key: new Map() }; })(); p.catch(() => books.delete(game)); books.set(game, p); } return books.get(game);
+const r5 = x => Math.round(x * 1e5) / 1e5;
+/** Các tấm hình của một game. Nơi dùng nạp xong lên card đồ hoạ thì đóng hình lại, nên mỗi lần gọi là một bộ mới; file thì trình duyệt đã giữ sẵn. */
+export async function book(game) {
+  const get = async f => { const r = await fetch(`tree/${f}`); if (!r.ok) throw fail(`thiếu hình cây ${f}`, `tree image ${f} is missing`); return r; }, j = await (await get(`tree-${game}.json`)).json();
+  return { ...j, img: await Promise.all(j.pages.map(async ([f]) => createImageBitmap(await (await get(f)).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }))), key: new Map() };
 }
 /** Lệnh vẽ của Path of Building thành đỉnh cho card đồ hoạ. Hình nào gói không có thì bỏ qua lệnh đó. */
 export function mesh({ tex, quads }, B) {

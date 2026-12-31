@@ -10,7 +10,7 @@ Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 v
 
 ![Nhân vật đang lên level: boss act kế tiếp, chỗ sai của build, và cách vá rẻ nhất](docs/campaign.webp)
 
-![Lần đầu mở: dán mã, kéo file vào hoặc xem thử nhân vật mẫu](docs/start.webp)
+![Lần đầu mở: gõ tên account, dán mã hoặc xem thử nhân vật mẫu](docs/start.webp)
 
 ## Một nhân vật, một bảng
 
@@ -34,9 +34,12 @@ App có năm mục: Nhân vật, Craft, Giá, Build mới, Path of Building. M�
 
 ## Tính thật trên nhân vật của bạn
 
+![Mọi nhân vật của một account theo từng league, bấm một nút là lấy về](docs/account-vi.webp)
+
 App chạy thẳng phần tính toán của Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) trên đúng nhân vật đó, không qua bảng điểm tự chế.
 
-- **Ai cũng tự thêm nhân vật được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu và một build mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
+- **Hiện mọi nhân vật theo tên account** (bản Windows). Gõ `Ten#1234` một lần: app mở trang hồ sơ công khai của bạn trên poe.ninja trong cửa sổ riêng rồi liệt kê từng nhân vật kèm league, có Hardcore hay không. Chọn một người, bấm *Copy PoB code* trên trang đó là xong. poe.ninja chưa biết account của bạn thì nối một lần ở đó.
+- **Hoặc đưa build nào vào cũng được.** Dán mã Path of Building, kéo file .xml vào, hoặc (bản Windows) dán thẳng link pobb.in, maxroll, pob.codes, poedb, pastebin, rentry. Thêm bao nhiêu người cũng được, đổi tên, lưu cả danh sách ra file rồi nạp ở máy khác. Có hai nhân vật mẫu và một build mẫu để xem thử. Nhân vật chỉ nằm trên máy bạn.
 - **Dán mã** từ Path of Building hoặc poe.ninja. App thử từ vài trăm tới hơn một nghìn thay đổi. PoE2: Quality, lỗ khảm, rune, soul core, idol, dòng khắc. PoE1: Quality, dòng bench cho mọi chỗ trống prefix và suffix, oil. Cả hai: catalyst, support gem, món mới.
 - **Đường lên bậc 16.** Đầu trang nói thẳng loại damage nào giết bạn trước. Chọn mục tiêu thì danh sách thành danh sách mua cho mục tiêu ấy: bậc map nào cũng có giá, việc miễn phí như điểm passive còn trống đứng trước, vạch xanh cho biết tới đâu là sống được ở bậc nào. "Sống được" nghĩa là dưới 2% map Rare ngẫu nhiên của bậc đó có đòn boss giết bạn trong một phát, và app kiểm lại bằng cách cho nhân vật mặc cả bộ đi thử map ngẫu nhiên.
 - **Dùng được từ act 1, không chỉ khi vào map.** Nhân vật còn đang lên level thì đường đi là các act phía trước: từng boss act kèm level khu, đã đủ trâu chưa, thiếu thì vá bằng cách nào rẻ nhất. Đòn lấy từ quái của đúng các khu đó, nên con Rare nào đánh đau hơn boss thì được gọi tên. Path of Building dùng đúng mức trừ kháng của act bạn đang ở, và mỗi chặng sau tính luôn phần kháng sẽ bị trừ thêm khi tới đó.
@@ -101,11 +104,12 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 Ở mép cửa sổ game có một thẻ nhỏ. Bấm vào thẻ hoặc bấm **F4** thì bảng mở ra ngay trên game. Game vẫn giữ bàn phím và chuột, bấm vào bảng không làm mất. Kéo thẻ sang mép nào cũng được. Thẻ chỉ hiện khi game đang ở trước mặt.
 
-- **Việc.** Nên làm gì tiếp cho nhân vật này, được gì, tốn bao nhiêu. Bấm *Đã làm* thì danh sách tính tiếp từ đó. *Chép tên* đưa tên món vào clipboard để dán vào ô tìm của stash, Currency Exchange hay trang trade.
-- **Khu.** Ở khu đang đứng bạn chịu được mấy đòn của từng loại damage, con Rare nào đánh đau nhất. Khu dễ chết thì thẻ đổi sang vàng hoặc đỏ, và lúc bước vào có tin ngắn báo trước.
-- **Cây.** Các điểm passive kế tiếp, điểm đáng lấy nhất đứng đầu. Bấm *Chép*, dán vào ô tìm trên cây passive, điểm đó sáng lên. Vừa lên level thì bảng tự báo nên lấy điểm nào.
-- **Map.** Một nút chép chuỗi tìm kiếm, dán vào stash thì các map nhân vật này chạy được sẽ sáng lên.
-- **Món.** Các món vừa copy: mặc hay bán, đáng bao nhiêu. PoE2 còn có danh sách đổi 3 lấy 1 đang có lời.
+- **Điểm.** Ảnh cây passive thật, số nằm ngay trên từng điểm theo đúng thứ tự phải bấm, góc trên là cả cây để biết đang nhìn chỗ nào. Lên level thì ảnh tự hiện ra. Bấm xong trong game thì đánh dấu. Đường đi theo build bạn đang theo, hoặc theo điểm app đo thấy lợi nhất.
+- **Đồ.** Mười ô đang mặc, số cho biết đổi ô nào trước. Bấm một ô để xem dòng nên tìm và chép chuỗi: dán vào ô tìm của vendor hay stash thì món đáng xem sáng lên. Ctrl+C một món rồi bấm *Tôi đã mặc món này* là app mặc vào nhân vật và tính lại.
+- **Gem.** Support nào nên đổi, được bao nhiêu, và khi nào cắm được gem level cao hơn.
+- **Khu.** Ở khu đang đứng bạn chịu được mấy đòn của từng loại damage, con Rare nào đánh đau nhất. Khu dễ chết thì thẻ đổi sang vàng hoặc đỏ, và lúc bước vào có tin ngắn báo trước. Vào map rồi thì có nút chép chuỗi để các map chạy được sáng lên trong stash.
+
+![Bốn mục của bảng: điểm passive có số thứ tự, đồ theo từng ô, gem, khu](docs/board-tabs-vi.webp)
 
 Bảng tự theo game đang mở, PoE1 hay PoE2, và lấy đúng nhân vật bạn chơi ở game đó.
 
@@ -262,6 +266,7 @@ File chưa có chữ ký số nên SmartScreen có thể cảnh báo. Bạn có 
 - Để đặt bảng đúng chỗ, app hỏi Windows cửa sổ nào đang ở trước mặt và nằm ở đâu, nhận game theo tên cửa sổ. App xem phím mở bảng (F4) có đang được bấm không, chỉ khi game ở trước mặt. Bạn bấm vào bảng xong thì app trả bàn phím lại cho game.
 - Chỉ ghi clipboard khi bạn bấm nút *Chép*.
 - Nếu bạn bật "Tự nhận khu và level", app đọc file log `Client.txt` mà game tự ghi và chỉ lấy ba thứ: vào khu nào, lên level mấy, lúc chết. Từ đó app đếm số map theo bậc cho từng nhân vật. Các dòng khác, kể cả chat, bị bỏ qua. Mặc định là tắt.
+- Danh sách theo account: app mở đúng trang của poe.ninja trong một cửa sổ bạn nhìn thấy và chỉ đọc bảng nhân vật đang hiện ở đó. App không gọi API của poe.ninja, không bấm gì trên trang, không thấy mật khẩu. Clipboard chỉ được đọc khi cửa sổ đó đang ở trước mặt và bạn vừa chép một mã Path of Building.
 - Nút tìm trên trang trade chỉ mở trang trade thật với đường link đã điền sẵn, trong cửa sổ cạnh game hoặc bằng trình duyệt. App không gọi API của trang trade và không đọc trang đó. Điều khoản của GGG không cho dùng các cổng không có trong tài liệu, nên bảng không tự hiện giá người ta đang rao.
 - Mọi thứ chạy trên máy bạn. App tải từ GitHub: bảng giá Unique, bản gom sẵn 48 giờ của Currency Exchange, kho build, dữ liệu mod mới. Những giờ còn thiếu của Currency Exchange thì đọc thẳng file công khai của GGG ([tài liệu](https://www.pathofexile.com/developer/docs/reference#currencyexchange)): mỗi giờ một file, tối đa 24 file một lần, có ghi rõ tên app. poe.ninja yêu cầu app desktop không gọi API của họ từ máy người dùng, nên một tác vụ trong repo này lấy giá mỗi giờ một lần (`ci/prices.mjs`).
 

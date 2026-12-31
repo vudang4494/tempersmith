@@ -27,6 +27,7 @@ function Shot($name) {
   [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Left, $b.Top, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path $Out) $name))
 }
 function Rect($title = "Tempersmith") { $h = [W.U]::FindWindow([NullString]::Value, $title); if ($h -eq [IntPtr]::Zero) { throw "Khong thay cua so $title" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r); [pscustomobject]@{ W = $r.R - $r.L; H = $r.B - $r.T; X = $r.L; Y = $r.T; Top = ([W.U]::GetWindowLong($h, -20) -band 8) -ne 0 } }
+$env:TEMPERSMITH_NINJA = "http://127.0.0.1:8123"; $web = Start-Process node -ArgumentList "ci/fake-ninja.mjs", "8123" -PassThru -WindowStyle Hidden # trang giả thay poe.ninja, không gọi ra ngoài
 $p = Start-Process $Exe -PassThru
 Start-Sleep 12
 if ($p.HasExited) { throw "Chuong trinh tat ngay, ma $($p.ExitCode)" }
@@ -110,17 +111,21 @@ $t = Rect "Tempersmith board"; "The o mep game: $($t | ConvertTo-Json -Compress)
 if ($t.X -ne 0 -or $t.W -gt 60 -or $t.H -lt 100 -or -not $t.Top) { throw "The canh game khong hien dung" }
 Tap ($t.X + 18) ($t.Y + 60); $o = Rect "Tempersmith board"; "Bang mo bang chuot: $($o | ConvertTo-Json -Compress)"; Shot "9-board-open.png"
 if ($o.W -lt 380 -or $o.H -lt 200 -or $o.Y + $o.H -gt $scr.Height) { throw "Bang khong mo khi bam vao the" }; InGame "Bam vao the"
-Tap ($o.X + 150) ($o.Y + 78); Shot "9-board-area.png"; InGame "Doi muc tren bang"
-$o = Rect "Tempersmith board"; Tap ($o.X + 250) ($o.Y + 78); Shot "9-board-tree.png"; InGame "Muc cay passive"
+# Bốn mục: Điểm, Đồ, Gem, Khu
+Tap ($o.X + 54) ($o.Y + 82); Start-Sleep 6; Shot "9-board-tree.png"; InGame "Muc Diem"
+$o = Rect "Tempersmith board"; if ($o.H -lt 420) { Shot "error.png"; throw "Muc Diem khong co hinh cay" }
+Tap ($o.X + 376) ($o.Y + 82); Shot "9-board-area.png"; InGame "Muc Khu"
+$o = Rect "Tempersmith board"; Tap ($o.X + 269) ($o.Y + 82); Shot "9-board-gem.png"; InGame "Muc Gem"
+$o = Rect "Tempersmith board"; Tap ($o.X + 161) ($o.Y + 82); Shot "9-board-gear.png"; InGame "Muc Do"
 # Tìm nút chính màu đỏ trong một cửa sổ: trả về tâm của nó
-function MainButton($r) {
+function MainButton($r, [switch]$Last) { $rows = @(for ($y = 40; $y -lt $r.H - 12; $y += 3) { $y }); if ($Last) { [array]::Reverse($rows) }
   $i = New-Object Drawing.Bitmap $r.W, $r.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.X, $r.Y, 0, 0, $i.Size); $hot = { param($x, $y) if ($x -ge $r.W -or $y -ge $r.H) { return $false }; $c = $i.GetPixel($x, $y); $c.R -gt 112 -and $c.R -lt 185 -and $c.G -lt 60 -and $c.B -lt 52 -and $c.R - $c.G -gt 78 }
-  for ($y = 40; $y -lt $r.H - 12; $y += 3) { for ($x = 8; $x -lt $r.W - 30; $x += 6) { if ((& $hot $x $y) -and (& $hot $x ($y + 5)) -and (& $hot ($x + 6) $y)) { return @(($r.X + $x + 12), ($r.Y + $y + 8)) } } }
+  foreach ($y in $rows) { for ($x = 8; $x -lt $r.W - 30; $x += 6) { if ((& $hot $x $y) -and (& $hot $x ($y + 5)) -and (& $hot ($x + 6) $y)) { return @(($r.X + $x + 12), ($r.Y + $y + 8)) } } }
   Shot "error.png"; throw "Khong thay nut chinh"
 }
-# Nút Chép của điểm đầu tiên: chữ phải vào clipboard, bảng thu lại thành tin ngắn
+# Nút Chép chuỗi lọc đồ ở vendor: chữ phải vào clipboard, bảng thu lại thành tin ngắn
 Set-Clipboard -Value "chua chep"; $o = Rect "Tempersmith board"; $q = MainButton $o; Tap $q[0] $q[1]; $clip = Get-Clipboard; $f1 = Rect "Tempersmith board"; "Da chep: $clip, bang: $($f1 | ConvertTo-Json -Compress)"; Shot "9-board-copied.png"
-if ($clip -eq "chua chep" -or -not $clip) { throw "Nut Chep khong dua duoc chu vao clipboard" }; if ($f1.H -gt 220) { throw "Chep xong bang phai thu lai" }; InGame "Nut Chep"
+if ($clip -eq "chua chep" -or $clip -notmatch '^".+"$' -or $clip.Length -gt 250) { throw "Nut Chep khong dua duoc chu vao clipboard" }; if ($f1.H -gt 220) { throw "Chep xong bang phai thu lai" }; InGame "Nut Chep"
 Start-Sleep 8; Key 0x73; $k = Rect "Tempersmith board"; "Bang mo bang F4: $($k | ConvertTo-Json -Compress)"; if ($k.W -lt 380) { Shot "error.png"; throw "F4 khong mo bang" }
 Key 0x73; $k = Rect "Tempersmith board"; if ($k.W -gt 60) { Shot "error.png"; throw "F4 khong thu bang" }
 # Nhặt một Sceptre +4 Level Minion rồi bấm Ctrl+C: cạnh chuột phải hiện giá bán và cách craft thêm. Bấm nút thì trang trade mở ngay trên game
@@ -142,8 +147,8 @@ Start-Sleep 10; $n = Rect "Tempersmith board"; if ($n.W -gt 60) { throw "Canh ba
 $tags = "Tempersmith loot prices"; function Seen { [W.U]::IsWindowVisible([W.U]::FindWindow([NullString]::Value, $tags)) }
 function Grab { $i = New-Object Drawing.Bitmap $scr.Width, $scr.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i }
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); Key 0x72; Start-Sleep 3; if (Seen) { throw "Chua bat ma van chup man hinh khi bam F3" }
-# Bật ngay trên bảng, ở mục Món
-Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 350) ($o.Y + 78); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board"); Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
+# Bật ngay trên bảng, ở mục Khu
+Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 376) ($o.Y + 82); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board") -Last; Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); $was = Grab; Key 0x72; Start-Sleep 5; if (-not (Seen)) { Shot "error.png"; throw "Bam F3 khong hien gia loot" }; InGame "Xem gia loot"
 $now = Grab; Shot "9-loot-prices.png"; $r = Rect $tags; "Lop gia loot: $($r | ConvertTo-Json -Compress)"; if (-not $r.Top) { throw "Lop gia khong nam tren game" }
 # Cạnh phải của từng nhãn có giá phải có thẻ: đếm điểm ảnh khác trước
@@ -162,5 +167,14 @@ $r = Rect "Tempersmith board"; "Keo sang phai: $($r | ConvertTo-Json -Compress)"
 Stop-Process $game; Start-Sleep 3; $r = Rect "Tempersmith board"; if ($r.X -gt -30000) { Shot "error.png"; throw "Dong game roi ma bang con hien" }
 # Trang Map: cho nhân vật đi thử map ngẫu nhiên
 Go nhanvat map 14; Shot "10-map.png"
+# Lấy nhân vật theo tên account: mở trang hồ sơ (trang giả), đọc danh sách, đóng lại; bấm Lấy, bấm Copy PoB code trên trang, app tự nhận
+Click 947 60 1; Click 250 108 3; Shot "11-chars.png"; Click 575 299 1; Start-Sleep 9; Shot "11-account.png"
+$st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; if ($st.roster.poe2.list[0].name -ne "Bua_Thu") { Shot "error.png"; throw "Khong doc duoc danh sach nhan vat" }; "Account $($st.account): $($st.roster.poe2.list.Count) nhan vat"
+if ([W.U]::FindWindow([NullString]::Value, "Tempersmith poe.ninja") -ne [IntPtr]::Zero) { throw "Doc xong danh sach ma cua so chua dong" }
+$q = MainButton (Rect) -Last; Tap $q[0] $q[1]; Start-Sleep 7; Shot "11-profile.png"
+$w = [W.U]::GetForegroundWindow(); if ($w -eq [W.U]::FindWindow([NullString]::Value, "Tempersmith")) { Shot "error.png"; throw "Trang nhan vat khong mo" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($w, [ref]$r)
+$q = MainButton ([pscustomobject]@{ X = $r.L; Y = $r.T; W = $r.R - $r.L; H = $r.B - $r.T }); Tap $q[0] $q[1]; Start-Sleep 8; Shot "11-imported.png"
+$st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; $c = $st.chars | Where-Object { $_.ign -eq "Bua_Thu" }; if (-not $c -or -not $c.code) { Shot "error.png"; throw "Bam Copy PoB code ma app khong nhan" }; "Da nhap $($c.name), level $($c.level), league $($c.from.title)"
+Stop-Process $web
 Stop-Process $p
 "OK"

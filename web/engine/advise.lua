@@ -127,7 +127,7 @@ local function mainSet() local S = build.skillsTab; return S.GetSocketGroupWeapo
 local function groups() local r = {}
   for i, g in ipairs(build.skillsTab.socketGroupList) do
     build.mainSocketGroup = i; local ok, o = pcall(function() local _, b = fresh(); return pack(b) end)
-    local names, act, first = {}, nil, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, corrupted = s.corrupted or false }; if not act and not names[k].support then first = s.grantedEffect or d and d.grantedEffect; act = s.nameSpec ~= '' and s.nameSpec or first and first.name; names[k].name = act or '' end end -- Thorns, quái nổ khi chết: Path of Building tự thêm, gem không có tên
+    local names, act, first = {}, nil, nil; for k, s in ipairs(g.gemList) do local d = s.gemData; names[k] = { name = s.nameSpec, level = s.level, quality = s.quality, support = (d and d.grantedEffect and d.grantedEffect.support) or false, color = d and d.grantedEffect and d.grantedEffect.color, id = d and d.id, top = d and d.grantedEffect and not d.grantedEffect.support and fits(d) or nil, corrupted = s.corrupted or false }; if not act and not names[k].support then first = s.grantedEffect or d and d.grantedEffect; act = s.nameSpec ~= '' and s.nameSpec or first and first.name; names[k].name = act or '' end end -- Thorns, quái nổ khi chết: Path of Building tự thêm, gem không có tên
     if act then r[#r + 1] = { i = i, name = act, gems = names, slot = g.slot, given = g.source and true or nil, sets = inSets(g), dps = ok and o.dps or 0, n = ok and o.n > 1 and o.n or nil, block = g.source == 'Explode' or first and first.skillTypes and first.skillTypes[SkillType.ActiveBlock or 0] or nil } end
   end
   return r
@@ -159,6 +159,14 @@ local function modern(xml)
     if aid and not tag:find('ascendancyInternalId=') then tag = tag:gsub('ascendClassId="[^"]*"', 'ascendClassId="' .. aid .. '"') end; return tag end)
   return xml, was
 end
+-- Điểm passive: đang dùng bao nhiêu, và có tất cả bao nhiêu ở level này. Hai bộ vũ khí của PoE2 dùng chung điểm.
+-- Điểm quest chỉ biết chắc khi đã qua hết các act; trước đó thì số điểm đã dùng lúc nhập mã cho biết đã nhận tới đâu, lên thêm level nào cộng thêm level đó.
+local FROM = { lv = 1, used = 0 }
+local function spent() local u, _, _, _, w1, w2 = build.spec:CountAllocNodes(); return u - math.min(w1 or 0, w2 or 0), u end
+local function earned(lv) local quest = 0; if build.data.itemMods.Runes then if lv >= 65 then quest = 24 end elseif lv >= 67 then quest = 22 end; return lv - 1 + quest end
+local function owned() local lv = build.characterLevel; return math.max(earned(FROM.lv), FROM.used) + lv - FROM.lv end
+-- Lên level: máu gốc, level quái đang so và mức gem cắm được đều đổi theo
+local function rise(lv) build.characterLevel = lv; build.configTab:BuildModList() end
 function API.load(a)
   MADE = {}; MUTE = false; collectgarbage()
   local xml, was = modern(a.xml); loadBuildFromXML(xml, 'x'); tune(); if not build.calcsTab.mainOutput then error('Path of Building không đọc được mã này. Hãy lấy mã mới từ Path of Building bản mới nhất hoặc poe.ninja.') end
@@ -173,8 +181,8 @@ function API.load(a)
   MUTE = top <= 0 or (SQUIRE and not a.main); if a.main then local top = -1; for _, g in ipairs(G) do if g.name == a.main and g.dps > top then given, top = g.i, g.dps end end end
   build.mainSocketGroup = given; reset(); local S = build.spec
   local old; for _, it in pairs(build.itemsTab.items) do if it.baseName == 'Timeless Jewel' then for _, sl in pairs(build.itemsTab.slots) do if sl.selItemId == it.id then old = it.title or it.name end end; for _, id in pairs(S.jewels or {}) do if id == it.id then old = it.title or it.name end end end end
-  farther(); local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
-  return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), gears = { ['2'] = gear({ 'Weapon 1 Swap', 'Weapon 2 Swap' }), ['3'] = gear({ 'Weapon 1 Set 3', 'Weapon 2 Set 3' }) }, wset = mainSet(), nset = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 1, jewels = sockets(), stats = calc() }
+  farther(); FROM = { lv = build.characterLevel, used = spent() }; local moved; if was then local n = 0; for _, id in ipairs(was.nodes) do if not S.allocNodes[id] then n = n + 1 end end; moved = { from = was.from:gsub('_', '.', 1), to = latestTreeVersion:gsub('_', '.', 1), lost = n, all = #was.nodes } end
+  return { squire = SQUIRE or nil, moved = moved, timeless = not build.data.itemMods.Runes and old or nil, cls = S.curClassName, asc = S.curAscendClassName, level = build.characterLevel, spare = math.max(0, owned() - (spent())), penalty = num(build.configTab.input.resistancePenalty or -60), main = given, skills = G, gear = gear(), gears = { ['2'] = gear({ 'Weapon 1 Swap', 'Weapon 2 Swap' }), ['3'] = gear({ 'Weapon 1 Set 3', 'Weapon 2 Set 3' }) }, wset = mainSet(), nset = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 1, jewels = sockets(), stats = calc() }
 end
 -- Strength, Dexterity, Intelligence: có bao nhiêu, cần bao nhiêu ở từng weapon set, và món nào đang gánh bao nhiêu
 local ATT = { 'Str', 'Dex', 'Int' }
@@ -269,12 +277,13 @@ local replant, branch
 local LAYER -- các điểm passive đang thử thêm, cho lượt đi map với cả bộ
 function API.all(a) local undo, over, S, moved = {}, nil, snap(), false
   local ok, r = pcall(function() for _, c in ipairs(a.list) do
-    if c.tree then if a.keep then replant(c.tree) else over = over or { add = {}, drop = {} }; for _, x in ipairs(c.tree.add or {}) do over.add[#over.add + 1] = x end; for _, x in ipairs(c.tree.drop or {}) do over.drop[#over.drop + 1] = x end end
+    if c.rise then if a.keep then rise(c.rise) end
+    elseif c.tree then if a.keep then replant(c.tree) else over = over or { add = {}, drop = {} }; for _, x in ipairs(c.tree.add or {}) do over.add[#over.add + 1] = x end; for _, x in ipairs(c.tree.drop or {}) do over.drop[#over.drop + 1] = x end end
     elseif c.gem then local L = build.skillsTab.socketGroupList[c.group].gemList; local i, old = c.index, L[c.index]; undo[#undo + 1] = function() L[i] = old end; gemSet(c)
     else MADE = {}; local it = item(c); MADE = {}; if grants(c.slot, it) ~= grants(c.slot, worn(c.slot)) then moved = true end; undo[#undo + 1] = put(c.slot, it) end
   end
   build.buildFlag = false; if moved then sync(); build.mainSocketGroup = refind(S) or error(LOST); reset() end; if a.run then LAYER = over and branch(over); local ok, r = pcall(a.run); LAYER = nil; if not ok then error(r, 0) end; return r end; return calc(over and branch(over)) end)
-  if a.keep and ok then reset(); r = calc(); r.gear, r.jewels = gear(), sockets(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
+  if a.keep and ok then for _, c in ipairs(a.list) do moved = moved or c.rise ~= nil end; reset(); r = calc(); r.spare = math.max(0, owned() - (spent())); r.gear, r.jewels = gear(), sockets(); if moved then local m = build.mainSocketGroup; r.skills = groups(); r.main = m; build.mainSocketGroup = m; reset() end
   else for i = #undo, 1, -1 do undo[i]() end; if moved then unsnap(S); sync(); reset() end; build.buildFlag = false end
   if not ok then error(r) end; return r
 end
@@ -345,18 +354,19 @@ function API.tree(a)
       else q.sd = n.sd or {}; q.deaf = {}; for i, m in ipairs(n.mods or {}) do if not m.combined and (not m.list or m.extra) then q.deaf[#q.deaf + 1] = i end end; if #q.deaf == 0 and n.grantedSkills and #n.grantedSkills > 0 then q.deaf[1] = 1 end end
       if q.attr and not n.alloc then q.opt = {}; for i, o in ipairs(n.options or {}) do if not o.unlockedBy then q.opt[#q.opt + 1] = { o = i, name = o.name or o.dn, sd = o.sd } end end end
     end; N[#N + 1] = q end end
-  -- Điểm đã có mà chưa dùng: level và quest, chỉ tính quest khi level đã qua hết các act. Hai bộ vũ khí của PoE2 dùng chung điểm.
-  local u, _, _, _, w1, w2 = S:CountAllocNodes(); local lv, quest = build.characterLevel, 0; if build.data.itemMods.Runes then if lv >= 65 then quest = 24 end elseif lv >= 67 then quest = 22 end
-  local o = CF({}, false); return { nodes = N, start = start, spare = math.max(0, lv - 1 + quest - u + math.min(w1 or 0, w2 or 0)), used = u, level = build.characterLevel, heal = heal(o), mp = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate), use = num(o.ManaPerSecondCost) }
+  local own, u = spent()
+  local o = CF({}, false); return { nodes = N, start = start, spare = math.max(0, owned() - own), used = u, level = build.characterLevel, heal = heal(o), mp = num(o.ManaRegenRecovery) + num(o.ManaLeechGainRate), use = num(o.ManaPerSecondCost) }
 end
 -- Mọi điểm trên cây kể cả ascendancy: chỗ, cỡ, tên, dòng, để rê chuột vào là đọc được
 function API.names() local S, T, r = build.spec, build.spec.tree, {}; for id, n in pairs(S.nodes) do if n.x and n.dn and n.size and KIND[n.type] and not (n.group and n.group.isProxy) and not n.isProxy then
   local fx; if n.type == 'Mastery' and not n.alloc then fx = {}; for _, e in ipairs(n.masteryEffects or {}) do local f = T.masteryEffects[e.effect]; if f then fx[#fx + 1] = f.sd end end; if #fx == 0 then fx = nil end end
   r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, asc = n.ascendancyName, quest = n.isQuestReward or nil } end end; return r end
+-- Lựa chọn của điểm thuộc tính: số thứ tự, hoặc tên thuộc tính khi đường đi lấy từ một build mẫu
+local function picked(n, a) if type(a) ~= 'string' then return a end; for i, o in ipairs(n and n.options or {}) do if (o.name or o.dn) == a then return i end end end
 -- Điểm giả để đo: chỉ lấy các dòng không nằm trong skip; attr là lựa chọn của điểm thuộc tính, effect là hiệu ứng mastery
 local function ghost(x)
   local S, T = build.spec, build.spec.tree; local n = S.nodes[x.id]; if not n then error('không có điểm passive ' .. tostring(x.id)) end
-  local src = x.attr and n.options[x.attr] or x.effect and T.masteryEffects[x.effect] or n; if not src.mods then T:ProcessStats(src) end
+  local src = x.attr and n.options[picked(n, x.attr)] or x.effect and T.masteryEffects[x.effect] or n; if not src.mods then T:ProcessStats(src) end
   local skip, M = {}, new('ModList'):ModList(); for _, i in ipairs(x.skip or {}) do skip[i] = true end
   for i, m in ipairs(src.mods or {}) do if m.list and not m.extra and not skip[i] then for _, mod in ipairs(m.list) do M:AddMod(modLib.setSource(mod, 'Tree:' .. x.id)) end end end
   return setmetatable({ modList = M, allocMode = 0, alloc = true }, { __index = n })
@@ -366,7 +376,7 @@ function branch(c) local o = { addNodes = {}, removeNodes = {} }; for _, x in ip
 function replant(c) local S, T = build.spec, build.spec.tree
   for _, id in ipairs(c.drop or {}) do local n = S.allocNodes[id]; if n then S:DeallocSingleNode(n) end end
   for _, x in ipairs(c.add or {}) do local n = S.nodes[x.id]; if n then n.alloc = true; n.allocMode = 0; S.allocNodes[x.id] = n
-    if x.attr then S:SwitchAttributeNode(x.id, x.attr) elseif x.effect then n.sd = T.masteryEffects[x.effect].sd; n.allMasteryOptions = false; T:ProcessStats(n); S.masterySelections[x.id] = x.effect end end end
+    if x.attr then S:SwitchAttributeNode(x.id, picked(n, x.attr)) elseif x.effect then n.sd = T.masteryEffects[x.effect].sd; n.allMasteryOptions = false; T:ProcessStats(n); S.masterySelections[x.id] = x.effect end end end
   S:BuildAllDependsAndPaths()
 end
 -- Các skill gây damage khác có bị yếu đi không: đo từng skill trên cây cũ và cây mới

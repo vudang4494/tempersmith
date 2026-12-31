@@ -37,7 +37,7 @@ export function bookOf(ch, done) {
 }
 /** Các bước trên cây từ mốc trước tới mốc này. Cần bản đồ và tên điểm của Path of Building. */
 export const stepsOf = (B, map, names) => B?.pts ? leap(B.pts0 || { all: [], set: new Map(), att: new Map() }, B.pts, map, names) : [];
-const nameOf = (raw, g) => { const t = raw && itemText(raw, g, n => G[g].byName.get(n)?.c); if (!t) return null; const L = t.split('\n').filter(l => !/^(Item Class|Rarity):/.test(l)), uni = /^Rarity: (?:Unique|Relic)/m.test(t); return uni ? L[0] : L[1] && !/^-/.test(L[1]) ? L[1] : L[0]; };
+export const nameOf = (raw, g) => { const t = raw && itemText(raw, g, n => G[g].byName.get(n)?.c); if (!t) return null; const L = t.split('\n').filter(l => !/^(Item Class|Rarity):/.test(l)), uni = /^Rarity: (?:Unique|Relic)/m.test(t); return uni ? L[0] : L[1] && !/^-/.test(L[1]) ? L[1] : L[0]; };
 /** Mốc này khác mốc trước ở món đồ và skill nào. */
 function change(B, g) {
   if (!B?.prev || !B.now) return []; const out = [], main = L => L.map(names => names.find(n => !GEMS[g]?.get(n)?.sup)).filter(Boolean), a = main(B.prev.groups), b = main(B.now.groups), add = [...new Set(b)].filter(n => !a.includes(n)), gone = [...new Set(a)].filter(n => !b.includes(n));
@@ -102,7 +102,7 @@ export const guidesFor = ch => S.chars.filter(c => c !== ch && c.game === ch.gam
 let pair = { k: '' };
 /** So nhân vật đang mở với mốc hợp level của build đang theo: đồ, support, điểm passive còn thiếu. */
 export function followOf(ch, done) {
-  const L = guidesFor(ch), m = L.find(c => c.id === ch.follow) || (ch.follow === '' ? null : L[0]); if (!m || isGuide(ch)) return null; const k = `${ch.id}|${ch.rev || 0}|${ch.code.length}|${ch.level}|${m.id}|${m.rev || 0}`; if (pair.k === k) return pair.v; const mine = pair = { k, v: null };
+  const L = guidesFor(ch), m = L.find(c => c.id === ch.follow) || (ch.follow === '' ? null : L.find(c => c.gems?.[0] && c.gems[0].main === ch.gems?.[0]?.main) || L[0]); if (!m || isGuide(ch)) return null; const k = `${ch.id}|${ch.rev || 0}|${ch.code.length}|${ch.level}|${m.id}|${m.rev || 0}`; if (pair.k === k) return pair.v; const mine = pair = { k, v: null };
   Promise.all([xmlFrom(ch.code), xmlFrom(m.code)]).then(([a, b]) => { const st = stagesOf(b), at = st.list.length ? stageAt(st.list, ch.level) : -1, y = at >= 0 ? pickStage(b, st.list[at]) : b; mine.v = { guide: m, stage: at >= 0 ? st.list[at].name : '', me: read(a), it: read(y), pts0: pointsOf(a), pts: pointsOf(y) }; done(); }, () => { mine.v = null; }); return null;
 }
 /** Build mẫu có sẵn trong app cho class này. */

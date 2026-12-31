@@ -10,7 +10,7 @@ Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on
 
 ![A levelling character: the next act boss, what is wrong with the build, and the cheapest fix](docs/campaign.webp)
 
-![First run: paste a code, drop a file or try a sample](docs/start.webp)
+![First run: type your account name, paste a code or try a sample](docs/start.webp)
 
 ## One figure, one panel
 
@@ -34,9 +34,12 @@ The app has five sections: Character, Craft, Prices, New build and Path of Build
 
 ## Your character, really calculated
 
+![Every character of an account by league, with one button to import](docs/account.webp)
+
 The app runs the calculation code of Path of Building ([PoE1](https://github.com/PathOfBuildingCommunity/PathOfBuilding), [PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)) itself, on your exact character. No scoring table in between.
 
-- **Anyone can add characters.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples and a guide build to try first. Characters stay on your computer.
+- **All your characters by account name** (Windows app). Type `Name#1234` once: the app opens your public poe.ninja profile in its own window and lists every character with its league, Hardcore or not. Pick one, click *Copy PoB code* on that page, done. Connect your account at poe.ninja once if it does not know you yet.
+- **Or bring any build.** Paste a Path of Building code, drop the .xml file, or (Windows app) paste a pobb.in, maxroll, pob.codes, poedb, pastebin or rentry link. Keep as many as you like, rename them, save the list to a file and load it elsewhere. Two samples and a guide build to try first. Characters stay on your computer.
 - **Paste a code** from Path of Building or poe.ninja. Hundreds to more than a thousand changes are tried on it. PoE2: quality, sockets, runes, soul cores, idols, anoints. PoE1: quality, bench crafts for every open prefix and suffix, oils. Both: catalysts, support gems, new items.
 - **The road to tier 16.** The headline names the damage type that kills you first. Pick a goal and the list becomes the shopping list for it: every map tier comes with its price, free steps such as unspent passive points come first, and a green line marks where each lower tier becomes safe. "Safe" means that fewer than 2% of random rare maps of that tier hold a boss hit that kills you in one blow, and the app checks it by sending the character through random maps with the whole set on.
 - **From act 1, not only in maps.** A character that is still levelling gets the acts ahead instead: each act boss with its area level, whether you are tough enough, and the cheapest fix. The hits come from the monsters of those areas, so a Rare that hits harder than the boss is named. Path of Building uses the resistance penalty of your act, and every later stage counts the penalty you will have by then.
@@ -115,11 +118,12 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 
 A small tab sits at the edge of the game window. Click it, or press **F4**, and a board opens on top of the game. The game keeps the keyboard and mouse: clicking the board never takes them away. Drag the tab to either side. It is only there while the game is in front.
 
-- **Steps.** What to do next for this character, with the gain and the price. *Done* applies it and the list moves on. *Copy name* puts the item name on your clipboard for the stash, the Currency Exchange or the trade site.
-- **Area.** How many hits you survive where you stand, per damage type, and which Rare hurts most. The tab turns yellow or red when an area can kill you, and a short warning slides out as you enter.
-- **Tree.** Your next passives, best first. *Copy*, paste into the search box of the passive tree, and the point lights up. After a level-up the board tells you which one.
-- **Maps.** One button copies a stash search that lights up the maps this character can run, for the tier you choose.
-- **Items.** The last items you copied: wear or sell, and what they are worth. PoE2 also lists the three-to-one trades that are in profit right now.
+- **Passives.** A picture of the tree with numbers on the points to click, in order, and a small map of the whole tree. On level-up it slides out by itself. Tick a point once you took it. The path follows the build you follow, or the points measured as best for this character.
+- **Gear.** Your ten slots. The number shows which one to replace first. Click a slot for the modifiers to look for and a search string: paste it into a vendor or stash search box and items worth a look light up. After Ctrl+C on an item, *I am wearing it now* puts it on the character in the app.
+- **Gems.** Which support to swap and what it gives, and when your level allows a higher gem.
+- **Area.** How many hits you survive where you stand, per damage type, and which Rare hurts most. The tab turns yellow or red when an area can kill you, and a short warning slides out as you enter. In maps, one button copies a stash search that lights up the maps this character can run.
+
+![The four tabs of the board: passives with numbered points, gear by slot, gems, area](docs/board-tabs.webp)
 
 The board follows whichever game is in front, PoE1 or PoE2, and shows the character you play there.
 
@@ -276,6 +280,7 @@ Run the game in *Windowed Fullscreen* so the board and the panel can appear on t
 - To place the board it asks Windows which window is in front and where it is, by its title. It checks whether the hotkey you chose (F4) is down, only while the game is in front. After you click the board, it hands the keyboard back to the game.
 - Writes the clipboard only when you press a *Copy* button.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
+- The account list opens poe.ninja's own page in a window you can see and reads the character table shown there. The app calls no poe.ninja API, presses nothing on the page and never sees a password. The clipboard is read only while that window is in front and only if a Path of Building code was just copied.
 - The trade button only opens the real trade site with a prepared link, in a window beside the game or in your browser. The app does not call the trade API and does not read the page. GGG's terms do not allow undocumented endpoints, so there are no live asking prices in the panel itself.
 - Everything runs on your PC. The app downloads from GitHub: unique prices, a ready-made 48 hours of the Currency Exchange, the build library and new modifier data. Hours still missing are read straight from GGG's public files ([documentation](https://www.pathofexile.com/developer/docs/reference#currencyexchange)): one file per hour, at most 24 at a time, with the app named in the request. poe.ninja asks desktop apps not to call its API from user machines, so a scheduled job in this repository does it once an hour (`ci/prices.mjs`).
 
