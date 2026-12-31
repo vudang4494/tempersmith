@@ -1,0 +1,17 @@
+name: Upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "Old version to start from, for example 0.27.0", required: true }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./ci/upgrade.ps1 -From "${{ inputs.from }}"
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: upgrade, path: shots }
