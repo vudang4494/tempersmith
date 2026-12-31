@@ -86,6 +86,40 @@ func TestDeskFiles(t *testing.T) {
 	}
 }
 
+// File dẫn đường của app: chỉ ghi khi máy có PoE2, chỉ nhận JSON, ghi đè đúng một file.
+func TestDeskPlan(t *testing.T) {
+	_, link := start(t)
+	docs := t.TempDir()
+	old := documents
+	documents = func() string { return docs }
+	t.Cleanup(func() { documents = old })
+	const p = "/pob/BuildPlanner/Tempersmith.build"
+	if c := deskPost(t, link, "poe2", "plan", p, "", "{}"); c != 400 {
+		t.Fatal("chưa cài game thì không được tạo thư mục của game, trả ", c)
+	}
+	home := filepath.Join(docs, "My Games", "Path of Exile 2")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for body, want := range map[string]int{"{": 400, `{"name":"a"}`: 200} {
+		if c := deskPost(t, link, "poe2", "plan", p, "", body); c != want {
+			t.Fatal(body, c)
+		}
+	}
+	if c := deskPost(t, link, "poe2", "plan", p, "", `{"name":"b"}`); c != 200 {
+		t.Fatal(c)
+	}
+	if b, err := os.ReadFile(filepath.Join(home, "BuildPlanner", "Tempersmith.build")); err != nil || string(b) != `{"name":"b"}` {
+		t.Fatal(string(b), err)
+	}
+	if c := deskPost(t, link, "poe2", "plan", "/pob/Builds/x.xml", "", "{}"); c != 400 {
+		t.Fatal("chỉ ghi trong BuildPlanner, trả ", c)
+	}
+	if c := deskPost(t, link, "poe2", "remove", p, "", ""); c != 200 {
+		t.Fatal(c)
+	}
+}
+
 func TestDeskStaysInside(t *testing.T) {
 	a, link := start(t)
 	docs := t.TempDir()

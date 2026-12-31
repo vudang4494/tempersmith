@@ -1,6 +1,6 @@
 // Cửa sổ nổi trên game: chỉ vẽ những gì cửa sổ chính gửi sang và báo lại lệnh. Không gửi phím nào vào game.
 import { S, api, listen, loadLite } from './common.js';
-import { WIDE, makeBoard } from './dock-ui.js';
+import { makeBoard } from './dock-ui.js';
 
 const wire = new BroadcastChannel('tempersmith-dock'), tell = o => api('dock', { method: 'POST', body: JSON.stringify(o) }).catch(() => {}), root = document.getElementById('dock');
 let size = '', key = 'F4', tradeIn = 'game';
@@ -15,6 +15,6 @@ const board = makeBoard(root, { send: say, copy, onMode: fit, grab: () => tell({
 const place = d => { key = d?.key || 'F4'; root.dataset.side = d?.side === 'right' ? 'right' : 'left'; };
 wire.onmessage = ({ data }) => { if (data.shot) board.shot(data.shot); if (!data.brief) return; S.lang = data.brief.lang; document.documentElement.lang = S.lang; S.dock = data.brief.dock; tradeIn = data.brief.trade; place(data.brief.dock); board.feed(data.brief); };
 listen({ dock: d => { if (d.toggle) { const open = board.mode() === 'open'; board.toggle(); if (!open) wire.postMessage({ cmd: 'hello' }); } if (d.side) { root.dataset.side = d.side; } }, pob: () => location.reload() });
-new ResizeObserver(() => { const el = root.firstElementChild; if (el) { const z = board.mode() === 'handle' ? 1 : S.dock?.zoom || 1; fit(board.mode(), Math.ceil(WIDE[board.mode()] * z), Math.ceil(el.getBoundingClientRect().height)); } }).observe(root);
+new ResizeObserver(() => { const el = root.firstElementChild; if (el) { const z = board.mode() === 'handle' ? 1 : S.dock?.zoom || 1; fit(board.mode(), Math.ceil(board.wide() * z), Math.ceil(el.getBoundingClientRect().height)); } }).observe(root);
 place(S.dock); board.draw(); wire.postMessage({ cmd: 'hello' });
 window.tempersmith = { board, S }; document.body.dataset.ready = '1';

@@ -14,7 +14,9 @@ import { looksLikeMap, readMap } from './maps.js';
 import { judge, margin } from './diary.js'; import { hits, wants } from './road.js';
 import { G, S, T, analyse, api, areaName, art, bar, char, fromLog, h, listen, load, openTrade, pct, priceSnap, rail, survival, typeName, upper, loadMarket } from './common.js';
 
-const box = document.getElementById('panel'); let pinned = false;
+const box = document.getElementById('panel'), wire = new BroadcastChannel('tempersmith-dock'); let pinned = false;
+/** Đã mặc món vừa copy: báo cho cửa sổ chính, nơi giữ nhân vật. */
+const wore = d => wire.postMessage({ cmd: 'wore', text: d.text, at: d.slot });
 const send = m => api('window', { method: 'POST', body: m }).catch(() => {});
 const btn = (icon, label, f, on) => h('button', { className: 'tool', title: label, 'aria-label': label, 'aria-pressed': on == null ? null : String(on), onclick: f }, art(icon));
 
@@ -33,7 +35,7 @@ export function draw(d) {
   const goal = trackCard(d, () => { if (shown === d) draw(d); }), ilvl = it.ilvl ? `item level ${it.ilvl}` : '';
   if (goal?.dataset.on) { box.className = 'stop'; box.replaceChildren(head(ilvl), goal, rail(d, false, true)); settle(); return; } // đang theo mục tiêu Ép dòng thì chỉ nói về mục tiêu đó
   if (it.rarity === 'Unique') d.cost ??= priced(d.text, it.game) || undefined;
-  const c = card(d, { state, link: openTrade, go: () => send('main'), again: () => { if (shown === d) draw(d); } }); box.className = `tone-${c.tone}`; box.replaceChildren(...[head(ilvl), ...c.nodes, goal].filter(Boolean)); settle();
+  const c = card(d, { state, link: openTrade, go: () => send('main'), wore, again: () => { if (shown === d) draw(d); } }); box.className = `tone-${c.tone}`; box.replaceChildren(...[head(ilvl), ...c.nodes, goal].filter(Boolean)); settle();
 }
 /** Vẽ lại mà nội dung ngắn đi thì cửa sổ phải thu theo, không để trống ở đáy. */
 function settle() { requestAnimationFrame(() => { if (!sent || !box.childElementCount) return; const n = tall(); if (n !== sent) send(`size ${sent = n}`); }); }

@@ -148,6 +148,7 @@ const audited = new WeakSet(), OPS = {
   /** Chỉ số để mặc đồ ở từng Weapon Set. */
   async needs() { return ask('needs'); },
   /** Hình cả cây để vẽ. */
+  async ids() { return ask('ids'); },
   async map() { const T = await ask('tree', { far: 0 }); return { start: T.start, nodes: T.nodes.map(q => [q.i, q.x, q.y, q.k, q.on ? q.set ? 2 : 1 : 0, q.to]) }; },
   /** Dựng một nhân vật từ số 0 bằng forge.lua. Chạy trong worker riêng, báo dần từng bản tốt hơn. */
   async forge({ game, host, ...a }) {

@@ -360,7 +360,13 @@ end
 -- Mọi điểm trên cây kể cả ascendancy: chỗ, cỡ, tên, dòng, để rê chuột vào là đọc được
 function API.names() local S, T, r = build.spec, build.spec.tree, {}; for id, n in pairs(S.nodes) do if n.x and n.dn and n.size and KIND[n.type] and not (n.group and n.group.isProxy) and not n.isProxy then
   local fx; if n.type == 'Mastery' and not n.alloc then fx = {}; for _, e in ipairs(n.masteryEffects or {}) do local f = T.masteryEffects[e.effect]; if f then fx[#fx + 1] = f.sd end end; if #fx == 0 then fx = nil end end
-  r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, asc = n.ascendancyName, quest = n.isQuestReward or nil } end end; return r end
+  r[#r + 1] = { i = id, x = n.x, y = n.y, r = n.size, k = KIND[n.type], n = n.dn, sd = not fx and n.sd and #n.sd > 0 and n.sd or nil, fx = fx, on = n.alloc or nil, set = (n.allocMode or 0) > 0 and n.allocMode or nil, asc = n.ascendancyName, quest = n.isQuestReward or nil } end end; return r end
+-- Tên riêng mà game dùng cho từng điểm passive, gem và ascendancy: Build Planner trong PoE2 chỉ hiểu các tên này
+function API.ids() local N, K, A = {}, {}, {}
+  for id, n in pairs(build.spec.nodes) do if n.stringId and type(id) == 'number' and id < 65536 then N[#N + 1] = { id, n.stringId } end end
+  for _, d in pairs(data.gems) do if d.gameId and d.name then K[#K + 1] = { d.name, d.gameId } end end
+  for _, c in pairs(build.spec.tree.classes) do for _, x in pairs(c.classes or {}) do if x.name and x.internalId then A[#A + 1] = { x.name, x.internalId } end end end
+  return { nodes = N, gems = K, asc = A } end
 -- Lựa chọn của điểm thuộc tính: số thứ tự, hoặc tên thuộc tính khi đường đi lấy từ một build mẫu
 local function picked(n, a) if type(a) ~= 'string' then return a end; for i, o in ipairs(n and n.options or {}) do if (o.name or o.dn) == a then return i end end end
 -- Điểm giả để đo: chỉ lấy các dòng không nằm trong skip; attr là lựa chọn của điểm thuộc tính, effect là hiệu ứng mastery

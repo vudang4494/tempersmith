@@ -21,6 +21,7 @@ import (
 
 const (
 	maxDeskFile = 4 << 20
+	maxPlan     = 1 << 20
 	maxDeskAll  = 60 << 20
 )
 
@@ -136,6 +137,21 @@ func (a *app) deskWrite(game, op, p, to string, body io.Reader) error {
 			return err
 		}
 		return errors.Join(move(tmp, real))
+	case "plan": // file dẫn đường của app cho Build Planner trong game: chỉ ghi khi máy này có PoE2
+		b, err := io.ReadAll(io.LimitReader(body, maxPlan+1))
+		if err != nil {
+			return err
+		}
+		if home := filepath.Dir(filepath.Dir(real)); path.Dir(p) != "/pob/BuildPlanner" || !isDir(home) {
+			return fail2("chưa thấy thư mục của Path of Exile 2 trên máy này. Mở game một lần rồi thử lại", "no Path of Exile 2 folder on this computer yet. Start the game once, then try again")
+		}
+		if len(b) > maxPlan || !json.Valid(b) {
+			return fail2("file không hợp lệ", "invalid file")
+		}
+		if err := os.MkdirAll(filepath.Dir(real), 0o755); err != nil {
+			return err
+		}
+		return os.WriteFile(real, b, 0o644) // ghi thẳng như Path of Building: đổi tên file thì chưa chắc game nhận ra
 	case "mkdir":
 		return os.MkdirAll(real, 0o755)
 	case "remove":

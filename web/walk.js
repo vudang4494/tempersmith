@@ -23,7 +23,7 @@ function stagesIn(m, again) {
 function byBuild(ch, m, again) {
   const L = stagesIn(m, again); if (!L?.length || !E.map || !E.names) return null; const k = stageAt(L, ch.level), none = { all: [], set: new Map(), att: new Map() };
   const own = m === ch ? ch.stage ?? 0 : -1, base = own < 0 ? { ...none, all: E.map.nodes.filter(q => q[4]).map(q => q[0]) } : (L[own].level || 0) > ch.level ? L[own - 1]?.pts || none : L[own].pts, have = { ...base, all: [...new Set([...base.all, ...(ch.ticks || [])])] };
-  for (const i of [k, k + 1]) { if (!L[i]) continue; const steps = leap(have, L[i].pts, E.map, E.names).filter(s => s.add.length); if (steps.length) return { steps, stage: L[i].name, asc: L[i].pts.all.map(n => E.names.get(n)).filter(n => n?.asc && n.k !== 's' && !n.on).map(n => n.n) }; } return { steps: [], stage: L[Math.min(k, L.length - 1)].name, asc: [] };
+  for (const i of [k, k + 1]) { if (!L[i]) continue; const steps = leap(have, L[i].pts, E.map, E.names).filter(s => s.add.length); if (steps.length) return { steps, at: i, stage: L[i].name, asc: L[i].pts.all.map(n => E.names.get(n)).filter(n => n?.asc && n.k !== 's' && !n.on).map(n => n.n) }; } return { steps: [], at: Math.min(k + 1, L.length - 1), stage: L[Math.min(k, L.length - 1)].name, asc: [] };
 }
 const byApp = t => { const r = t?.road || t?.next; return r?.steps.length ? { steps: r.steps } : t ? { steps: [] } : null; };
 
@@ -37,9 +37,16 @@ export function pathOf(ch, taste, again = () => {}) {
   const src = sources.includes(ch.lead) ? ch.lead : sources[0], got = src === 'build' ? G : A, same = now.id === ch.id && now.src === src && now.rev === ch.rev; if (!same) now = { id: ch.id, src, rev: ch.rev, steps: [], gone: new Set() };
   const cur = now.steps.find(s => left(s).add.length), half = cur && left(cur).add.length < cur.add.length; /* đang bấm dở một bước */
   if (got && !half && !queue.length) now = { ...now, ...got, gone: new Set() }; const steps = now.steps.map(left).filter(s => s.add.length);
-  const queued = queue.reduce((a, x) => a + x.add.length, 0), spare = Math.max(0, (live ? E.info.spare + Math.max(0, ch.level - E.info.level) : t?.free ?? 0) - queued - (m === ch ? ch.ticks?.length || 0 : 0)); return { src, sources, steps, stage: now.stage || '', asc: now.asc || [], guide: m, free: spare, wait: !steps.length && (!got || queue.length > 0), all: now.steps };
+  const queued = queue.reduce((a, x) => a + x.add.length, 0), spare = Math.max(0, (live ? E.info.spare + Math.max(0, ch.level - E.info.level) : t?.free ?? 0) - queued - (m === ch ? ch.ticks?.length || 0 : 0) + (ch.bonus || 0)); return { src, sources, steps, stage: now.stage || '', asc: now.asc || [], guide: m, free: spare, wait: !steps.length && (!got || queue.length > 0), all: now.steps };
 }
 export const lead = (ch, src) => { ch.lead = src; now = { id: null, src: '', steps: [], gone: new Set() }; save(); };
+/** Cả đường còn lại, từng điểm theo thứ tự bấm và level sẽ có điểm đó. Theo build thì đi hết các mốc sau; app tự đo thì đi hết các bước đã đo. */
+export function trail(ch, taste, again = () => {}) {
+  const w = pathOf(ch, taste, again); if (!w || !E.map || !E.names) return null; const L = w.steps.map(s => ({ s, stage: w.stage })), B0 = w.src === 'build' ? read.v : null; for (let i = (now.at ?? 0) + 1; B0 && i < B0.length; i++) for (const s of leap(B0[i - 1].pts, B0[i].pts, E.map, E.names)) if (s.add.length) L.push({ s, stage: B0[i].name });
+  const out = [], seen = new Set(); for (const { s, stage } of L) { const big = s.goal.k === 's' && s.add.find(q => q.k !== 's') || s.goal; for (const q of s.add) { if (seen.has(q.i)) continue; seen.add(q.i); const n = out.length; out.push({ i: q.i, n: n + 1, name: q.name, k: q.k, set: q.set || null, attr: q.attr || null, goal: big.name, main: big.i === q.i, level: Math.min(100, ch.level + Math.max(0, n + 1 - w.free)), drop: q === s.add[0] ? (s.drop || []).map(x => x.name) : [], dmg: s.dmg || 0, tough: s.tough || 0, stage }); } }
+  const up = new Map(); for (let i = now.at ?? 0; B0 && i < B0.length; i++) for (const n of B0[i].pts.all) { const q = E.names.get(n); if (q?.asc && !q.on && !up.has(n)) up.set(n, { i: n, level: B0[i].level || 1 }); }
+  return { list: out, up: [...up.values()], free: w.free, src: w.src, wait: w.wait };
+}
 /** Người chơi đã bấm các điểm này trong game. Bảng đổi ngay; Path of Building nhận gộp sau một nhịp. */
 export function took(ch, ids, taste, done = () => {}) {
   const P = pathOf(ch, taste); if (!P) return; const L = P.steps.flatMap(s => s.add.map(q => ({ q, s }))).filter(x => ids.includes(x.q.i)); if (!L.length) return; for (const { q } of L) now.gone.add(q.i);

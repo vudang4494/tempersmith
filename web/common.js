@@ -133,7 +133,7 @@ export const givesText = m => m.x.map(short).join(', ');
 
 // ---------- Hình ----------
 const ART = {
-  pin: 'M9 3h6l-1 6 4 4H6l4-4-1-6Zm3 10v8', close: 'M6 6l12 12M18 6 6 18', open: 'M5 5h6M5 5v14h14v-6M13 5h6v6M19 5l-9 9',
+  pin: 'M9 3h6l-1 6 4 4H6l4-4-1-6Zm3 10v8', close: 'M6 6l12 12M18 6 6 18', back: 'M14.500 5l-7 7 7 7', open: 'M5 5h6M5 5v14h14v-6M13 5h6v6M19 5l-9 9',
   gear: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM12 3v3m0 12v3M3 12h3m12 0h3M5.600 5.600l2.200 2.200m8.400 8.400 2.200 2.200m0-12.800-2.200 2.200m-8.400 8.400-2.200 2.200',
 };
 export const art = n => h('svg', { viewBox: '0 0 24 24', class: 'art', 'aria-hidden': 'true' }, h('path', { d: ART[n] }));
@@ -308,7 +308,7 @@ export const ranked = (u, ch) => u.list.filter(q => q.take.all >= (q.k === 'rune
 export function fromLog(e) {
   if (e.kind === 'state') { S.logPath = e.path; return null; }
   const mine = S.chars.filter(c => c.game === e.game), now = mine.find(c => c === char()) || mine[mine.length - 1], known = e.name && mine.find(c => c.ign === e.name);
-  if (e.kind === 'zone') { if (now && G[e.game].foes.areas[e.id] && (now.area?.id !== e.id || now.area?.l !== e.level)) { now.area = { id: e.id, l: e.level, log: true }; if (!e.old) entered(now, G[e.game].foes); return 'zone'; } if (now && !e.old && now.area?.id === e.id) { entered(now, G[e.game].foes); return 'zone'; } return null; }
+  if (e.kind === 'zone') { if (now && G[e.game].foes.areas[e.id] && (now.area?.id !== e.id || now.area?.l !== e.level)) { now.area = { id: e.id, l: e.level, log: true }; if (!e.old) entered(now, G[e.game].foes); return 'zone'; } if (now && !e.old && now.area?.id === e.id) { entered(now, G[e.game].foes); return 'zone'; } return now && !e.old && /town|hideout/i.test(e.id) ? 'town' : null; }
   if (e.kind === 'level') { if (known) { if (e.level !== known.level && (!e.old || e.level > known.level)) { setLevel(known, e.level); return 'level'; } return null; } if (now && !now.ign && !(S.notMe || []).includes(e.name)) { S.ask = { name: e.name, cls: e.cls, level: e.level, game: e.game, id: now.id }; return 'ask'; } return null; }
   if (e.kind === 'death' && known && !e.old) { died(S, known, G[e.game].foes); return 'death'; }
   return null;
@@ -333,7 +333,7 @@ export async function importBuild(code, into = null, { fresh = false } = {}) {
   const St = stagesOf(xml), many = St.list.length > 1; /* build mẫu nhiều mốc không bao giờ ghi đè lên nhân vật của người chơi, và ngược lại */
   let ch = into || (many ? S.chars.find(c => c.game === g && c.cls === cls && c.stages?.length === St.list.length && c.stages.every((x, i) => x.name === St.list[i].name)) : fresh ? null : ownerOf(S.chars.filter(c => !(c.stages?.length > 1)), { game: g, cls, level: b.level, worn }, char())) || null; const kin = S.chars.filter(c => c.game === g && c.cls === cls && c.code), added = !ch;
   if (added) { ch = newCharacter(g, cls || Object.keys(CLASSES[g])[0]); const n = b.asc || ch.name, used = new Set(S.chars.map(c => c.name)); let k = 1; while (used.has(k > 1 ? `${n} ${k}` : n)) k++; ch.name = k > 1 ? `${n} ${k}` : n; S.chars.push(ch); } S.cur = ch.id;
-  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; delete ch.byHand; delete ch.act; delete ch.ticks; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
+  if (b.asc && (ch.name === ch.cls || ch.name === cls)) ch.name = b.asc; ch.pob = true; ch.code = short; ch.done = []; ch.mainSkill = null; delete ch.picked; delete ch.byHand; delete ch.act; delete ch.ticks; delete ch.bonus; ch.rev = (ch.rev || 0) + 1; /* dán lại đúng mã cũ vẫn phải mở lại từ đầu */ if (S.plans) delete S.plans[ch.id]; ch.deaths ??= []; setLevel(ch, b.level); const st = statsFrom(b.stat); if (st.life > 0) { ch.stats = st; ch.maxRes = maxFrom(b.stat); ch.statsAt = b.level; ch.tune = tuneFrom(b.stat, ch); }
   if (many) { ch.stages = St.list.map(({ name, level }) => ({ name, level })); ch.stage = St.at; } else { delete ch.stages; delete ch.stage; } delete ch.blank; S.chars = S.chars.filter(c => c.code || !c.blank); if (Object.keys(worn).length) ch.worn = worn; gearCache.clear(); wornCache.clear();
   const w = GEMS[g], sets = b.groups.map((names, i) => ({ i, L: names.map(n => w.get(n)).filter(Boolean) })).map(q => ({ ...q, main: q.L.find(x => !x.sup) })).filter(q => q.main && q.L.length > 1); if (sets.length) ch.gems = sets.sort((x, y) => (y.i === b.main - 1) - (x.i === b.main - 1)).map((q, k) => ({ id: `p${k}${Math.random().toString(36).slice(2, 6)}`, main: q.main.n, parts: q.L.filter(x => x !== q.main).map(x => x.n).slice(0, 5) }));
   if (added && many && sets[0]) { const n = `${sets[0].main.n} ${b.asc || b.cls}`, used = new Set(S.chars.filter(c => c !== ch).map(c => c.name)); if (!used.has(n)) ch.name = n; }

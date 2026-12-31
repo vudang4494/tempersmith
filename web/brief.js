@@ -1,5 +1,5 @@
 // Bản tóm tắt cho bảng cạnh game. Cửa sổ chính tính rồi gửi sang; bảng chỉ vẽ lại và gửi lệnh về, nên hai nơi không bao giờ nói khác nhau.
-import { E, holds, scan, tryAll } from './engine.js';
+import { E, gameIds, holds, scan, tryAll } from './engine.js';
 import { G, GEMS, HOST, ML, S, T, analyse, areaName, char, fmt, h, priceSnap, save } from './common.js';
 import { HIT, big, buy, detail, doStep, fold, gift, idOf, near2, pct1, planOf, skipStep, specOf, spot, title } from './me-ui.js';
 import { kindOf } from './menu.js';
@@ -9,7 +9,8 @@ import { blows, tierFor } from './maps.js';
 import { judge, margin, placeOf } from './diary.js';
 import { rankAll, stringFor } from './map-ui.js';
 import { uniqueUrl } from './trade.js';
-import { leader, pathOf, picture, spotOn, took } from './walk.js';
+import { leader, pathOf, picture, spotOn, took, trail } from './walk.js';
+import { N as NOTE, nativeOf, planFile } from './native.js'; import { boonsLeft, howTo } from './boons.js';
 import { lacking, outfitOf, vendorAll } from './outfit.js';
 import { followOf, isGuide, nameOf } from './read-ui.js';
 import { SLOT } from './plan.js';
@@ -74,14 +75,26 @@ function mapStrings(ch, P, again) {
 }
 /** Đống loot vừa soi trên màn hình: món đáng giá nhất đứng đầu. */
 function lootBox(g) { const o = lootOf(), l = lastLoot(), snap = priceSnap(g), p = v => { const [a, u] = short(v, snap, g); return `${a} ${u.replace(' Orb', '')}`; }; return { on: o.on, key: o.key, items: l?.g === g && Date.now() - l.at < 18e5 ? l.items.slice(0, 6).map(x => ({ n: x.n, q: x.q, of: x.kind === 'maybe' ? x.of : 0, most: x.kind === 'maybe' ? x.names[0] : '', lv: grade(x, snap.divine), price: x.kind === 'maybe' ? T(`tới ${p(x.each)}`, `up to ${p(x.each)}`) : p(x.total) })) : [], total: l?.g === g && l.items.length ? p(l.items.reduce((a, x) => a + x.total, 0)) : '' }; }
+const lead0 = (ch, again) => { const m = leader(ch), F = m && m !== ch && !isGuide(ch) ? followOf(ch, again) : null; return F?.guide === m ? F : null; };
+/** Phần thưởng vĩnh viễn: ở khu đang đứng, và những cái chắc chắn đã bỏ sót (lần nhập gần nhất đã qua khu đó mà cây chưa có). */
+export function boonsOf(ch) {
+  if (ch.game !== 'poe2') return { here: [], missed: [] }; const act = ACT(ch), A = G.poe2.foes.areas, was = ch.statsAt || ch.level, L = boonsLeft(holds(ch) ? E.names : null, ch.boons || []).map(b => ({ k: b.k, z: b.z, a: b.a, get: b.get, how: howTo(b), at: areaName('poe2', { id: b.z }), sure: b.sure, lv: A[b.z]?.l || 0 }));
+  return { here: ch.area ? L.filter(b => b.z === ch.area.id) : [], missed: L.filter(b => b.sure && b.z !== ch.area?.id && (!act || b.a <= act) && b.lv + 4 <= was) };
+}
+/** Nội dung file dẫn đường cho Build Planner trong game. null: nhân vật chưa sẵn sàng, lần sau ghi. */
+export function fileFor(ch, again = () => {}) {
+  if (!ch || ch.game !== 'poe2' || !ch.code || !holds(ch) || E.at !== 'ready') return null; const P = planOf(ch), ids = P.base && gameIds(again), path = ids && trail(ch, P.p.taste, again); if (!path || path.wait && !path.list.length) return null; const steps = stepsOf(ch, P), fol = lead0(ch, again), by = i => steps.find(s => s.id === i);
+  const skills = gemsOf(ch, steps, fol).map(x => ({ ...x, more: x.todo.map(by).filter(c => c?.kind === 'support' && !c.old).map(c => ({ n: c.name, dmg: c.dmg })) })), slots = outfitOf(ch, P, { steps, want: fol ? wantOf(fol, ch.game) : {} }).map(x => ({ ...x, uniq: x.todo.map(by).find(c => c?.kind === 'swap' && c.link)?.name || null }));
+  return planFile({ who: ch.name, level: ch.level, asc: E.info.asc, flip: E.info.flip || 0, own: [...E.names.values()].filter(n => n.on && !n.quest).map(n => [n.i, n.set || 0]), path, skills, slots, ids });
+}
 /** Toàn bộ những gì bảng cần. pulse: việc vừa xảy ra trong game. recent: các món vừa copy. */
 export function brief({ game = null, pulse = null, recent = [], again = () => {}, draws = false } = {}) {
   const ch = playing(game?.game), dock = S.dock || {}; if (!ch) return { lang: S.lang, g: game?.game, none: true, dock };
   const g = ch.game, camp = !!ACT(ch), base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', host: !!HOST, watch: !!S.watch, log: !!S.log?.on, unsure: !ch.ign, ask: S.ask?.game === g ? { name: S.ask.name, cls: S.ask.cls, level: S.ask.level } : null, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, loot: lootBox(g), camp, routes: camp ? [] : bestRoutes(g), money: g === 'poe2' && !camp ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
   if (!ch.code) return { ...base, blank: true }; const P = planOf(ch); if (!P.base) return { ...base, wait: E.error && E.at === 'error' ? 'error' : 'load' };
-  const m = leader(ch), F = m && m !== ch && !isGuide(ch) ? followOf(ch, again) : null, fol = F?.guide === m ? F : null;
+  const fol = lead0(ch, again);
   const { aim, now, R } = P, d = danger(ch, P), steps = stepsOf(ch, P), sum = steps.length ? P.onRoad ? aim.leg ? T(`Để đủ trâu cho ${spot(aim)}`, `To be ready for ${spot(aim)}`) : T(`Để an toàn ở bậc ${aim.t}`, `To be safe at tier ${aim.t}`) : T(`Đáng tiền nhất trong ${fmt(P.p.budget, g)}`, `Best value within ${fmt(P.p.budget, g)}`) : '';
-  return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P, again, draws), gear: gearOf(ch, P, steps, fol), gems: gemsOf(ch, steps, fol), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '' };
+  return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P, again, draws), gear: gearOf(ch, P, steps, fol), gems: gemsOf(ch, steps, fol), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '', native: g === 'poe2' && HOST ? { on: nativeOf().on, seen: nativeOf().seen, ok: NOTE.at > 0 && !NOTE.err, err: NOTE.err } : null, boons: boonsOf(ch) };
 }
 
 // ---------- Lệnh từ bảng ----------
@@ -100,7 +113,8 @@ export async function woreIt(text, slot) {
 /** Vừa vào một khu, lên level, hay chết: bảng nên nói gì. */
 export function pulseOf(kind, ch) {
   const at = Date.now(), P = ch.code ? planOf(ch) : null; if (!P?.base) return null;
-  if (kind === 'zone') { const d = danger(ch, P); if (!d?.here) return { k: 'town', at }; return d.tone === 'ok' ? { k: 'calm', at } : { k: 'zone', at, tone: d.tone, title: T(`Cẩn thận ${d.type}`, `Watch out for ${d.type}`), sub: T(`${d.name}: ${d.who} đánh ${d.blow}, bạn chịu được ${d.n} đòn`, `${d.name}: ${d.who} hits for ${d.blow}, you survive ${d.n} of them`) }; }
+  if (kind === 'town') { const L = ACT(ch) ? outfitOf(ch, P, { steps: stepsOf(ch, P), want: {} }) : [], w = L.find(x => x.rank === 1); if (!w || !vendorAll(L) || at - (ch.townAt || 0) < 6e5) return { k: 'calm', at }; ch.townAt = at; return { k: 'town', at, tone: 'up', title: T('Ghé vendor lọc đồ', 'Check the vendors'), sub: T(`Yếu nhất đang là ${w.name}. Dán chuỗi vào ô tìm, món hợp sẽ sáng lên.`, `Your ${w.name} is the weakest. Paste the string into the search box and good items light up.`) }; }
+  if (kind === 'zone') { const d = danger(ch, P), B = boonsOf(ch).here[0]; if (B && (!d || d.tone !== 'bad')) return { k: 'boon', at, tone: 'gold', key: B.k, title: B.get, sub: T(`Có ở khu này: ${B.how}.`, `In this area: ${B.how}.`) }; if (!d?.here) return { k: 'calm', at }; return d.tone === 'ok' ? { k: 'calm', at } : { k: 'zone', at, tone: d.tone, title: T(`Cẩn thận ${d.type}`, `Watch out for ${d.type}`), sub: T(`${d.name}: ${d.who} đánh ${d.blow}, bạn chịu được ${d.n} đòn`, `${d.name}: ${d.who} hits for ${d.blow}, you survive ${d.n} of them`) }; }
   if (kind === 'level') return { k: 'level', at, tone: 'up', title: `Level ${ch.level}` };
   return null;
 }

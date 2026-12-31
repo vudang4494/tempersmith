@@ -31,7 +31,7 @@ export const holds = ch => E.key === keyOf(ch);
 /** Mở bộ máy cho nhân vật này, nếu chưa mở. `picked`: người chơi tự chọn skill đo damage; không thì bộ máy tự tìm lại mỗi lần mở. */
 export function open(ch) {
   const key = keyOf(ch); if (E.key === key && E.opening) return E.opening; Object.assign(E, { at: 'loading', error: null, info: null, scan: null, tree: null, uniq: null, map: null, names: null, key });
-  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.picked ? ch.mainSkill : undefined, penalty: penOf(ch), level: ch.level, host: HOST }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; ch.asc = info.asc && info.asc !== 'None' ? info.asc : ''; if (!ch.byHand) sheetFrom(info.stats, ch); ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
+  return E.opening = send('open', { game: ch.game, code: ch.code, done: ch.done || [], main: ch.picked ? ch.mainSkill : undefined, penalty: penOf(ch), level: ch.level, host: HOST }).then(info => { if (E.key !== key || !info) return null; E.at = 'ready'; E.load = null; E.info = info; ch.asc = info.asc && info.asc !== 'None' ? info.asc : ''; if (!ch.byHand) sheetFrom(info.stats, ch); ch.mainSkill = info.skills.find(s => s.i === info.main)?.name; if (HOST && ch.game === 'poe2' && S.native?.on !== false) { /* hỏi trước khi các lượt đo dài bắt đầu, để đường dẫn trong game có ngay */ gameIds(() => paint('map')); chart(ch).catch(() => {}); } paint('open'); return info; }, async e => { if (HOST && /không khởi động được/.test(e.message) && E.key === key) { const r = await api('pob', { method: 'POST', body: `drop ${ch.game}` }).catch(() => null); if (r?.ok) { await renewed(); return open(ch); } } if (E.key === key) { E.at = 'error'; E.error = e.message; E.opening = null; paint('error'); } throw e; });
 }
 /** Mở xong mà người chơi đã chuyển sang nhân vật khác thì thôi: lệnh gửi muộn sẽ đụng vào nhân vật mới. */
 const gone = ch => !!E.key && !holds(ch) && ch !== char(); // việc nền của nhân vật vừa rời đi: không được mở lại nhân vật đó
@@ -92,6 +92,11 @@ let drawing = null;
 /** Lệnh vẽ cây và tên các điểm, hỏi thẳng Path of Building đang chạy. */
 export const drawTree = (add, drop) => send('draw', { add, drop }), nameTree = () => send('names');
 export async function chart(ch) { if (drawing) return drawing; const key = E.key; drawing = send('map').then(m => { if (E.key === key) { E.map = m; paint('map'); } return send('names'); }).then(r => { if (E.key === key) { E.names = new Map(r.N.map(q => [q.i, q])); paint('map'); } }).finally(() => { drawing = null; }); return drawing; }
+let IDS = null, asking = null;
+/** Tên riêng của game cho từng điểm passive, gem, ascendancy. Chỉ PoE2 có, hỏi một lần. null: đang hỏi. */
+export function gameIds(again) {
+  if (IDS) return IDS; if (E.at !== 'ready' || asking) return null; asking = send('ids').then(r => { IDS = { nodes: new Map(r.nodes), gems: new Map(r.gems), asc: new Map(r.asc) }; again(); }, () => {}).finally(() => { asking = null; }); return null;
+}
 /** Đổi điểm hẳn trên cây của nhân vật này. */
 export async function replant(ch, step) { await tryAll(ch, [step], true); ch.done = [...(ch.done || []), step]; moved(ch); E.map = E.names = null; save(); }
 /** Cây hay level đã khác: các số đo trên cây cũ không dùng tiếp được. */
