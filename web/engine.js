@@ -21,7 +21,7 @@ function worker() {
   W.onerror = e => { const err = new Error(e.message || two('Bộ máy Path of Building bị lỗi', 'Path of Building stopped working')); stop(); E.at = 'error'; E.error = err.message; paint('error'); };
   return W;
 }
-export function stop() { W?.terminate(); W = null; for (const p of wait.values()) p.no(fail('đã dừng', 'stopped')); wait.clear(); Object.assign(E, { at: 'off', load: null, scan: null, info: null, key: null, opening: null, tree: null, uniq: null, map: null, names: null }); }
+export function stop() { W?.terminate(); W = null; for (const p of wait.values()) p.no(fail('đã dừng', 'stopped')); wait.clear(); Object.assign(E, { at: 'off', load: null, scan: null, info: null, key: null, opening: null, tree: null, uniq: null, map: null, names: null, early: null }); }
 const send = (op, a = {}) => new Promise((ok, no) => { const id = ++n; wait.set(id, { ok, no }); worker().postMessage({ id, op, who: E.key, ...a }); clearTimeout(idle); idle = setTimeout(() => { if (!wait.size) stop(); }, REST); });
 /** Đang trong campaign thì kháng bị trừ ít hơn lúc vào map. undefined: đã xong campaign, cứ theo mặc định của Path of Building. */
 const penOf = ch => { const a = actOf(ch.game, G[ch.game].foes, ch); return a ? penaltyAt(ch.game, a) : undefined; };
@@ -62,19 +62,25 @@ export const planKey = ch => `${keyOf(ch)}|${ch.mainSkill}|${priceSnap(ch.game).
 export const saved = ch => { const p = S.plans?.[ch.id]; return p && p.key === planKey(ch) ? p : null; };
 export const stale = ch => { const p = S.plans?.[ch.id]; return p && p.key.split('|').slice(0, 4).join('|') === planKey(ch).split('|').slice(0, 4).join('|') ? p : null; };
 let scanning = null;
+const earlyKey = (ch, taste) => `${keyOf(ch)}|${taste}|${ch.done?.length || 0}|${E.info?.level}|${E.info?.main}`, groupsOf = I => I.skills.filter(s => s.i !== I.main && s.dps > 0.1 * I.stats.dps).slice(0, 6).map(s => s.i);
+/** Điểm passive đo trước khi quét đồ xong; đổi đồ, đổi điểm hay lên level thì không còn đúng. */
+export const early = (ch, taste) => E.early && holds(ch) && E.early.k === earlyKey(ch, taste) ? E.early.r : null;
 /** Hai ô cùng loại đồ (hai nhẫn, hai kiếm): mỗi loại dòng lấy giá trị cao hơn. */
 function byClass(ch, slots) { const out = {}; for (const { base, real } of slots) { const c = real && G[ch.game].byName.get(base)?.c; if (!c) continue; const o = out[c]; if (!o) { out[c] = real; continue; } for (const t in real.v) if (!o.v[t] || real.v[t][0] > o.v[t][0]) o.v[t] = real.v[t]; o.max = Math.max(o.max, real.max); } return out; }
 export async function scan(ch, taste) {
   try { await here(ch); } catch { return; } // open() đã ghi lỗi vào E và vẽ lại
-  const key = planKey(ch); if (scanning === key) return; scanning = key; E.scan = { at: 'quick', done: 0, total: 1, good: [], sup: [], slots: [] }; paint('scan');
-  try { const r = await send('plan', { game: ch.game, P: market(ch.game), lin: (GEMS[ch.game]?.supports || []).filter(steady).map(x => x.n), taste, max: priceSnap(ch.game).divine * 25, table: uniqTable(ch.game) }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-7)), [ch.id]: { key, pen: E.info.penalty, base: { ...E.info.stats, manaF: r.manaF }, good: [...good, ...swapsOf(r.first, r.slots, heldBack(wearsOf(E.info), uniqTable(ch.game)))], first: r.first, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now() } }; E.scan = null; save(); paint('done'); after(ch, taste); }
+  const key = planKey(ch); if (scanning === key) return; scanning = key; const none = { done: 0, total: 1, good: [], sup: [], slots: [] };
+  /* Đang lên level thì điểm passive là việc gấp nhất: đo trước đồ, để đường dẫn trong game có sớm */
+  if (actOf(ch.game, G[ch.game].foes, ch) && !early(ch, taste)) { E.scan = { at: 'tree', ...none }; paint('scan'); try { const r = await send('tree', { taste, groups: groupsOf(E.info) }); if (scanning !== key || !holds(ch)) return; if (r) E.early = { k: earlyKey(ch, taste), r: { ...r, on: Date.now() } }; } catch (e) { console.warn(e.message); } if (scanning !== key || !holds(ch)) return; E.tree = null; }
+  E.scan = { at: 'quick', ...none }; paint('scan'); const trees = early(ch, taste);
+  try { const r = await send('plan', { game: ch.game, P: market(ch.game), lin: (GEMS[ch.game]?.supports || []).filter(steady).map(x => x.n), taste, max: priceSnap(ch.game).divine * 25, table: uniqTable(ch.game) }); if (!r || scanning !== key) return; const good = r.good.sort((a, b) => b.dmg + b.tough - a.dmg - a.tough).slice(0, 260); S.plans = { ...Object.fromEntries(Object.entries(S.plans || {}).filter(([id]) => S.chars.some(c => c.id === id)).slice(-7)), [ch.id]: { key, pen: E.info.penalty, base: { ...E.info.stats, manaF: r.manaF }, good: [...good, ...swapsOf(r.first, r.slots, heldBack(wearsOf(E.info), uniqTable(ch.game)))], first: r.first, sup: r.sup, slots: r.slots.map(({ real, ...q }) => q), real: byClass(ch, r.slots), tried: r.tried, on: Date.now(), ...(trees && trees === early(ch, taste) ? { trees: { [taste]: trees } } : {}) } }; E.scan = null; save(); paint('done'); after(ch, taste); }
   catch (e) { if (scanning === key && holds(ch)) { E.error = e.message; E.scan = null; paint('error'); } } finally { if (scanning === key) scanning = null; }
 }
 /** Cây passive: chạy sau khi quét đồ xong, kết quả lưu theo từng mức ưu tiên. */
 let growing = '';
 export async function grow(ch, taste) {
   const pl = S.plans?.[ch.id], key = `${keyOf(ch)}|${taste}|${ch.done?.length || 0}|${E.info?.level}`; if (gone(ch) || !pl || pl.trees?.[taste] || E.scan || growing === key) return; growing = key; E.treeError = null;
-  try { await open(ch); if (S.plans?.[ch.id] !== pl || !holds(ch)) return; const I = E.info, groups = I.skills.filter(s => s.i !== I.main && s.dps > 0.1 * I.stats.dps).slice(0, 6).map(s => s.i), r = await send('tree', { taste, manaF: pl.base.manaF, groups }); if (r && S.plans?.[ch.id] === pl && growing === key) { pl.trees = { ...pl.trees, [taste]: { ...r, on: Date.now() } }; save(); } }
+  try { await open(ch); if (S.plans?.[ch.id] !== pl || !holds(ch)) return; const r = await send('tree', { taste, manaF: pl.base.manaF, groups: groupsOf(E.info) }); if (r && S.plans?.[ch.id] === pl && growing === key) { pl.trees = { ...pl.trees, [taste]: { ...r, on: Date.now() } }; save(); } }
   catch (e) { if (growing === key && holds(ch)) E.treeError = e.message; } finally { if (growing === key) { growing = ''; E.tree = null; paint('grown'); } }
 }
 /** Đồ Unique: cần bảng giá có phần Unique; mỗi trạng thái nhân vật và mỗi bảng giá thử một lần, đổi mức ưu tiên không phải thử lại. */

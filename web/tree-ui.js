@@ -1,5 +1,5 @@
 // Mục Cây passive: bản đồ cây thật, bỏ điểm nào lấy điểm nào, và điểm kế tiếp khi lên level.
-import { E, drawTree, grow, nameTree, chart as fetchMap } from './engine.js';
+import { E, drawTree, early, grow, nameTree, chart as fetchMap } from './engine.js';
 import { S, T, bar, fmt, h, prices, save, told, ML } from './common.js';
 import { say } from './lines-vi.js'; import { glue } from './lines-gram.js';
 import { LESS, graft } from './tree.js';
@@ -16,7 +16,7 @@ const both = s => [Math.abs(s.dmg) >= 0.0005 && h('b', { className: `gd${s.dmg <
 let mode = 'swap', want = null, shown = '', picked = null, board = null;
 /** Mở đúng bộ điểm đang nói tới ở màn chính. */
 export const showWay = w => { want = w; };
-export const treeOf = (ch, taste) => S.plans?.[ch.id]?.trees?.[taste] || null;
+export const treeOf = (ch, taste) => S.plans?.[ch.id]?.trees?.[taste] || early(ch, taste);
 /** Một câu cho nút chọn mục. */
 export function treeLine(ch, taste) {
   const t = treeOf(ch, taste), p = E.tree, two = r => [Math.abs(r.dmg) >= 0.0005 && `${pct(r.dmg)} damage`, Math.abs(r.tough) >= 0.0005 && `${pct(r.tough)} ${T('độ trâu', 'toughness')}`].filter(Boolean).join(', '); if (t?.free && t.next.steps.length) return T(`còn ${t.free} điểm chưa dùng: `, `${t.free} points unspent: `) + two(t.next); if (t) return t.swap.steps.length ? T(`đổi ${count(t.swap)} điểm: `, `move ${count(t.swap)} points: `) + two(t.swap) : T('đã gọn', 'already tidy');

@@ -84,7 +84,7 @@ export function boonsOf(ch) {
 /** Nội dung file dẫn đường cho Build Planner trong game. null: nhân vật chưa sẵn sàng, lần sau ghi. */
 export function fileFor(ch, again = () => {}) {
   if (!ch || ch.game !== 'poe2' || !ch.code || !holds(ch) || E.at !== 'ready') return null; const P = planOf(ch), ids = P.base && gameIds(again), path = ids && trail(ch, P.p.taste, again); if (!path || path.wait && !path.list.length) return null; const steps = stepsOf(ch, P), fol = lead0(ch, again), by = i => steps.find(s => s.id === i);
-  const skills = gemsOf(ch, steps, fol).map(x => ({ ...x, more: x.todo.map(by).filter(c => c?.kind === 'support' && !c.old).map(c => ({ n: c.name, dmg: c.dmg })) })), slots = outfitOf(ch, P, { steps, want: fol ? wantOf(fol, ch.game) : {} }).map(x => ({ ...x, uniq: x.todo.map(by).find(c => c?.kind === 'swap' && c.link)?.name || null }));
+  const skills = gemsOf(ch, steps, fol).filter(x => !GEMS.poe2?.get(x.name)?.set?.has('Meta')) /* Build Planner của game chưa nhận meta gem */.map(x => ({ ...x, more: x.todo.map(by).filter(c => c?.kind === 'support' && !c.old).map(c => ({ n: c.name, dmg: c.dmg })) })), slots = outfitOf(ch, P, { steps, want: fol ? wantOf(fol, ch.game) : {} }).map(x => ({ ...x, uniq: x.todo.map(by).find(c => c?.kind === 'swap' && c.link)?.name || null }));
   return planFile({ who: ch.name, level: ch.level, asc: E.info.asc, flip: E.info.flip || 0, own: [...E.names.values()].filter(n => n.on && !n.quest).map(n => [n.i, n.set || 0]), path, skills, slots, ids });
 }
 /** Toàn bộ những gì bảng cần. pulse: việc vừa xảy ra trong game. recent: các món vừa copy. */

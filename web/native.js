@@ -19,11 +19,11 @@ export function pointNote(q, free) {
  */
 export function planFile({ who = '', level = 1, asc = '', flip = 0, own = [], path = { list: [], free: 0, up: [] }, skills = [], slots = [], ids }) {
   const N = ids.nodes, K = ids.gems, set = w => w ? { weapon_set: real(w, flip) } : {}, up = path.up || [], next = new Set([...path.list, ...up].map(q => q.i));
-  const passives = own.filter(q => N.has(q[0]) && !next.has(q[0])).map(([i, w]) => w ? { id: N.get(i), ...set(w) } : N.get(i));
+  const passives = own.filter(q => N.has(q[0]) && !next.has(q[0])).map(([i, w]) => ({ id: N.get(i), ...set(w) })); /* luôn ghi dạng { id }: đó là dạng của các file mà người chơi đã thử nạp được trong game */
   for (const q of path.list) if (N.has(q.i)) passives.push({ id: N.get(q.i), ...set(q.set), ...(q.level > level ? { level_interval: [q.level, 100] } : {}), additional_text: pointNote(q, path.free) });
   for (const q of up) if (N.has(q.i)) passives.push({ id: N.get(q.i), ...(q.level > level ? { level_interval: [q.level, 100] } : {}), additional_text: tint('gold', 'Ascendancy point of the build you follow') });
-  const gem = (name, text) => K.has(name) ? text ? { id: K.get(name), additional_text: text } : K.get(name) : null, seen = new Set();
-  const list = skills.map(x => { if (!K.has(x.name) || seen.has(x.name)) return null; seen.add(x.name);
+  const gem = (name, text) => K.has(name) ? { id: K.get(name), ...(text ? { additional_text: text } : {}) } : null, seen = new Set();
+  const list = skills.map(x => { if (!K.has(x.name) || seen.has(x.name) || /PlayerDefault/.test(K.get(x.name))) return null; /* đòn đánh thường của vũ khí không phải gem */ seen.add(x.name);
     const sup = [...x.sup.map(q => q.to ? gem(q.to.n, [tint('gold', `Use this instead of ${q.n}`), q.to.dmg ? `${clean(q.to.dmg)} damage` : ''].filter(Boolean).join('\n')) : gem(q.n)), ...(x.more || []).map(q => gem(q.n, tint('gold', q.dmg ? `Add this: ${q.dmg} damage` : 'Add this'))), ...x.miss.map(n => gem(n, tint('gold', 'Used by the build you follow')))].filter(Boolean).slice(0, 5);
     const text = x.lack ? tint('gold', 'New skill from the build you follow') : x.up ? tint('gold', `You can use level ${x.up} now`) : ''; return { id: K.get(x.name), ...(text ? { additional_text: text } : {}), ...(sup.length ? { support_skills: sup } : {}) }; }).filter(Boolean);
   const box = slots.map(x => { const id = boxOf(x.p, flip); if (!id || x.held) return null; const uni = x.want?.uni ? x.want.name : x.uniq || null; if (!uni && !x.look.length) return null;

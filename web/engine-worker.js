@@ -128,7 +128,7 @@ const audited = new WeakSet(), OPS = {
   },
   /** Cây passive: đo một lần cho mỗi trạng thái nhân vật, rồi tìm cách đổi theo từng mức ưu tiên. */
   async tree({ taste, manaF, groups = [] }) {
-    try { return await grow({ taste, manaF, groups }); } finally { rest(); }
+    try { manaF ??= await manaCurve(ask, info, base); return await grow({ taste, manaF, groups }); } finally { rest(); }
   },
   /** Mặc thử mọi món Unique đang có người bán. */
   async unique({ table, P, max, manaF, part = 1 }) { if (part < 1 && hunch?.on !== base) return null; const my = turn, bb = base, live = () => my === turn && base === bb; await ask('uniques', { names: ['Tabula Rasa'] }); if (!live()) return null; drop(); await hire(); const r = await uniques(wide, info, { ...base, manaF }, table, P, { max, only: part < 1 ? hunch.G.head('u', part) : null, rank: hunch?.on === base ? k => hunch.G.rank(k) : null, tick: (d, n) => { say({ ev: 'unique', done: d, total: n }); return live(); } }); rest(); return r && live() ? r : null; },

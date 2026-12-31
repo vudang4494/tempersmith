@@ -1,7 +1,7 @@
 // Lên level thì bấm điểm nào: đường tới điểm lớn kế tiếp, từng điểm một theo thứ tự bấm, kèm ảnh chụp đúng chỗ đó trên cây.
 // Hai nguồn: build người chơi đang theo, hoặc điểm app đo thấy lợi nhất trên chính nhân vật này. Bảng cạnh game và cửa sổ chính cùng đọc ở đây.
 import { E, chart, drawTree, holds, replant } from './engine.js';
-import { S, save } from './common.js';
+import { S, char, save } from './common.js';
 import { treeOf } from './tree-ui.js';
 import { graft } from './tree.js';
 import { book, mesh, painter } from './tree-gl.js';
@@ -29,7 +29,7 @@ const byApp = t => { const r = t?.road || t?.next; return r?.steps.length ? { st
 
 // ---------- Đang đi tới đâu ----------
 /* Giữ nguyên đường đang đi cho tới khi xong một bước, để số đo mới về giữa chừng không đổi điểm đích ngay dưới tay người chơi */
-let now = { id: null, src: '', steps: [], gone: new Set() }, queue = [], timer = 0;
+let now = { id: null, src: '', steps: [], gone: new Set() }, queue = [], owner = null, timer = 0;
 const left = s => ({ ...s, add: s.add.filter(q => !now.gone.has(q.i)) });
 /** { src, sources, steps, stage, guide, free, wait }: steps[0] là bước đang làm, add là các điểm còn phải bấm theo đúng thứ tự. null: chưa có mã. */
 export function pathOf(ch, taste, again = () => {}) {
@@ -52,7 +52,9 @@ export function took(ch, ids, taste, done = () => {}) {
   const P = pathOf(ch, taste); if (!P) return; const L = P.steps.flatMap(s => s.add.map(q => ({ q, s }))).filter(x => ids.includes(x.q.i)); if (!L.length) return; for (const { q } of L) now.gone.add(q.i);
   const drop = [...new Set(L.map(x => x.s))].filter(s => s.drop?.length && s.add.every(q => ids.includes(q.i))).flatMap(s => s.drop);
   if (P.guide === ch) { ch.ticks = [...new Set([...(ch.ticks || []), ...L.map(x => x.q.i)])]; save(); done(); return; } // build mẫu: chỉ đánh dấu, không đổi mốc của build
-  queue.push({ add: L.map(x => x.q), drop }); const flush = async () => { if (E.scan || E.at === 'loading') { timer = setTimeout(flush, 1000); return; } const Q = queue; try { await replant(ch, graft(Q)); } catch (e) { console.warn(e.message); now.id = null; } queue = queue.filter(x => !Q.includes(x)); done(); }; clearTimeout(timer); timer = setTimeout(flush, 1300); // đang quét đồ thì chờ quét xong, không đổi nhân vật giữa chừng
+  queue.push({ add: L.map(x => x.q), drop }); if (owner !== ch.id) { owner = ch.id; queue = queue.slice(-1); } let tries = 0;
+  /* Đang quét đồ, đang mở lại vì sang act mới, hay vừa lên level thì chờ; hỏng giữa chừng thì thử lại chứ không làm rơi điểm */
+  const flush = async () => { if (owner !== ch.id || !queue.length) return; if (E.scan || E.at !== 'ready' || !holds(ch)) { if (E.key && !holds(ch) && ch !== char()) { queue = []; return; } timer = setTimeout(flush, 1000); return; } const Q = queue; try { await replant(ch, graft(Q)); queue = queue.filter(x => !Q.includes(x)); } catch (e) { console.warn(e.message); if (++tries < 5) { timer = setTimeout(flush, 1500); return; } queue = queue.filter(x => !Q.includes(x)); now.id = null; } done(); }; clearTimeout(timer); timer = setTimeout(flush, 1300);
 }
 
 // ---------- Ảnh chụp cây ----------
