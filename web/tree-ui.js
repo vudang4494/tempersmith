@@ -26,7 +26,7 @@ export function treeLine(ch, taste) {
 const count = r => r.steps.reduce((a, s) => a + s.add.length, 0);
 
 // ---------- Bản đồ ----------
-const pen = document.createElement('canvas').getContext('2d'), wide = t => { pen.font = '700 15px "Alegreya Sans", sans-serif'; return pen.measureText(t).width; };
+let pen = null; const wide = t => { pen ??= document.createElement('canvas').getContext('2d'); pen.font = '700 15px "Alegreya Sans", sans-serif'; return pen.measureText(t).width; };
 /** Đặt nhãn: phải, trái, dưới, trên; chỗ nào cũng đè lên nhãn hay chấm khác thì ẩn nhãn đó. u: số đơn vị cây trên một pixel. */
 function place(L, marks, u) {
   const R = marks.map(([x, y]) => [x / u - 9, y / u - 9, x / u + 9, y / u + 9]), hit = (a, own) => R.some((b, i) => i !== own && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);

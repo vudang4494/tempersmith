@@ -2,7 +2,7 @@
 import { HOST, S, T, api, char, h, openLink, save } from './common.js';
 import { makeBoard } from './dock-ui.js';
 import { logBox } from './live-ui.js';
-import { lootOf, tryLens, wakeEyes } from './lens-ui.js'; import { N, dropNative, nativeOf, setNative } from './native.js';
+import { lootOf, tryLens, wakeEyes } from './lens-ui.js'; import { N, dropNative, nativeOf, setNative } from './native.js'; import { guideSteps } from './guide-ui.js';
 
 const KEYS = ['F2', 'F3', 'F4', 'F6', 'F7', 'F9', 'F10'], CODE = k => 111 + +k.slice(1);
 export const dockOf = () => ({ on: true, key: 'F4', side: 'left', y: 0.34, ...S.dock });
@@ -17,8 +17,6 @@ function guideBox({ redraw, send, tg }) {
   const n = nativeOf(), ok = N.at > 0 && !N.err, set = v => { setNative({ on: v }); if (!v) dropNative(); send({ cmd: 'hello' }); redraw(); };
   return h('section', { className: 'guide1' }, h('ul', { className: 'sw1', role: 'list' }, tg(n.on && HOST, T('Dẫn đường ngay trong giao diện PoE2', 'Guide me inside PoE2’s own screens'), T('Điểm nên bấm sáng ngay trên cây passive thật. Gemcutting và ô đồ cũng được đánh dấu. Dùng Build Planner có sẵn của game.', 'The next point lights up on the real passive tree. Gemcutting and gear slots are marked too. Uses the game’s own Build Planner.'), set, n.on && HOST ? h('div', { className: 'opts' }, N.err ? h('p', { className: 'dim small' }, N.err) : !ok ? h('p', { className: 'dim small' }, T('Chưa ghi lần nào. Mở nhân vật PoE2 của bạn, app đo xong sẽ ghi.', 'Nothing written yet. Open your PoE2 character; the app writes once it has measured it.')) : n.seen ? h('p', { className: 'dim small' }, T(`Đang chạy, ghi lần cuối lúc ${new Date(N.at).toTimeString().slice(0, 5)}. Trong game phải chọn Tempersmith ở Build Planner. `, `Running, last written at ${new Date(N.at).toTimeString().slice(0, 5)}. Tempersmith must be the build chosen in Build Planner. `), h('button', { className: 'link', onclick: () => { setNative({ seen: false }); redraw(); } }, T('Xem lại cách chọn', 'Show me how again'))) : guideSteps(() => { send({ cmd: 'guided' }); redraw(); })) : '')));
 }
-/** Ba bước phải làm một lần trong game. */
-export const guideSteps = done => h('div', { className: 'dk-guide' }, h('ol', null, h('li', null, T('Trong game bấm ', 'In game press '), h('kbd', null, 'P')), h('li', null, T('Bấm Build Planner ở góc trái trên', 'Click Build Planner at the top left')), h('li', null, T('Chọn ', 'Choose '), h('b', null, 'Tempersmith'))), h('button', { className: 'main small', onclick: done }, T('Đã chọn', 'Done')));
 /** Bảng dùng thử trong trang này nhận cùng dữ liệu với bảng nổi trên game. */
 export const feedDemo = (b, v) => { if (demo?.el.isConnected) { demo.shot(v); demo.feed(b); } };
 export function nearPage({ redraw, game, send, brief, copy }) {

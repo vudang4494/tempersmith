@@ -1,5 +1,5 @@
 // Đọc một build là hiểu ngay: build này đánh thế nào, mỗi mốc level khác gì mốc trước, skill nào nằm ở Weapon Set nào, từng ô đồ cần gì, đủ Strength để cầm hay chưa.
-import { G, GEMS, S, SLOTS, T, h, importBuild, ML } from './common.js';
+import { G, GEMS, HOST, S, SLOTS, T, h, importBuild, ML } from './common.js';
 import { E, holds, needsOf } from './engine.js';
 import { gemPic, itemPic, rarityOf } from './art.js';
 import { ROMAN } from './check.js'; import { guidesIn, takeGuide } from './add-ui.js';
@@ -7,7 +7,7 @@ import { itemText, read } from './pob.js';
 import { modLines } from './doll.js';
 import { say } from './lines-vi.js'; import { glue } from './lines-gram.js';
 import { guideFor, leap, pickStage, pointsOf, stageAt, stagesOf, wordsOf, xmlFrom } from './stages.js';
-import { P2A, big } from './me-ui.js';
+import { P2A, big } from './me-ui.js'; import { N as NOTE, nativeOf, setNative } from './native.js'; import { guideSteps } from './guide-ui.js'; import { zeroOf } from './walk.js';
 
 /** Build có nhiều mốc, hoặc người chơi bảo đây là build mẫu: đọc như một bài hướng dẫn, không phải như nhân vật cần cứu. */
 export const isGuide = ch => ch.guide ?? (ch.stages?.length > 1);
@@ -62,12 +62,21 @@ export const setsUsed = info => [1, 2, 3].filter(k => k === 1 || Object.keys(inf
 export const HAND = { 2: ' Swap', 3: ' Set 3' };
 const holding = (gear, a, b) => { const n = p => gear?.[p] && (/UNIQUE|RELIC/.test(gear[p].rarity) ? gear[p].name.split(', ')[0] : gear[p].base); return and([n(a), n(b)].filter(Boolean)); };
 
+// ---------- Chơi build này trong game ----------
+/** Đưa build vào Build Planner của PoE2, rồi cho xem trước: tới level nào thì bấm điểm nào. */
+function playBox(C) {
+  const { ch, g, o } = C; if (g !== 'poe2') return ''; const n = nativeOf(), on = n.on && n.id === ch.id, Z = zeroOf(ch, o.redraw), next = Z ? Z.list.filter(q => q.main && q.k !== 's').slice(0, 6) : [], ready = on && (n.done === ch.id || NOTE.who === ch.id) && !NOTE.err;
+  const start = h('button', { className: 'main', onclick: () => { setNative({ on: true, id: ch.id, done: null }); o.redraw(); } }, T('Chơi build này từ level 1', 'Play this build from level 1'));
+  return h('section', { className: `playbox${ready ? ' on' : ''}` }, h('h3', null, !HOST ? T('Chơi build này trong game', 'Play this build in game') : ready ? n.seen ? T('Game đang dẫn bạn chơi build này', 'The game is guiding you through this build') : T('Bật trong game, một lần thôi', 'Turn it on in game, once') : on ? T('Đang đưa vào game', 'Sending it to the game') : T('Để game dẫn từ level 1', 'Let the game guide you from level 1')),
+    !HOST ? h('p', { className: 'dim' }, T('Bản Windows đưa build này thẳng vào Build Planner của game: cây passive tự sáng theo level.', 'The Windows app sends this build to the in-game Build Planner: the passive tree lights up level by level.')) : NOTE.err && on ? h('p', { className: 'caution' }, NOTE.err) : ready ? n.seen ? h('p', null, T('Điểm nên bấm tự hiện khi bạn tới level đó, kể cả lúc app đang tắt.', 'Each point appears when you reach its level, even with the app closed.')) : guideSteps(() => { setNative({ seen: true }); o.redraw(); }) : on ? h('progress', null) : h('p', { className: 'dim' }, T('Cây passive thật sáng điểm nên bấm theo từng level. Gemcutting và ô đồ cũng được đánh dấu.', 'The real passive tree lights up the next point at every level. Gemcutting and gear slots are marked too.')), HOST && !on ? start : '',
+    next.length ? h('ol', { className: 'ahead1' }, next.map(q => h('li', null, h('b', null, `Level ${q.level}`), h('span', null, q.name)))) : '');
+}
 // ---------- Bảng: cách chơi ----------
 export function guidePane(C) {
   const { ch, g, info, base, o } = C, B = bookOf(ch, o.redraw), text = B ? guideFor(B.words, B.stage, S.lang) : [], main = info?.skills.find(s => s.i === info.main), diff = change(B, g), onTree = i => !E.names || E.map?.nodes.some(q => q[0] === i), n = B?.pts0 && E.map ? B.pts.all.filter(i => !B.pts0.all.includes(i) && onTree(i)).length : B?.pts0 ? -1 : 0; /* điểm ascendancy không tính vào đây */
   const rows = text.flatMap(t => t.split('\n')).map(l => l.trim()).filter(Boolean).map(l => /^([^:]{2,26}):\s*(.+)$/.exec(l)?.slice(1) || ['', l]), sets = splitSets(info);
   const auto = !rows.length && info ? [main ? [T('Đánh bằng', 'Attacks with'), `${main.name}${base?.dps > 0 ? T(`, ${big(base.dps)} damage mỗi giây`, `, ${big(base.dps)} damage per second`) : ''}`] : null, ...(sets ? setsUsed(info).map(w => { const it = w === 1 ? holding(info.gear, 'Weapon 1', 'Weapon 2') : holding(info.gears?.[w], `Weapon 1${HAND[w]}`, `Weapon 2${HAND[w]}`), use = [...new Set(info.skills.filter(s => s.sets?.includes(w)).map(s => s.name))]; return it || use.length ? [`Weapon Set ${roman(info, w)}`, `${it || T('để trống', 'empty')}${use.length ? T(`. Dùng cho ${and(use)}`, `. Used by ${and(use)}`) : ''}`] : null; }) : [[T('Vũ khí', 'Weapon'), holding(info.gear, 'Weapon 1', 'Weapon 2') || T('chưa có', 'none')]])].filter(Boolean) : [];
-  return [h('dl', { className: 'howplay' }, [...rows, ...auto].map(([k, v]) => h('div', null, k ? h('dt', null, k) : '', h('dd', null, v)))),
+  return [playBox(C), h('dl', { className: 'howplay' }, [...rows, ...auto].map(([k, v]) => h('div', null, k ? h('dt', null, k) : '', h('dd', null, v)))),
     diff.length || n ? h('section', { className: 'newhere' }, h('h3', null, T(`Mới so với mốc ${B.before.name.replace(/^(?:level|lvl?)\.?\s*/i, '')}`, `New since ${B.before.name}`)), h('ul', { className: 'plainlist' }, diff.map(t => h('li', null, t)), n ? h('li', null, n > 0 ? T(`Lấy thêm ${n} điểm passive. `, `Take ${n} more passive points. `) : T('Lấy thêm điểm passive. ', 'Take more passive points. '), h('button', { className: 'link', onclick: () => o.go('me', 'tree') }, T('Xem từng bước trên cây', 'See them on the tree'))) : '')) : '',
     B?.words.notes ? h('details', { className: 'extra' }, h('summary', null, T('Ghi chú gốc của người làm build', "The author's own notes")), h('div', { className: 'anote' }, B.words.notes)) : ''];
 }
@@ -118,5 +127,5 @@ export function followPane(C) {
   return [h('p', null, T('Đang theo ', 'Following '), pick || h('b', null, F.guide.name), F.stage ? T(`, mốc ${F.stage}.`, `, stage ${F.stage}.`) : '.'),
     h('section', null, h('h3', null, T('Điểm passive', 'Passive points')), n || off ? h('p', null, n ? T(`Còn ${n} điểm của build chưa lấy. `, `${n} points of the build are not taken yet. `) : '', off ? T(`${off} điểm đang có không nằm trong build. `, `${off} of your points are not in the build. `) : '', h('button', { className: 'link', onclick: () => o.go('me', 'tree') }, T('Xem từng bước trên cây', 'See them on the tree'))) : h('p', { className: 'dim' }, T('Đã đúng theo build.', 'Matches the build.'))),
     h('section', null, h('h3', null, 'Gem'), gems.length ? h('ul', { className: 'plainlist' }, gems.map(([k, t]) => h('li', null, h('b', null, k), `: ${t}.`))) : h('p', { className: 'dim' }, T('Đã đúng theo build.', 'Matches the build.'))),
-    h('section', null, h('h3', null, T('Đồ', 'Gear')), gear.length ? h('ul', { className: 'plainlist' }, gear.map(([p, w, now]) => h('li', null, h('button', { className: 'link', onclick: () => to({ k: 'slot', id: p }) }, slotName(p)), now ? T(`: build đeo ${w}, bạn đang đeo ${now}.`, `: the build wears ${w}, you wear ${now}.`) : T(`: build đeo ${w}, bạn đang để trống.`, `: the build wears ${w}, yours is empty.`)))) : h('p', { className: 'dim' }, T('Đủ món Unique của build. Đồ Rare thì xem tab Nên làm.', 'You have its uniques. For rares, see What to do.')))];
+    h('section', null, h('h3', null, T('Đồ', 'Gear')), gear.length ? h('ul', { className: 'plainlist' }, gear.map(([p, w, now]) => h('li', null, h('button', { className: 'link', onclick: () => to({ k: 'slot', id: p }) }, slotName(p)), now ? T(`: build đeo ${w}, bạn đang đeo ${now}.`, `: the build wears ${w}, you wear ${now}.`) : T(`: build đeo ${w}, bạn đang để trống.`, `: the build wears ${w}, yours is empty.`)))) : h('p', { className: 'dim' }, T('Đủ món Unique của build. Đồ Rare thì xem tab Nâng đồ.', 'You have its uniques. For rares, see Upgrades.')))];
 }

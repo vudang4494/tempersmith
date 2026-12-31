@@ -9,8 +9,8 @@ import { blows, tierFor } from './maps.js';
 import { judge, margin, placeOf } from './diary.js';
 import { rankAll, stringFor } from './map-ui.js';
 import { uniqueUrl } from './trade.js';
-import { leader, pathOf, picture, spotOn, took, trail } from './walk.js';
-import { N as NOTE, nativeOf, planFile } from './native.js'; import { boonsLeft, howTo } from './boons.js';
+import { leader, pathOf, picture, spotOn, took, trail, zeroOf } from './walk.js';
+import { N as NOTE, nativeOf, planFile, startFile } from './native.js'; import { modLines, wearing } from './doll.js'; import { rarityOf } from './art.js'; import { boonsLeft, howTo } from './boons.js';
 import { lacking, outfitOf, vendorAll } from './outfit.js';
 import { followOf, isGuide, nameOf } from './read-ui.js';
 import { SLOT } from './plan.js';
@@ -78,12 +78,34 @@ function lootBox(g) { const o = lootOf(), l = lastLoot(), snap = priceSnap(g), p
 const lead0 = (ch, again) => { const m = leader(ch), F = m && m !== ch && !isGuide(ch) ? followOf(ch, again) : null; return F?.guide === m ? F : null; };
 /** Phần thưởng vĩnh viễn: ở khu đang đứng, và những cái chắc chắn đã bỏ sót (lần nhập gần nhất đã qua khu đó mà cây chưa có). */
 export function boonsOf(ch) {
-  if (ch.game !== 'poe2') return { here: [], missed: [] }; const act = ACT(ch), A = G.poe2.foes.areas, was = ch.statsAt || ch.level, L = boonsLeft(holds(ch) ? E.names : null, ch.boons || []).map(b => ({ k: b.k, z: b.z, a: b.a, get: b.get, how: howTo(b), at: areaName('poe2', { id: b.z }), sure: b.sure, lv: A[b.z]?.l || 0 }));
+  if (ch.game !== 'poe2') return { here: [], missed: [] }; const act = ACT(ch), A = G.poe2.foes.areas, was = ch.statsAt || ch.level, L = boonsLeft(holds(ch) && !running(ch) ? E.names : null, ch.boons || []).map(b => ({ k: b.k, z: b.z, a: b.a, get: b.get, how: howTo(b), at: areaName('poe2', { id: b.z }), sure: b.sure, lv: A[b.z]?.l || 0 }));
   return { here: ch.area ? L.filter(b => b.z === ch.area.id) : [], missed: L.filter(b => b.sure && b.z !== ch.area?.id && (!act || b.a <= act) && b.lv + 4 <= was) };
+}
+const HURT = ['Slam', 'Strike', 'Projectile', 'Area', 'SummonsTotem'], ELEM = ['Fire', 'Cold', 'Lightning', 'Chaos', 'Physical'], FIRST = ['Spark', 'Flame Wall', 'Ice Nova', 'Contagion', 'Rolling Slam', 'Boneshatter', 'Lightning Arrow', 'Falling Thunder', 'Explosive Spear', 'Whirling Slash', 'Explosive Grenade', 'Fragmentation Rounds', 'Ethereal Knives', 'Furious Slam', 'Sand Scour'];
+/** Skill dùng tạm khi level còn thấp chưa cắt được skill chính: có ngay từ đầu, đúng loại vũ khí build cầm (arm), cùng loại damage, cùng cách đánh. */
+export function earlyFor(name, arm = '') {
+  const D = GEMS.poe2, x = D?.get(name); if (!x || !(x.T > 1)) return null; const at = t => x.set.has(t), minion = at('Minion') || at('CreatesMinion'), own = (x.w || '').split(', ').filter(Boolean), arms = arm && (!own.length || own.includes(arm)) ? [arm] : own, rank = s => { const i = FIRST.indexOf(s.n); return i < 0 ? 99 : i; };
+  const same = s => ELEM.filter(t => at(t) && s.set.has(t)).length * 3 + HURT.filter(t => at(t) && s.set.has(t)).length, fits = s => minion ? s.set.has('CreatesMinion') : at('Attack') ? s.set.has('Attack') && s.set.has('Hit') && (!arms.length || arms.some(w => (s.w || '').includes(w))) : s.set.has('Spell') && !s.set.has('CreatesMinion') && FIRST.includes(s.n);
+  return D.skills.filter(s => s.T === 1 && s !== x && !s.no && !s.set.has('Meta') && !s.set.has('Triggered') && fits(s)).sort((a, b) => same(b) - same(a) || rank(a) - rank(b) || a.n.localeCompare(b.n))[0]?.n || null;
+}
+/** Build mẫu gồm những skill nào, theo thứ tự trong game. */
+const kitOf = ch => { const main = E.info.skills.find(s => s.i === E.info.main)?.name, arm = G.poe2.byName.get(wearing(ch)['Weapon 1']?.base)?.c || ''; return gemsOf(ch, [], null).filter(x => !GEMS.poe2?.get(x.name)?.set?.has('Meta')).map(x => ({ name: x.name, main: x.name === main, sup: x.sup.map(q => q.n), early: x.name === main ? earlyFor(main, arm) : null })); };
+/** Đang chơi build mẫu này từ level 1. */
+export const running = ch => !!ch && ch.game === 'poe2' && isGuide(ch) && nativeOf().id === ch.id;
+/** Việc nên làm ở đúng level đang chơi: điểm của level này, gem vừa cắt được, mốc kế tiếp. Không lấy số đo của nhân vật mẫu, vì người chơi chưa có đồ đó. */
+export function runOf(ch, again = () => {}) {
+  const ids = gameIds(again), Z = ids && zeroOf(ch, again); if (!Z) return null; const level = ch.run?.level || 1, on = Z.list.filter(q => !q.until || q.until >= level), pts = on.filter(q => q.level === level), next = on.find(q => q.level > level && q.main && q.k !== 's'), K = kitOf(ch).map(x => ({ ...x, at: ids.at.get(x.name) || 1 })), main = K.find(x => x.main), fresh = K.filter(x => x.at <= level && x.at > 1).sort((a, b) => b.at - a.at)[0], soon = K.filter(x => x.at > level).sort((a, b) => a.at - b.at)[0];
+  return { level, who: ch.run?.name || '', pts: pts.map(q => ({ name: q.name, k: q.k, set: q.set })), out: Z.list.filter(q => q.until === level - 1).map(q => q.name), next: next && { name: next.name, level: next.level }, early: main?.early && main.at > level ? { name: main.early, until: main.at, main: main.name } : null, gem: fresh && level - fresh.at < 3 ? { name: fresh.name } : null, soon: soon && { name: soon.name, level: soon.at } };
+}
+/** Build mẫu thành đường đi từ level 1. */
+function startOf(ch, again) {
+  const ids = gameIds(again), path = ids && zeroOf(ch, again); if (!path?.list.length) return null; const W = wearing(ch);
+  const skills = kitOf(ch), gear = Object.entries(SLOT).map(([, p]) => { const it = W[p]; return it && { p, unique: rarityOf(it) === 'unique' ? it.name : null, base: it.base, lines: modLines(it.text.split('\n').filter(l => !/ \((?:implicit|rune)\)$/.test(l)).join('\n')) }; }).filter(Boolean);
+  return startFile({ title: ch.name, asc: E.info.asc, flip: E.info.flip || 0, path, skills, gear, ids });
 }
 /** Nội dung file dẫn đường cho Build Planner trong game. null: nhân vật chưa sẵn sàng, lần sau ghi. */
 export function fileFor(ch, again = () => {}) {
-  if (!ch || ch.game !== 'poe2' || !ch.code || !holds(ch) || E.at !== 'ready') return null; const P = planOf(ch), ids = P.base && gameIds(again), path = ids && trail(ch, P.p.taste, again); if (!path || path.wait && !path.list.length) return null; const steps = stepsOf(ch, P), fol = lead0(ch, again), by = i => steps.find(s => s.id === i);
+  if (!ch || ch.game !== 'poe2' || !ch.code || !holds(ch) || E.at !== 'ready') return null; if (isGuide(ch)) return startOf(ch, again); const P = planOf(ch), ids = P.base && gameIds(again), path = ids && trail(ch, P.p.taste, again); if (!path || path.wait && !path.list.length) return null; const steps = stepsOf(ch, P), fol = lead0(ch, again), by = i => steps.find(s => s.id === i);
   const skills = gemsOf(ch, steps, fol).filter(x => !GEMS.poe2?.get(x.name)?.set?.has('Meta')) /* Build Planner của game chưa nhận meta gem */.map(x => ({ ...x, more: x.todo.map(by).filter(c => c?.kind === 'support' && !c.old).map(c => ({ n: c.name, dmg: c.dmg })) })), slots = outfitOf(ch, P, { steps, want: fol ? wantOf(fol, ch.game) : {} }).map(x => ({ ...x, uniq: x.todo.map(by).find(c => c?.kind === 'swap' && c.link)?.name || null }));
   return planFile({ who: ch.name, level: ch.level, asc: E.info.asc, flip: E.info.flip || 0, own: [...E.names.values()].filter(n => n.on && !n.quest).map(n => [n.i, n.set || 0]), path, skills, slots, ids });
 }
@@ -92,9 +114,10 @@ export function brief({ game = null, pulse = null, recent = [], again = () => {}
   const ch = playing(game?.game), dock = S.dock || {}; if (!ch) return { lang: S.lang, g: game?.game, none: true, dock };
   const g = ch.game, camp = !!ACT(ch), base = { lang: S.lang, g, dock, trade: S.tradeIn || 'game', host: !!HOST, watch: !!S.watch, log: !!S.log?.on, unsure: !ch.ign, ask: S.ask?.game === g ? { name: S.ask.name, cls: S.ask.cls, level: S.ask.level } : null, who: { id: ch.id, name: ch.name, kind: kindOf(ch), level: ch.level }, face: heroUrl(g, holds(ch) ? E.info?.asc || ch.asc : ch.asc, ch.cls), others: S.chars.filter(c => c !== ch && c.game === g && !c.blank).slice(-6).map(c => ({ id: c.id, name: c.name, kind: kindOf(c), level: c.level })), recent, pulse, loot: lootBox(g), camp, routes: camp ? [] : bestRoutes(g), money: g === 'poe2' && !camp ? swaps(priceSnap(g)).filter(x => !x.thin && x.rate > 0.05).slice(0, 3).map(x => ({ from: x.from, to: x.to, cost: fmt(x.cost, g), get: fmt(x.get, g), gain: fmt(x.gain, g) })) : [] };
   if (!ch.code) return { ...base, blank: true }; const P = planOf(ch); if (!P.base) return { ...base, wait: E.error && E.at === 'error' ? 'error' : 'load' };
+  const native = g === 'poe2' && HOST ? { on: nativeOf().on, seen: nativeOf().seen, ok: NOTE.at > 0 && !NOTE.err, err: NOTE.err } : null; if (running(ch)) { const run = runOf(ch, again); return { ...base, routes: [], money: [], who: { ...base.who, level: run?.level || 1 }, run: run || { load: true }, steps: [], native, boons: boonsOf(ch) }; }
   const fol = lead0(ch, again);
   const { aim, now, R } = P, d = danger(ch, P), steps = stepsOf(ch, P), sum = steps.length ? P.onRoad ? aim.leg ? T(`Để đủ trâu cho ${spot(aim)}`, `To be ready for ${spot(aim)}`) : T(`Để an toàn ở bậc ${aim.t}`, `To be safe at tier ${aim.t}`) : T(`Đáng tiền nhất trong ${fmt(P.p.budget, g)}`, `Best value within ${fmt(P.p.budget, g)}`) : '';
-  return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P, again, draws), gear: gearOf(ch, P, steps, fol), gems: gemsOf(ch, steps, fol), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '', native: g === 'poe2' && HOST ? { on: nativeOf().on, seen: nativeOf().seen, ok: NOTE.at > 0 && !NOTE.err, err: NOTE.err } : null, boons: boonsOf(ch) };
+  return { ...base, busy: !!(E.scan || E.at === 'loading'), safe: R?.[0]?.leg ? null : P.safe, cap: capOf(g), head: sum, steps, danger: d, tree: treeNext(ch, P, again, draws), gear: gearOf(ch, P, steps, fol), gems: gemsOf(ch, steps, fol), maps: mapStrings(ch, P, again), goal: now ? spot(now) : '', native, boons: boonsOf(ch) };
 }
 
 // ---------- Lệnh từ bảng ----------
@@ -112,7 +135,8 @@ export async function woreIt(text, slot) {
 
 /** Vừa vào một khu, lên level, hay chết: bảng nên nói gì. */
 export function pulseOf(kind, ch) {
-  const at = Date.now(), P = ch.code ? planOf(ch) : null; if (!P?.base) return null;
+  const at = Date.now(); if (running(ch)) { const B = kind === 'zone' && boonsOf(ch).here[0], r = kind === 'run' && runOf(ch); return B ? { k: 'boon', at, tone: 'gold', key: B.k, title: B.get, sub: T(`Có ở khu này: ${B.how}.`, `In this area: ${B.how}.`) } : r ? { k: 'run', at, tone: 'up', title: `Level ${r.level}`, sub: r.gem ? T(`Cắt được ${r.gem.name} rồi. `, `You can cut ${r.gem.name} now. `) : r.pts.length ? T(`Lấy ${r.pts.map(q => q.name).join(', ')}.`, `Take ${r.pts.map(q => q.name).join(', ')}.`) : T('Lấy điểm đang sáng trên cây.', 'Take the point that is lit.') } : { k: 'calm', at }; }
+  const P = ch.code ? planOf(ch) : null; if (!P?.base) return null;
   if (kind === 'town') { const L = ACT(ch) ? outfitOf(ch, P, { steps: stepsOf(ch, P), want: {} }) : [], w = L.find(x => x.rank === 1); if (!w || !vendorAll(L) || at - (ch.townAt || 0) < 6e5) return { k: 'calm', at }; ch.townAt = at; return { k: 'town', at, tone: 'up', title: T('Ghé vendor lọc đồ', 'Check the vendors'), sub: T(`Yếu nhất đang là ${w.name}. Dán chuỗi vào ô tìm, món hợp sẽ sáng lên.`, `Your ${w.name} is the weakest. Paste the string into the search box and good items light up.`) }; }
   if (kind === 'zone') { const d = danger(ch, P), B = boonsOf(ch).here[0]; if (B && (!d || d.tone !== 'bad')) return { k: 'boon', at, tone: 'gold', key: B.k, title: B.get, sub: T(`Có ở khu này: ${B.how}.`, `In this area: ${B.how}.`) }; if (!d?.here) return { k: 'calm', at }; return d.tone === 'ok' ? { k: 'calm', at } : { k: 'zone', at, tone: d.tone, title: T(`Cẩn thận ${d.type}`, `Watch out for ${d.type}`), sub: T(`${d.name}: ${d.who} đánh ${d.blow}, bạn chịu được ${d.n} đòn`, `${d.name}: ${d.who} hits for ${d.blow}, you survive ${d.n} of them`) }; }
   if (kind === 'level') return { k: 'level', at, tone: 'up', title: `Level ${ch.level}` };

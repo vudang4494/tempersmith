@@ -99,9 +99,11 @@ let drawing = null;
 export const drawTree = (add, drop) => send('draw', { add, drop }), nameTree = () => send('names');
 export async function chart(ch) { if (drawing) return drawing; const key = E.key; drawing = send('map').then(m => { if (E.key === key) { E.map = m; paint('map'); } return send('names'); }).then(r => { if (E.key === key) { E.names = new Map(r.N.map(q => [q.i, q])); paint('map'); } }).finally(() => { drawing = null; }); return drawing; }
 let IDS = null, asking = null;
+/** Từ level mấy thì có gem này. Số âm: Tier của support, đổi ra level khu bắt đầu rơi viên Uncut của Tier đó. */
+export const gemAt = v => v < 0 ? [1, 1, 16, 33, 45, 55][Math.min(5, -v)] : Math.max(1, v || 1);
 /** Tên riêng của game cho từng điểm passive, gem, ascendancy. Chỉ PoE2 có, hỏi một lần. null: đang hỏi. */
 export function gameIds(again) {
-  if (IDS) return IDS; if (E.at !== 'ready' || asking) return null; asking = send('ids').then(r => { IDS = { nodes: new Map(r.nodes), gems: new Map(r.gems), asc: new Map(r.asc) }; again(); }, () => {}).finally(() => { asking = null; }); return null;
+  if (IDS) return IDS; if (E.at !== 'ready' || asking) return null; asking = send('ids').then(r => { IDS = { nodes: new Map(r.nodes), gems: new Map(r.gems.map(q => [q[0], q[1]])), at: new Map(r.gems.map(q => [q[0], gemAt(q[2])])), asc: new Map(r.asc) }; again(); }, () => {}).finally(() => { asking = null; }); return null;
 }
 /** Đổi điểm hẳn trên cây của nhân vật này. */
 export async function replant(ch, step) { await tryAll(ch, [step], true); ch.done = [...(ch.done || []), step]; moved(ch); E.map = E.names = null; save(); }

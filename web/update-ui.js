@@ -3,7 +3,7 @@ import { HOST, ME, S, T, api, h, told } from './common.js';
 
 /** have: bản đang chạy; newer: bản mới hơn trên GitHub; ready: bản đã thay xong, chờ mở lại; got/all: byte đã tải; error: lần thử gần nhất hỏng vì sao. */
 export const U = { have: '', newer: '', ready: '', self: false, busy: false, got: 0, all: 0, error: '', at: 0 };
-const bare = v => String(v || '').replace(/^v/, '');
+export const bare = v => String(v || '').replace(/^v/, '');
 export const auto = () => S.autoUpdate !== false;
 
 /** Hỏi có bản mới không. Bật tự cập nhật thì tải luôn. force: người chơi vừa bấm, nên tải cả khi đang tắt tự cập nhật. */

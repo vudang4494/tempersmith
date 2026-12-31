@@ -47,6 +47,27 @@ export function trail(ch, taste, again = () => {}) {
   const up = new Map(); for (let i = now.at ?? 0; B0 && i < B0.length; i++) for (const n of B0[i].pts.all) { const q = E.names.get(n); if (q?.asc && !q.on && !up.has(n)) up.set(n, { i: n, level: B0[i].level || 1 }); }
   return { list: out, up: [...up.values()], free: w.free, src: w.src, wait: w.wait };
 }
+// ---------- Chơi build từ level 1 ----------
+const BOOKS = [10, 12, 21, 28, 34, 44, 47, 47, 56, 59, 63, 64]; // level khu có sách điểm passive trong campaign PoE2, mỗi cuốn 2 điểm (boons.js)
+/** Tới level này thì có bao nhiêu điểm passive, nếu lấy đủ sách trên đường. */
+export const pointsAt = lv => lv - 1 + 2 * BOOKS.filter(b => b <= lv).length;
+const levelFor = n => { let l = 2; while (l < 100 && pointsAt(l) < n) l++; return l; };
+/** Cả đường từ chỗ xuất phát của class tới cây của build, đi lần lượt qua từng mốc: điểm nào ở level nào, và điểm mốc sau bỏ đi thì bỏ ở level nào. stages: [{ level, pts }]. */
+export function fromZero(stages, map, names) {
+  const out = [], up = new Map(), used = [0, 0, 0, 0], cost = () => used[0] + Math.max(used[1], used[2], used[3]); let have = { all: [], set: new Map(), att: new Map() }, low = 1;
+  for (const st of stages) {
+    const steps = leap(have, st.pts, map, names); for (const q of steps.flatMap(s => s.drop)) { const x = out.find(o => o.i === q.i && !o.until); if (x) { x.until = Math.max(x.level, low); used[x.set || 0]--; } }
+    for (const s of steps) { const big = s.goal.k === 's' && s.add.find(q => q.k !== 's') || s.goal; for (const q of s.add) { used[q.set || 0]++; const level = Math.min(st.level || 100, Math.max(low, levelFor(cost()))); out.push({ i: q.i, n: out.length + 1, name: q.name, k: q.k, set: q.set || null, attr: q.attr || null, goal: big.name, main: big.i === q.i, level, until: null, drop: [], dmg: 0, tough: 0 }); } }
+    for (const n of st.pts.all) { const q = names.get(n); if (q?.asc && !up.has(n)) up.set(n, { i: n, level: st.level && stages.length > 1 ? Math.max(low, 1) : 1 }); } have = st.pts; low = st.level || low;
+  }
+  return { list: out, up: [...up.values()], free: 0, src: 'zero', wait: false };
+}
+let zero = { k: '' };
+/** Đường của một build mẫu đang mở, đọc một lần cho mỗi mã. null: chưa đọc xong. */
+export function zeroOf(ch, again = () => {}) {
+  if (!holds(ch) || E.at !== 'ready') return null; if (!E.map || !E.names) { chart(ch).then(again, () => {}); return null; } const k = `${ch.id}|${ch.rev || 0}|${ch.code?.length}`; if (zero.k === k) return zero.v; const mine = zero = { k, v: null }, map = E.map, names = E.names;
+  xmlFrom(ch.code).then(xml => { const L = stagesOf(xml).list; mine.v = fromZero(L.length ? L.map(s => ({ level: s.level, pts: pointsOf(xml, s.spec) })) : [{ level: null, pts: pointsOf(xml) }], map, names); again(); }, () => {}); return null;
+}
 /** Người chơi đã bấm các điểm này trong game. Bảng đổi ngay; Path of Building nhận gộp sau một nhịp. */
 export function took(ch, ids, taste, done = () => {}) {
   const P = pathOf(ch, taste); if (!P) return; const L = P.steps.flatMap(s => s.add.map(q => ({ q, s }))).filter(x => ids.includes(x.q.i)); if (!L.length) return; for (const { q } of L) now.gone.add(q.i);

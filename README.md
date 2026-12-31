@@ -14,7 +14,7 @@ Upgrade planner and crafting assistant for **Path of Exile 1 and 2** Hardcore on
 
 ## One figure, one panel
 
-The app has five sections: Character, Craft, Prices, New build and Path of Building. Each page has one place.
+The app has five sections: Character, Craft, Prices, Builds and Path of Building. Each page has one place.
 
 - **Your character stands in the middle**, laid out like the inventory in the game. The Life globe is full when you are tough enough for the map tier or act boss you aim for. The number inside is how many hits you survive.
 - **Click anything to see only that.** A piece of gear: what it does, how to improve it, what to look for. A skill: its supports and which swap is stronger. The Life globe: every damage type. The Mana globe: what your skills cost and when you run dry. Click nothing and the panel is your list of things to do.
@@ -121,6 +121,8 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 - **The real passive tree lights up the points to take.** Points you can take now show first; later ones appear at the level where you get them, even when the app is closed. Hover a point to read its number and what it leads to.
 - **Gemcutting marks the gems and supports to cut**, including swaps that measure better on your character.
 - **Your gear slots carry a note** with the modifiers to look for and which slot to replace first.
+
+**Starting a new character?** Open *Builds*, choose one and press **Play this build from level 1**. The app orders the whole tree from the class start to the finished build, one step per level, and puts it in the game: passives with the level you get them, points to refund when a later stage drops them, each gem from the level you can cut it, lower support tiers until then, and a skill to fight with before the main one is available. F4 shows the same for your current level. Import the character later and it keeps following that build.
 
 The file is `Documents\My Games\Path of Exile 2\BuildPlanner\Tempersmith.build`. The app touches no other file there, and turning the guide off removes it.
 

@@ -14,7 +14,7 @@ Lập kế hoạch nâng nhân vật và trợ lý craft cho **Path of Exile 1 v
 
 ## Một nhân vật, một bảng
 
-App có năm mục: Nhân vật, Craft, Giá, Build mới, Path of Building. Mỗi trang chỉ có một chỗ.
+App có năm mục: Nhân vật, Craft, Giá, Chọn build, Path of Building. Mỗi trang chỉ có một chỗ.
 
 - **Nhân vật đứng giữa**, đồ xếp như bảng đồ trong game. Bình máu đầy là đủ trâu cho bậc map hay boss act bạn đang nhắm. Số trong bình là chịu được mấy đòn.
 - **Bấm vào gì thì chỉ hiện chuyện của thứ đó.** Bấm một món: nó có gì, nâng bằng cách nào, nên tìm món ra sao. Bấm một skill: đang gắn support nào, đổi cái nào mạnh hơn. Bấm bình máu: từng loại sát thương. Bấm bình mana: skill tốn bao nhiêu, bao lâu thì cạn. Không bấm gì thì bảng là việc nên làm.
@@ -107,6 +107,8 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 - **Điểm nên bấm sáng ngay trên cây passive thật.** Điểm lấy được lúc này hiện trước; điểm sau tự hiện khi bạn tới level đó, kể cả lúc app đang tắt. Rê chuột lên điểm để biết nó là điểm thứ mấy và dẫn tới đâu.
 - **Cửa sổ Gemcutting đánh dấu gem và support nên cắt**, gồm cả support đổi vào thì mạnh hơn trên nhân vật của bạn.
 - **Ô đồ có ghi chú** dòng nên tìm và ô nào nên đổi trước.
+
+**Sắp chơi nhân vật mới?** Vào *Chọn build*, chọn một build rồi bấm **Chơi build này từ level 1**. App xếp cả cây từ chỗ xuất phát của class tới build hoàn chỉnh, mỗi level một bước, rồi đưa vào game: điểm nào ở level nào, điểm nào phải bỏ khi sang mốc sau, gem nào cắt được từ level nào, support bậc thấp dùng tạm, và skill để đánh khi chưa cắt được skill chính. F4 hiện đúng việc của level bạn đang đứng. Sau này nhập nhân vật vào thì nó vẫn theo build đó.
 
 File nằm ở `Documents\My Games\Path of Exile 2\BuildPlanner\Tempersmith.build`. App không đụng file nào khác ở đó, tắt phần này thì app xoá file.
 

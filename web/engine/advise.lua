@@ -364,7 +364,9 @@ function API.names() local S, T, r = build.spec, build.spec.tree, {}; for id, n 
 -- Tên riêng mà game dùng cho từng điểm passive, gem và ascendancy: Build Planner trong PoE2 chỉ hiểu các tên này
 function API.ids() local N, K, A = {}, {}, {}
   for id, n in pairs(build.spec.nodes) do if n.stringId and type(id) == 'number' and id < 65536 then N[#N + 1] = { id, n.stringId } end end
-  for _, d in pairs(data.gems) do if d.gameId and d.name then K[#K + 1] = { d.name, d.gameId } end end
+  -- Trùng tên thì lấy viên còn trong game (Tier từ 1). Số thứ ba: level nhân vật cần có để cắt được viên đó, support thì là Tier
+  local by = {}; for _, d in pairs(data.gems) do if d.gameId and d.name then local o = by[d.name]; if not o or (o.Tier or 0) < 1 and (d.Tier or 0) >= 1 then by[d.name] = d end end end
+  for name, d in pairs(by) do local ge, t = d.grantedEffect, d.Tier or 0; local L = ge and not ge.support and ge.levels and ge.levels[math.max(1, t)]; K[#K + 1] = { name, d.gameId, ge and ge.support and -t or L and num(L.levelRequirement) or 0 } end
   for _, c in pairs(build.spec.tree.classes) do for _, x in pairs(c.classes or {}) do if x.name and x.internalId then A[#A + 1] = { x.name, x.internalId } end end end
   return { nodes = N, gems = K, asc = A } end
 -- Lựa chọn của điểm thuộc tính: số thứ tự, hoặc tên thuộc tính khi đường đi lấy từ một build mẫu

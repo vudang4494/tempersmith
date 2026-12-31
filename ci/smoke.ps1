@@ -186,6 +186,11 @@ $q = MainButton (Rect) -Last; Tap $q[0] $q[1]; Start-Sleep 7; Shot "11-profile.p
 $w = [W.U]::GetForegroundWindow(); if ($w -eq [W.U]::FindWindow([NullString]::Value, "Tempersmith")) { Shot "error.png"; throw "Trang nhan vat khong mo" }; $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($w, [ref]$r)
 $q = MainButton ([pscustomobject]@{ X = $r.L; Y = $r.T; W = $r.R - $r.L; H = $r.B - $r.T }); Tap $q[0] $q[1]; Start-Sleep 8; Shot "11-imported.png"
 $st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; $c = $st.chars | Where-Object { $_.ign -eq "Bua_Thu" }; if (-not $c -or -not $c.code) { Shot "error.png"; throw "Bam Copy PoB code ma app khong nhan" }; "Da nhap $($c.name), level $($c.level), league $($c.from.title)"
+# Chọn một build rồi bấm Chơi build này: file trong game đổi thành đường đi từ level 1, và nhân vật mới lên level thì app biết
+Go dung '' 5; $q = MainButton (Rect); Tap $q[0] $q[1]; foreach ($i in 1..40) { Start-Sleep 2; $g2 = Get-Content -Raw $guide | ConvertFrom-Json; if ($g2.description -match "from level 1") { break } }; Start-Sleep 2; Shot "12-play-build.png"
+$low = @($g2.passives | Where-Object { $_.level_interval -and $_.level_interval[0] -le 5 }); "Choi tu level 1: $($g2.description) $($g2.passives.Count) diem, $($low.Count) diem truoc level 6, $($g2.skills.Count) skill"; if ($g2.description -notmatch "from level 1" -or $low.Count -lt 3 -or $g2.skills.Count -lt 1) { Shot "error.png"; throw "Chua ghi duong di tu level 1" }
+$st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; $c = $st.chars | Where-Object { $_.id -eq $st.native.id }; Add-Content $log "2026/12/23 09:20:00 2200 2caa05ff [INFO Client 1] : Tan_Thu ($($c.cls)) is now level 2"; Start-Sleep 4; Shot "12-play-level2.png"
+$st = Get-Content -Raw "$env:APPDATA\Tempersmith\state.json" | ConvertFrom-Json; $c = $st.chars | Where-Object { $_.id -eq $st.native.id }; "Dang choi: $($c.run.name) level $($c.run.level)"; if ($c.run.level -ne 2) { Shot "error.png"; throw "Nhan vat moi len level ma app khong biet" }
 Stop-Process $web
 Stop-Process $p
 "OK"

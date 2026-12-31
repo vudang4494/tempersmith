@@ -9,14 +9,14 @@ import { gemVi, skillVi } from './gem-vi.js'; import { openGem } from './gem-ui.
 import { alikeUrl, tradeUrl, uniqueUrl, upgradeUrl } from './trade.js'; import { heldBack, wearsOf } from './unique.js';
 import { inBook, showUnique, uniqueModes, uniquePane } from './unique-ui.js'; import { showWay, treePane } from './tree-ui.js'; import { levelBox, rareBox } from './level-ui.js';
 import { accountBox, againBox } from './account-ui.js'; import { howto, pasteCode, samples } from './add-ui.js'; import { LEGAL } from './menu.js';
-import { HAND, bookOf, followOf, followPane, gearPane, guidePane, guidesFor, inStock, isGuide, roman, setsUsed, skillsPane, splitSets, stageBar, stepsOf } from './read-ui.js'; import { leap } from './stages.js';
+import { HAND, bookOf, followOf, followPane, gearPane, guidePane, guidesFor, inStock, isGuide, roman, setsUsed, skillsPane, splitSets, stageBar, stepsOf } from './read-ui.js'; import { leap } from './stages.js'; import { ACT } from './brief.js'; import { makeBoard } from './dock-ui.js'; import { forChar } from './new-ui.js';
 
 /** Bảng bên phải đang nói về cái gì. null: việc nên làm. */
 let at = null, tab = {}, wset = 1, held2 = '', side = 'up', long = false, drag = false, last = { on: '', y: 0 };
 const MOST = 5, top = g => priceSnap(g).divine * 25, X = (b, g) => Math.log(b) / Math.log(top(g)), money = (x, g) => Math.exp(x * Math.log(top(g)));
 const slotName = p => { const q = SLOTS.find(([k]) => k === P2A[p]); return q ? T(q[1], q[2]) : T('Jewel trên cây', 'Jewel on the tree'); };
 /** Các tab của bảng bên phải. Build mẫu mở ở cách chơi, nhân vật của mình mở ở việc nên làm. */
-const tabsOf = ch => isGuide(ch) ? [['read', T('Cách chơi', 'How to play')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ['do', T('Nâng thêm', 'Go further')]] : [['do', T('Nên làm', 'What to do')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ...(guidesFor(ch).length || inStock(ch).length ? [['follow', T('Theo build', 'Follow')]] : [])];
+const tabsOf = ch => isGuide(ch) ? [['read', T('Cách chơi', 'How to play')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ['do', T('Nâng thêm', 'Go further')]] : [...(ACT(ch) ? [['now', T('Bây giờ', 'Now')]] : []), ['do', T('Nâng đồ', 'Upgrades')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ...(guidesFor(ch).length || inStock(ch).length ? [['follow', T('Theo build', 'Follow')]] : [])];
 const tabNow = ch => { const L = tabsOf(ch), k = tab[ch.id]; return L.some(q => q[0] === k) ? k : L[0][0]; };
 const HOME = { slot: 'gear', skill: 'skills', step: 'do', check: 'do' };
 /** Mở thẳng một thứ trên màn này từ chỗ khác trong app. */
@@ -37,7 +37,7 @@ export function mePage(o) {
     C.list = P.list(); const S1 = drag ? { ex: null, sum: { dmg: C.list.reduce((a, c) => a + c.dmg, 0), tough: C.list.reduce((a, c) => a + c.tough, 0) }, cost: C.list.reduce((a, c) => a + c.cost, 0), key: '' } : settle(ch, P, C.list, o.redraw); Object.assign(C, S1); const free = gift(D); C.L = [...(free ? [{ ...free, free: true }] : []), ...fold(C.list)];
     C.runs = base && !drag ? maps(ch, P, C.list, C.key, C.ex, o) : ''; figure(stage, C); return C;
   };
-  paint(); const now = tabNow(ch), pages = { do: () => planPane(C, paint), read: () => guidePane(C), skills: () => skillsPane(C, barOf(ch, info)), gear: () => gearPane(C), follow: () => followPane(C) }, inner = () => ({ step: stepPane, slot: slotPane, skill: skillPane, life: lifePane, mana: manaPane, check: checkPane, char: charPane })[at?.k]?.(C) || pages[now]();
+  paint(); const now = tabNow(ch), pages = { now: () => nowPane(C), do: () => planPane(C, paint), read: () => guidePane(C), skills: () => skillsPane(C, barOf(ch, info)), gear: () => gearPane(C), follow: () => followPane(C) }, inner = () => ({ step: stepPane, slot: slotPane, skill: skillPane, life: lifePane, mana: manaPane, check: checkPane, char: charPane })[at?.k]?.(C) || pages[now]();
   const lit = at ? HOME[at.k] || '' : now; pane.append(h('nav', { className: 'ptabs', 'aria-label': T('Nội dung bảng', 'Panel sections') }, tabsOf(ch).map(([k, n]) => h('button', { 'aria-current': k === lit ? 'true' : null, onclick: () => { tab[ch.id] = k; at = null; o.redraw(); } }, n))), h('div', { className: 'pbody' }, [inner()].flat(3).filter(Boolean)));
   /* Vẽ lại mà bảng bên phải không nhảy chỗ */
   const on = JSON.stringify([ch.id, ch.stage, at, now]), was = document.querySelector('.hqp'), body = pane.querySelector('.pbody'); if (was) last = { on: was.dataset.on, y: was.querySelector('.pbody')?.scrollTop || 0 }; pane.dataset.on = on; if (last.on === on) queueMicrotask(() => { body.scrollTop = last.y; });
@@ -63,7 +63,7 @@ const tasteOf = (ch, p, o) => h('div', { className: 'taste', role: 'group', 'ari
 const seen = new Set(), isNew = k => !seen.has(k) && !!seen.add(k);
 /** Vẽ nhân vật: câu trả lời, đồ đang mặc, hai bình và thanh skill. Gọi lại được nhiều lần khi kế hoạch đổi. */
 function figure(stage, C) {
-  const { ch, g, P, info, base, W, L, to } = C, now = P.now, S0 = E.scan && holds(ch) ? E.scan : null, marks = new Map(), quiet = isGuide(ch) && tabNow(ch) !== 'do'; if (!quiet) L.slice(0, long ? 99 : MOST).forEach((c, i) => { if (c.slot && !marks.has(c.slot)) marks.set(c.slot, { n: i + 1, fresh: isNew(`${ch.id}|${c.slot}`), text: title(c), card: c.kind === 'swap' ? () => wantCard(c, g) : null }); });
+  const { ch, g, P, info, base, W, L, to } = C, now = P.now, S0 = E.scan && holds(ch) ? E.scan : null, marks = new Map(), here = tabNow(ch) === 'now' && !at, quiet = here || isGuide(ch) && tabNow(ch) !== 'do'; if (here) for (const x of C.o.brief().gear?.slots || []) if (x.rank) marks.set(x.p, { n: x.rank, text: '' }); if (!quiet) L.slice(0, long ? 99 : MOST).forEach((c, i) => { if (c.slot && !marks.has(c.slot)) marks.set(c.slot, { n: i + 1, fresh: isNew(`${ch.id}|${c.slot}`), text: title(c), card: c.kind === 'swap' ? () => wantCard(c, g) : null }); });
   const low = base && now ? weakest(guard(shift(base, now.by, g), now.blow)) : null, need = now?.need || 1, full = n => Math.max(0.04, Math.min(1, n / need)), after1 = C.ex && now ? weakest(guard(shift(C.ex, now.by, g), now.blow)).n : null;
   const two = g === 'poe2' && splitSets(info), W2 = two && wset > 1 ? { ...W, 'Weapon 1': other(info, g, 1), 'Weapon 2': other(info, g, 2) } : W; if (two && wset > 1) for (const k of ['Weapon 1', 'Weapon 2']) { marks.delete(k); if (!W2[k]) delete W2[k]; } C.W2 = W2;
   const gear = doll(ch, W2, { marks, sockets: info?.jewels || null, chosen: at?.k === 'slot' ? at.id : null, pick: p => { if (two && wset > 1 && p.startsWith('Weapon')) return; to({ k: 'slot', id: p }); }, wset: two ? wset : 0, sets: two ? setsUsed(info).map(k => [k, roman(info, k)]).sort((a, b) => a[1].length - b[1].length) : [], onSet: n => { wset = n; C.o.redraw(); } }); if (!quiet && S0?.at === 'slots' && S0.slot) gear.querySelector(`[data-slot="${S0.slot}"]`)?.classList.add('testing');
@@ -128,6 +128,16 @@ function planPane(C, paint) {
     ch.done?.length ? h('p', { className: 'dim' }, T(`Đã làm ${ch.done.length} việc. `, `${ch.done.length} done. `), h('button', { className: 'link', onclick: () => { undoAll(ch); o.redraw(); } }, T('Tính lại từ đầu', 'Start over'))) : '', ch.skip?.length ? h('p', { className: 'dim' }, T(`Bỏ qua ${ch.skip.length} món. `, `${ch.skip.length} skipped. `), h('button', { className: 'link', onclick: () => { ch.skip = []; again(); save(); o.redraw(); } }, T('Xét lại', 'Consider again'))) : '', lived(ch, R, o));
   return [goal ? h('header', { className: 'ph' }, goal) : '', purse, working(ch, D, o), fix, body, D?.live ? '' : foot];
 }
+// ---------- Bây giờ ----------
+let live = null;
+/** Đúng danh sách của bảng F4, nằm ngay trong trang: việc cần làm ở level này, khu này. */
+function nowPane({ ch, g, o }) {
+  if (!live) live = makeBoard(h('div', { className: 'dock flat1' }), { send: o.send, copy: o.copy, flat: true }); live.feed({ ...o.brief(), pulse: null }); const F = guidesFor(ch).find(c => c.id === ch.follow);
+  return [h('div', { className: `lead2${F ? ' on' : ''}` }, h('span', null, F ? [T('Đang theo build ', 'Following '), h('b', null, F.name)] : T('Chưa theo build nào. App tự đo từng điểm.', 'No build chosen. The app measures each point itself.')), h('button', { className: F ? 'link' : 'main small', onclick: () => { forChar(ch); o.go('new'); } }, F ? T('Đổi build', 'Change') : T('Chọn build', 'Choose a build'))), live.el];
+}
+/** Trang này đang vẽ danh sách đó. */
+export const nowOpen = () => !!live?.el.isConnected;
+export const feedNow = (b, v) => { if (nowOpen()) { live.shot(v); live.feed({ ...b, pulse: null }); } };
 const byId = (C, id) => C.L.find(c => idOf(c) === id) || (() => { const c = C.D?.good?.find(x => idOf(x) === id); return c && { ...c, all: [c] }; })();
 /** Một việc: món đang mặc, món thay vào, được gì, mất gì, giá và các nút. */
 function stepPane(C) {
@@ -198,7 +208,10 @@ function working(ch, D, o) {
 
 // ---------- Chưa có nhân vật ----------
 function welcome(ch, o) {
-  const none = ch.code && !packed(ch.game); return h('div', { className: 'hello' }, h('div', { className: 'taste', role: 'group', 'aria-label': 'Language' }, [['vi', 'Tiếng Việt'], ['en', 'English']].map(([v, n]) => h('button', { 'aria-pressed': String(S.lang === v), onclick: () => { if (S.lang !== v) speak(v); save(); o.redraw(); } }, n))),
-    h('h1', null, T('Nhân vật của bạn chết vì đâu, và nên mua gì trước?', 'What kills your character, and what should you buy first?')), h('p', { className: 'lead' }, none ? T('Chưa có gói Path of Building cho game này nên app chưa tính được nhân vật. Các trang khác vẫn dùng được.', 'There is no Path of Building package for this game yet. The other pages still work.') : T('Đưa nhân vật vào. App mặc thử hàng nghìn món lên đúng nhân vật đó rồi chỉ ra món nào đáng tiền nhất.', 'Add your character. The app tries thousands of changes on it and shows which are worth the money.')),
-    accountBox(o), h('details', { className: 'how1' }, h('summary', null, T('Có sẵn mã, link pobb.in hoặc file Path of Building', 'I have a code, a pobb.in link or a Path of Building file')), pasteCode(o.redraw, 2), howto()), samples(o.redraw), h('p', { className: 'dim' }, T('Chưa chơi hoặc vừa chết? ', 'Starting fresh or just died? '), h('button', { className: 'link', onclick: () => o.go('new') }, T('Dựng nhân vật từ số 0', 'Build a character from scratch'))), h('p', { className: 'legal' }, LEGAL));
+  const none = ch.code && !packed(ch.game), fresh = g => { S.shelf = { ...S.shelf, game: g, q: g === 'poe2' ? 'start' : S.shelf?.q || 'hard' }; save(); o.go('new'); };
+  return h('div', { className: 'hello' }, h('div', { className: 'taste', role: 'group', 'aria-label': 'Language' }, [['vi', 'Tiếng Việt'], ['en', 'English']].map(([v, n]) => h('button', { 'aria-pressed': String(S.lang === v), onclick: () => { if (S.lang !== v) speak(v); save(); o.redraw(); } }, n))),
+    h('h1', null, T('Bạn đang ở đâu trong game?', 'Where are you in the game?')), none ? h('p', { className: 'lead' }, T('Chưa có gói Path of Building cho game này nên app chưa tính được nhân vật. Các trang khác vẫn dùng được.', 'There is no Path of Building package for this game yet. The other pages still work.')) : '',
+    h('div', { className: 'two1' }, h('section', null, h('h2', null, T('Đang chơi một nhân vật', 'I already have a character')), h('p', null, T('App chỉ ra cái gì sẽ giết bạn, điểm nào nên lấy và món nào nên đổi trước.', 'The app shows what will kill you, which point to take and which item to replace first.')), accountBox(o), h('details', { className: 'how1' }, h('summary', null, T('Có sẵn mã, link pobb.in hoặc file Path of Building', 'I have a code, a pobb.in link or a Path of Building file')), pasteCode(o.redraw, 2), howto())),
+      h('section', { className: 'fresh1' }, h('h2', null, T('Sắp chơi nhân vật mới', 'I am starting a new one')), h('p', null, T('Chọn một build. PoE2 thì cây passive trong game tự sáng điểm cần lấy, từ level 1.', 'Choose a build. In PoE2 the in-game passive tree lights up what to take, from level 1.')), h('div', { className: 'acts' }, h('button', { className: 'main', onclick: () => fresh('poe2') }, T('Chọn build PoE2', 'PoE2 builds')), h('button', { onclick: () => fresh('poe1') }, T('Chọn build PoE1', 'PoE1 builds'))))),
+    samples(o.redraw), h('p', { className: 'legal' }, LEGAL));
 }
