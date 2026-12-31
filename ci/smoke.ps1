@@ -105,11 +105,13 @@ $game = Start-Process pwsh -ArgumentList "-NoProfile", "-WindowStyle", "Hidden",
 $gh = [W.U]::FindWindow([NullString]::Value, "Path of Exile 2"); if ($gh -eq [IntPtr]::Zero) { Shot "error.png"; throw "Khong mo duoc game gia" }
 function Tap($x, $y) { [void][W.U]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 120; [W.U]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [W.U]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
 function Key($k) { [W.U]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 90; [W.U]::keybd_event($k, 0, 2, [UIntPtr]::Zero); Start-Sleep 1 }
+# Máy thử chỉ có 2 nhân và đang bận tính: đợi bảng tới đúng cỡ, tối đa 12 giây. Mất cú bấm thì vẫn báo lỗi.
+function Board([scriptblock]$ok) { foreach ($i in 1..40) { $r = Rect "Tempersmith board"; if (& $ok $r) { break }; Start-Sleep -Milliseconds 300 }; $r }
 function InGame($step) { if ([W.U]::GetForegroundWindow() -ne $gh) { Shot "error.png"; throw "${step}: game mat quyen dieu khien" } }
 Tap ($scr.Width - 200) ($scr.Height - 200); Start-Sleep 1; InGame "Bam vao game"
 $t = Rect "Tempersmith board"; "The o mep game: $($t | ConvertTo-Json -Compress)"; Shot "9-board-tab.png"
 if ($t.X -ne 0 -or $t.W -gt 60 -or $t.H -lt 100 -or -not $t.Top) { throw "The canh game khong hien dung" }
-Tap ($t.X + 18) ($t.Y + 60); $o = Rect "Tempersmith board"; "Bang mo bang chuot: $($o | ConvertTo-Json -Compress)"; Shot "9-board-open.png"
+Tap ($t.X + 18) ($t.Y + 60); $o = Board { param($r) $r.W -ge 380 }; "Bang mo bang chuot: $($o | ConvertTo-Json -Compress)"; Shot "9-board-open.png"
 if ($o.W -lt 380 -or $o.H -lt 200 -or $o.Y + $o.H -gt $scr.Height) { throw "Bang khong mo khi bam vao the" }; InGame "Bam vao the"
 # Bốn mục: Điểm, Đồ, Gem, Khu
 Tap ($o.X + 54) ($o.Y + 82); Start-Sleep 6; Shot "9-board-tree.png"; InGame "Muc Diem"
@@ -124,10 +126,10 @@ function MainButton($r, [switch]$Last) { $rows = @(for ($y = 40; $y -lt $r.H - 1
   Shot "error.png"; throw "Khong thay nut chinh"
 }
 # Nút Chép chuỗi lọc đồ ở vendor: chữ phải vào clipboard, bảng thu lại thành tin ngắn
-Set-Clipboard -Value "chua chep"; $o = Rect "Tempersmith board"; $q = MainButton $o; Tap $q[0] $q[1]; $clip = Get-Clipboard; $f1 = Rect "Tempersmith board"; "Da chep: $clip, bang: $($f1 | ConvertTo-Json -Compress)"; Shot "9-board-copied.png"
+Set-Clipboard -Value "chua chep"; $o = Rect "Tempersmith board"; $q = MainButton $o; Tap $q[0] $q[1]; $clip = Get-Clipboard; $f1 = Board { param($r) $r.H -le 220 }; "Da chep: $clip, bang: $($f1 | ConvertTo-Json -Compress)"; Shot "9-board-copied.png"
 if ($clip -eq "chua chep" -or $clip -notmatch '^".+"$' -or $clip.Length -gt 250) { throw "Nut Chep khong dua duoc chu vao clipboard" }; if ($f1.H -gt 220) { throw "Chep xong bang phai thu lai" }; InGame "Nut Chep"
-Start-Sleep 8; Key 0x73; $k = Rect "Tempersmith board"; "Bang mo bang F4: $($k | ConvertTo-Json -Compress)"; if ($k.W -lt 380) { Shot "error.png"; throw "F4 khong mo bang" }
-Key 0x73; $k = Rect "Tempersmith board"; if ($k.W -gt 60) { Shot "error.png"; throw "F4 khong thu bang" }
+Start-Sleep 8; Key 0x73; $k = Board { param($r) $r.W -ge 380 }; "Bang mo bang F4: $($k | ConvertTo-Json -Compress)"; if ($k.W -lt 380) { Shot "error.png"; throw "F4 khong mo bang" }
+Key 0x73; $k = Board { param($r) $r.W -le 60 }; if ($k.W -gt 60) { Shot "error.png"; throw "F4 khong thu bang" }
 # Nhặt một Sceptre +4 Level Minion rồi bấm Ctrl+C: cạnh chuột phải hiện giá bán và cách craft thêm. Bấm nút thì trang trade mở ngay trên game
 [void][W.U]::SetCursorPos(420, 330); $loot = "Item Class: Sceptres`r`nRarity: Rare`r`nDoom Call`r`nRattling Sceptre`r`n--------`r`nItem Level: 81`r`n--------`r`n+4 to Level of all Minion Skills`r`n+20% to Fire Resistance"
 [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x43, 0, 0, [UIntPtr]::Zero); Set-Clipboard -Value $loot; Start-Sleep -Milliseconds 120; [W.U]::keybd_event(0x43, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
@@ -148,7 +150,7 @@ $tags = "Tempersmith loot prices"; function Seen { [W.U]::IsWindowVisible([W.U]:
 function Grab { $i = New-Object Drawing.Bitmap $scr.Width, $scr.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i }
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); Key 0x72; Start-Sleep 3; if (Seen) { throw "Chua bat ma van chup man hinh khi bam F3" }
 # Bật ngay trên bảng, ở mục Khu
-Key 0x73; $o = Rect "Tempersmith board"; Tap ($o.X + 376) ($o.Y + 82); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board") -Last; Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
+Key 0x73; $o = Board { param($r) $r.W -ge 380 }; Tap ($o.X + 376) ($o.Y + 82); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board") -Last; Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); $was = Grab; Key 0x72; Start-Sleep 5; if (-not (Seen)) { Shot "error.png"; throw "Bam F3 khong hien gia loot" }; InGame "Xem gia loot"
 $now = Grab; Shot "9-loot-prices.png"; $r = Rect $tags; "Lop gia loot: $($r | ConvertTo-Json -Compress)"; if (-not $r.Top) { throw "Lop gia khong nam tren game" }
 # Cạnh phải của từng nhãn có giá phải có thẻ: đếm điểm ảnh khác trước
