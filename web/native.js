@@ -32,14 +32,14 @@ export function planFile({ who = '', level = 1, asc = '', flip = 0, own = [], pa
 }
 
 // ---------- Ghi ra thư mục của game ----------
-export const N = { at: 0, err: '', points: 0, last: '' }; let timer = 0, busy = false;
+export const N = { at: 0, err: '', last: '', again: 0 }; let timer = 0, busy = false;
 /** on: mặc định bật. seen: người chơi đã chọn Tempersmith trong Build Planner của game. */
 export const nativeOf = () => ({ on: true, seen: false, ...S.native });
 export function setNative(v) { S.native = { ...nativeOf(), ...v }; if ('on' in v) N.last = ''; save(); }
 /** Có việc mới thì ghi sau một nhịp, chỉ khi nội dung thật sự khác. make trả null khi nhân vật chưa sẵn sàng. */
 export function syncNative(make, done = () => {}) {
-  if (!HOST || !nativeOf().on) return; clearTimeout(timer); timer = setTimeout(async () => { if (busy) return syncNative(make, done); let f = null; try { f = make(); } catch (e) { console.warn('native', e.message); } if (!f) return; const text = JSON.stringify(f, null, 1); if (text === N.last) return; busy = true;
-    try { await api(`desk/poe2?op=plan&path=${encodeURIComponent(PATH)}`, { method: 'POST', body: text }); Object.assign(N, { at: Date.now(), err: '', last: text }); } catch (e) { Object.assign(N, { err: e.message, last: text }); } finally { busy = false; } done(); }, 900);
+  if (!HOST || !nativeOf().on) return; clearTimeout(timer); timer = setTimeout(async () => { if (busy) return syncNative(make, done); let f = null; try { f = make(); } catch (e) { console.warn('native', e.message); } if (!f) return; const text = JSON.stringify(f, null, 1); if (text === N.last && (!N.err || Date.now() < N.again)) return; busy = true;
+    try { await api(`desk/poe2?op=plan&path=${encodeURIComponent(PATH)}`, { method: 'POST', body: text }); Object.assign(N, { at: Date.now(), err: '', last: text }); } catch (e) { Object.assign(N, { err: e.message, last: text, again: Date.now() + 60_000 }); } finally { busy = false; } done(); }, 900);
 }
 /** Tắt thì dọn luôn file của app khỏi thư mục của game. */
 export const dropNative = () => HOST ? api(`desk/poe2?op=remove&path=${encodeURIComponent(PATH)}`, { method: 'POST' }).catch(() => {}) : null;

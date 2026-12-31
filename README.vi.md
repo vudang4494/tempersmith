@@ -102,14 +102,22 @@ Bấm Ctrl+C trên map (PoE1) hay waystone (PoE2). Mọi mod của nó được 
 
 ## Cạnh game
 
-Ở mép cửa sổ game có một thẻ nhỏ. Bấm vào thẻ hoặc bấm **F4** thì bảng mở ra ngay trên game. Game vẫn giữ bàn phím và chuột, bấm vào bảng không làm mất. Kéo thẻ sang mép nào cũng được. Thẻ chỉ hiện khi game đang ở trước mặt.
+**Với Path of Exile 2, phần dẫn đường nằm ngay trong game.** App ghi việc kế tiếp của bạn vào Build Planner có sẵn của game, đúng định dạng GGG [công bố](https://www.pathofexile.com/developer/docs/game). Bấm **P**, bấm *Build Planner* ở góc trái trên, chọn *Tempersmith*. Làm một lần, từ đó:
 
-- **Điểm.** Ảnh cây passive thật, số nằm ngay trên từng điểm theo đúng thứ tự phải bấm, góc trên là cả cây để biết đang nhìn chỗ nào. Lên level thì ảnh tự hiện ra. Bấm xong trong game thì đánh dấu. Đường đi theo build bạn đang theo, hoặc theo điểm app đo thấy lợi nhất.
-- **Đồ.** Mười ô đang mặc, số cho biết đổi ô nào trước. Bấm một ô để xem dòng nên tìm và chép chuỗi: dán vào ô tìm của vendor hay stash thì món đáng xem sáng lên. Ctrl+C một món rồi bấm *Tôi đã mặc món này* là app mặc vào nhân vật và tính lại.
-- **Gem.** Support nào nên đổi, được bao nhiêu, và khi nào cắm được gem level cao hơn.
-- **Khu.** Ở khu đang đứng bạn chịu được mấy đòn của từng loại damage, con Rare nào đánh đau nhất. Khu dễ chết thì thẻ đổi sang vàng hoặc đỏ, và lúc bước vào có tin ngắn báo trước. Vào map rồi thì có nút chép chuỗi để các map chạy được sáng lên trong stash.
+- **Điểm nên bấm sáng ngay trên cây passive thật.** Điểm lấy được lúc này hiện trước; điểm sau tự hiện khi bạn tới level đó, kể cả lúc app đang tắt. Rê chuột lên điểm để biết nó là điểm thứ mấy và dẫn tới đâu.
+- **Cửa sổ Gemcutting đánh dấu gem và support nên cắt**, gồm cả support đổi vào thì mạnh hơn trên nhân vật của bạn.
+- **Ô đồ có ghi chú** dòng nên tìm và ô nào nên đổi trước.
 
-![Bốn mục của bảng: điểm passive có số thứ tự, đồ theo từng ô, gem, khu](docs/board-tabs-vi.webp)
+File nằm ở `Documents\My Games\Path of Exile 2\BuildPlanner\Tempersmith.build`. App không đụng file nào khác ở đó, tắt phần này thì app xoá file.
+
+**Mọi thứ khác gom vào một danh sách ngắn.** Ở mép cửa sổ game có một thẻ nhỏ. Bấm vào thẻ hoặc bấm **F4**: tối đa sáu dòng, gấp nhất đứng đầu, mỗi dòng một nút. Bấm vào dòng thì xem chi tiết. Game vẫn giữ bàn phím và chuột. Kéo thẻ sang mép nào cũng được, thẻ chỉ hiện khi game đang ở trước mặt.
+
+- **Lên level**: một dòng báo tên điểm nên lấy. Điểm của level trước được coi là đã bấm, không phải đánh dấu gì. Bấm khác đi thì chỉnh lại số điểm đang trống.
+- **Vào khu mới**: báo nếu khu đó dễ giết bạn, hoặc nếu ở đó có phần thưởng vĩnh viễn của campaign (+30 Spirit, +10% kháng, điểm passive). Phần nào lần nhập gần nhất chưa có cũng được liệt kê.
+- **Về town lúc đang lên level**: một nút chép chuỗi, dán vào ô tìm của vendor thì món tốt sáng lên.
+- **Ctrl+C lên món đồ**: cạnh chuột hiện mặc, bán hay craft. Bấm *Tôi đã mặc món này* là nhân vật trong app đổi theo ngay.
+
+![Bảng nổi: việc nên làm lúc này, rồi chi tiết điểm passive, đồ, gem, khu](docs/board-tabs-vi.webp)
 
 Bảng tự theo game đang mở, PoE1 hay PoE2, và lấy đúng nhân vật bạn chơi ở game đó.
 

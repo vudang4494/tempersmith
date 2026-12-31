@@ -116,14 +116,22 @@ No character yet, or just died? Pick a game and a goal and choose a skill. The a
 
 ## Beside the game
 
-A small tab sits at the edge of the game window. Click it, or press **F4**, and a board opens on top of the game. The game keeps the keyboard and mouse: clicking the board never takes them away. Drag the tab to either side. It is only there while the game is in front.
+**In Path of Exile 2 the guide is inside the game itself.** The app writes your next steps to the game's own Build Planner, in the format GGG [documents](https://www.pathofexile.com/developer/docs/game). Press **P**, click *Build Planner* at the top left and choose *Tempersmith* once. From then on:
 
-- **Passives.** A picture of the tree with numbers on the points to click, in order, and a small map of the whole tree. On level-up it slides out by itself. Tick a point once you took it. The path follows the build you follow, or the points measured as best for this character.
-- **Gear.** Your ten slots. The number shows which one to replace first. Click a slot for the modifiers to look for and a search string: paste it into a vendor or stash search box and items worth a look light up. After Ctrl+C on an item, *I am wearing it now* puts it on the character in the app.
-- **Gems.** Which support to swap and what it gives, and when your level allows a higher gem.
-- **Area.** How many hits you survive where you stand, per damage type, and which Rare hurts most. The tab turns yellow or red when an area can kill you, and a short warning slides out as you enter. In maps, one button copies a stash search that lights up the maps this character can run.
+- **The real passive tree lights up the points to take.** Points you can take now show first; later ones appear at the level where you get them, even when the app is closed. Hover a point to read its number and what it leads to.
+- **Gemcutting marks the gems and supports to cut**, including swaps that measure better on your character.
+- **Your gear slots carry a note** with the modifiers to look for and which slot to replace first.
 
-![The four tabs of the board: passives with numbered points, gear by slot, gems, area](docs/board-tabs.webp)
+The file is `Documents\My Games\Path of Exile 2\BuildPlanner\Tempersmith.build`. The app touches no other file there, and turning the guide off removes it.
+
+**Everything else is one short list.** A small tab sits at the edge of the game window. Click it, or press **F4**: at most six lines, most urgent first, each with one button. Click a line for the details. The game keeps the keyboard and mouse. Drag the tab to either side; it is only there while the game is in front.
+
+- **Level up**: a one-line message names the point to take. Points of the level before count as taken, so there is nothing to tick. If you did something else, correct the number of unspent points.
+- **Entering an area**: a warning if it can kill you, or a note if a permanent campaign reward waits there (+30 Spirit, +10% resistance, passive points). Rewards your import does not have yet are listed too.
+- **Back in town while levelling**: one button copies a search string that lights up good items at vendors.
+- **Ctrl+C on an item**: wear, sell or craft, at your cursor. *I am wearing it now* updates your character on the spot.
+
+![The board: what to do now, then passives, gear, gems and area in detail](docs/board-tabs.webp)
 
 The board follows whichever game is in front, PoE1 or PoE2, and shows the character you play there.
 
@@ -279,6 +287,7 @@ Run the game in *Windowed Fullscreen* so the board and the panel can appear on t
 - While prices are on screen, the app checks whether a mouse button or a movement key (WASD, arrows) is down, so that prices do not stay in the wrong place once you move.
 - To place the board it asks Windows which window is in front and where it is, by its title. It checks whether the hotkey you chose (F4) is down, only while the game is in front. After you click the board, it hands the keyboard back to the game.
 - Writes the clipboard only when you press a *Copy* button.
+- Writes one file for the Build Planner of Path of Exile 2, in the folder the game reads such files from. Turn it off under *Beside the game*.
 - If you turn on "Follow my area and level", the app reads the `Client.txt` log the game writes and keeps three things only: the area you enter, level-ups and deaths. From these it counts maps per tier for each character. Everything else, chat included, is skipped. Off by default.
 - The account list opens poe.ninja's own page in a window you can see and reads the character table shown there. The app calls no poe.ninja API, presses nothing on the page and never sees a password. The clipboard is read only while that window is in front and only if a Path of Building code was just copied.
 - The trade button only opens the real trade site with a prepared link, in a window beside the game or in your browser. The app does not call the trade API and does not read the page. GGG's terms do not allow undocumented endpoints, so there are no live asking prices in the panel itself.

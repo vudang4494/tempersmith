@@ -25,7 +25,7 @@ export function makeBoard(root, { send, copy, onMode = () => {}, grab = null, ke
   // ---------- Thẻ ở mép màn hình ----------
   function handle() {
     const n = b?.tree?.free || 0, tone = b?.danger?.here ? b.danger.tone : 'ok', el = h('button', { className: `dk-tab tone-${tone}${b?.pulse?.k === 'level' ? ' up' : ''}`, title: n ? T(`Còn ${n} điểm passive chưa dùng. Bấm để mở bảng, giữ chuột để kéo đi chỗ khác.`, `${n} passive points unspent. Click to open, drag to move.`) : T('Mở bảng Tempersmith. Giữ chuột để kéo đi chỗ khác.', 'Open the Tempersmith board. Drag to move it.'), 'aria-label': T('Mở bảng', 'Open the board') }, b ? disc(b) : '', n ? h('b', { className: 'num' }, n) : '', h('i', { className: 'warnbar' }), h('small', null, key()));
-    el.addEventListener('pointerdown', e => { if (e.button) return; down = [e.screenX, e.screenY]; grab?.(); }); el.addEventListener('click', e => { if (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 6) return; to('open'); }); return el;
+    el.addEventListener('pointerdown', e => { if (e.button) return; down = [e.screenX, e.screenY]; grab?.(); }); el.addEventListener('click', e => { if (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 6) return; tab = 'now'; to('open'); }); return el;
   }
   // ---------- Tin ngắn ----------
   function note() {

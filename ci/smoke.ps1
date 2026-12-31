@@ -10,6 +10,8 @@ Set-Content $log '2026/12/23 09:00:00 1000 2caa05ff [DEBUG Client 1] Generating 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 # Coi như máy đã có Path of Building với một build trong thư mục của nó
 $pob = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Path of Building (PoE2)\Builds"; New-Item -ItemType Directory -Force $pob | Out-Null; Copy-Item "test\knight.xml" (Join-Path $pob "Build co san.xml")
+# Máy đã chơi PoE2: app được ghi file dẫn đường cho Build Planner trong game
+$guide = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner\Tempersmith.build"; New-Item -ItemType Directory -Force (Split-Path (Split-Path $guide)) | Out-Null
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
@@ -85,7 +87,7 @@ Go gia unique 2; Click 266 222 6; Shot "8-uniques.png"
 Go dung '' 6; Shot "8-new-build.png"
 # Giao diện Path of Building gốc: vẽ được, dùng chung thư mục build của Path of Building trên máy, và ghi được file Build Planner cho game
 Go pob '' 25; Shot "8-pob.png"; $pt = New-Object Drawing.Bitmap 600, 500; [Drawing.Graphics]::FromImage($pt).CopyFromScreen($a.X + 330, $a.Y + 130, 0, 0, $pt.Size); $tints = @{}; for ($i = 0; $i -lt 600; $i += 6) { for ($k = 0; $k -lt 500; $k += 6) { $tints[$pt.GetPixel($i, $k).ToArgb()] = 1 } }; "Path of Building trong app: $($tints.Count) mau tren khung cay"; if ($tints.Count -lt 200) { throw "Giao dien Path of Building khong ve ra cay passive" }
-Click 612 119 4; $plan = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner") -Filter *.build -ErrorAction SilentlyContinue); if (-not $plan.Count) { Shot "error.png"; throw "Khong ghi duoc file Build Planner" }; "Build Planner: $($plan[0].Name), $($plan[0].Length) byte"
+Click 612 119 4; $plan = @(Get-ChildItem (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Path of Exile 2\BuildPlanner") -Filter *.build -ErrorAction SilentlyContinue | Where-Object Name -ne "Tempersmith.build"); if (-not $plan.Count) { Shot "error.png"; throw "Khong ghi duoc file Build Planner" }; "Build Planner: $($plan[0].Name), $($plan[0].Length) byte"
 Click 37 159 4; Shot "8-pob-list.png"
 Go canh '' 3; Shot "8-beside-the-game.png"
 
@@ -113,12 +115,13 @@ $t = Rect "Tempersmith board"; "The o mep game: $($t | ConvertTo-Json -Compress)
 if ($t.X -ne 0 -or $t.W -gt 60 -or $t.H -lt 100 -or -not $t.Top) { throw "The canh game khong hien dung" }
 Tap ($t.X + 18) ($t.Y + 60); $o = Board { param($r) $r.W -ge 380 }; "Bang mo bang chuot: $($o | ConvertTo-Json -Compress)"; Shot "9-board-open.png"
 if ($o.W -lt 380 -or $o.H -lt 200 -or $o.Y + $o.H -gt $scr.Height) { throw "Bang khong mo khi bam vao the" }; InGame "Bam vao the"
-# Bốn mục: Điểm, Đồ, Gem, Khu
-Tap ($o.X + 54) ($o.Y + 82); Start-Sleep 6; Shot "9-board-tree.png"; InGame "Muc Diem"
+# Danh sách việc bây giờ, rồi bốn mục chi tiết ở hàng nút dưới cùng: Điểm, Đồ, Gem, Khu
+function Part($n) { $o = Rect "Tempersmith board"; Tap ($o.X + @(31, 76, 119, 167)[$n]) ($o.Y + $o.H - 19) }; function Back { $o = Rect "Tempersmith board"; Tap ($o.X + 21) ($o.Y + 25); $o = Board { param($r) $r.W -lt 410 }; if ($o.W -ge 410) { Shot "error.png"; throw "Nut quay lai khong an" } }
+Part 0; Start-Sleep 6; Shot "9-board-tree.png"; InGame "Muc Diem"
 $o = Rect "Tempersmith board"; if ($o.H -lt 420) { Shot "error.png"; throw "Muc Diem khong co hinh cay" }
-Tap ($o.X + 376) ($o.Y + 82); Shot "9-board-area.png"; InGame "Muc Khu"
-$o = Rect "Tempersmith board"; Tap ($o.X + 269) ($o.Y + 82); Shot "9-board-gem.png"; InGame "Muc Gem"
-$o = Rect "Tempersmith board"; Tap ($o.X + 161) ($o.Y + 82); Shot "9-board-gear.png"; InGame "Muc Do"
+Back; Part 3; Shot "9-board-area.png"; InGame "Muc Khu"
+Back; Part 2; Shot "9-board-gem.png"; InGame "Muc Gem"
+Back; Part 1; Shot "9-board-gear.png"; InGame "Muc Do"
 # Tìm nút chính màu đỏ trong một cửa sổ: trả về tâm của nó
 function MainButton($r, [switch]$Last) { $rows = @(for ($y = 40; $y -lt $r.H - 12; $y += 3) { $y }); if ($Last) { [array]::Reverse($rows) }
   $i = New-Object Drawing.Bitmap $r.W, $r.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.X, $r.Y, 0, 0, $i.Size); $hot = { param($x, $y) if ($x -ge $r.W -or $y -ge $r.H) { return $false }; $c = $i.GetPixel($x, $y); $c.R -gt 112 -and $c.R -lt 185 -and $c.G -lt 60 -and $c.B -lt 52 -and $c.R - $c.G -gt 78 }
@@ -145,12 +148,18 @@ Start-Sleep 3; $s2 = Rect "Tempersmith panel"; "Bang gia rune: $($s2 | ConvertTo
 Add-Content $log '2026/12/23 09:10:00 2000 2caa05ff [DEBUG Client 1] Generating level 80 area "MapBackwash" with seed 2'
 Start-Sleep 3; $n = Rect "Tempersmith board"; "Canh bao khu: $($n | ConvertTo-Json -Compress)"; Shot "9-board-warning.png"; if ($n.W -lt 300 -or $n.H -gt 220) { throw "Canh bao khu khong hien dung" }
 Start-Sleep 10; $n = Rect "Tempersmith board"; if ($n.W -gt 60) { throw "Canh bao khu khong tu thu lai" }
+# Lên level: tin ngắn chỉ đúng điểm, và file dẫn đường trong game được ghi lại theo level mới
+if (-not (Test-Path $guide)) { throw "Chua ghi file dan duong cho Build Planner" }; $g0 = Get-Content -Raw $guide | ConvertFrom-Json; "Dan duong trong game: $($g0.passives.Count) diem, $($g0.skills.Count) skill, $($g0.inventory_slots.Count) o do"; if ($g0.passives.Count -lt 50 -or -not $g0.skills.Count -or -not $g0.inventory_slots.Count) { throw "File dan duong thieu noi dung" }
+Add-Content $log '2026/12/23 09:11:00 2100 2caa05ff [INFO Client 1] : Smith (Witch) is now level 86'
+Start-Sleep 3; $n = Rect "Tempersmith board"; "Bao len level: $($n | ConvertTo-Json -Compress)"; Shot "9-board-level.png"; if ($n.W -lt 300) { throw "Len level khong bao" }
+foreach ($i in 1..40) { $g1 = Get-Content -Raw $guide | ConvertFrom-Json; if ($g1.description -match "level 86" -and "$($g1.passives.additional_text)" -match "Take now") { break }; Start-Sleep 3 }; "Dan duong sau khi len level: $($g1.description)"; if ($g1.description -notmatch "level 86" -or "$($g1.passives.additional_text)" -notmatch "Take now") { Shot "error.png"; throw "File dan duong khong theo level moi" }
+$n = Board { param($r) $r.W -le 60 }; if ($n.W -gt 60) { throw "Tin len level khong tu thu lai" }
 # ---------- Giá loot trên màn hình ----------
 $tags = "Tempersmith loot prices"; function Seen { [W.U]::IsWindowVisible([W.U]::FindWindow([NullString]::Value, $tags)) }
 function Grab { $i = New-Object Drawing.Bitmap $scr.Width, $scr.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i }
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); Key 0x72; Start-Sleep 3; if (Seen) { throw "Chua bat ma van chup man hinh khi bam F3" }
 # Bật ngay trên bảng, ở mục Khu
-Key 0x73; $o = Board { param($r) $r.W -ge 380 }; Tap ($o.X + 376) ($o.Y + 82); Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board") -Last; Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
+Key 0x73; $o = Board { param($r) $r.W -ge 380 }; Part 3; Shot "9-loot-off.png"; $q = MainButton (Rect "Tempersmith board") -Last; Tap $q[0] $q[1]; Start-Sleep 2; Shot "9-loot-on.png"; Key 0x73; Start-Sleep 3; InGame "Bat xem gia loot"
 [void][W.U]::SetCursorPos($scr.Width - 60, $scr.Height - 60); $was = Grab; Key 0x72; Start-Sleep 5; if (-not (Seen)) { Shot "error.png"; throw "Bam F3 khong hien gia loot" }; InGame "Xem gia loot"
 $now = Grab; Shot "9-loot-prices.png"; $r = Rect $tags; "Lop gia loot: $($r | ConvertTo-Json -Compress)"; if (-not $r.Top) { throw "Lop gia khong nam tren game" }
 # Cạnh phải của từng nhãn có giá phải có thẻ: đếm điểm ảnh khác trước
