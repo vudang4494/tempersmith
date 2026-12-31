@@ -5,7 +5,7 @@ import { bare } from './update-ui.js';
 /** Những thay đổi người chơi thấy được. Mỗi dòng có nút dẫn thẳng tới chỗ đó. */
 const ITEMS = () => [
   [T('Chọn build, game dẫn từ level 1', 'Pick a build and the game guides you from level 1'), T('Bấm một nút, cây passive thật trong PoE2 sáng đúng điểm cần lấy ở từng level. Gem và ô đồ cũng được đánh dấu.', 'One button, and PoE2’s own passive tree lights up the point to take at every level. Gems and gear slots are marked too.'), T('Chọn build', 'Choose a build'), 'new'],
-  [T('Mở app là thấy việc cần làm ngay', 'Open the app and see what to do now'), T('Đang trong campaign thì trang Nhân vật có mục Bây giờ, đúng danh sách của bảng F4 trong game.', 'During the campaign the Character page has a Now tab: the same list as the F4 board in game.'), T('Xem', 'Show me'), 'me']
+  [T('Mở app là thấy việc cần làm ngay', 'Open the app and see what to do now'), T('Trang Nhân vật mở ra ở mục Bây giờ: đúng danh sách của bảng F4 trong game, gấp nhất đứng đầu.', 'The Character page opens on Now: the same list as the F4 board in game, most urgent first.'), T('Xem', 'Show me'), 'me']
 ];
 export const askNews = v => { S.news = v; save(); };
 export function newsCard(v, { go, redraw }) {

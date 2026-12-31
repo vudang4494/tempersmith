@@ -9,14 +9,14 @@ import { gemVi, skillVi } from './gem-vi.js'; import { openGem } from './gem-ui.
 import { alikeUrl, tradeUrl, uniqueUrl, upgradeUrl } from './trade.js'; import { heldBack, wearsOf } from './unique.js';
 import { inBook, showUnique, uniqueModes, uniquePane } from './unique-ui.js'; import { showWay, treePane } from './tree-ui.js'; import { levelBox, rareBox } from './level-ui.js';
 import { accountBox, againBox } from './account-ui.js'; import { howto, pasteCode, samples } from './add-ui.js'; import { LEGAL } from './menu.js';
-import { HAND, bookOf, followOf, followPane, gearPane, guidePane, guidesFor, inStock, isGuide, roman, setsUsed, skillsPane, splitSets, stageBar, stepsOf } from './read-ui.js'; import { leap } from './stages.js'; import { ACT } from './brief.js'; import { makeBoard } from './dock-ui.js'; import { forChar } from './new-ui.js';
+import { HAND, bookOf, followOf, followPane, gearPane, guidePane, guidesFor, inStock, isGuide, roman, setsUsed, skillsPane, splitSets, stageBar, stepsOf } from './read-ui.js'; import { leap } from './stages.js'; import { makeBoard } from './dock-ui.js'; import { forChar } from './new-ui.js';
 
 /** Bảng bên phải đang nói về cái gì. null: việc nên làm. */
 let at = null, tab = {}, wset = 1, held2 = '', side = 'up', long = false, drag = false, last = { on: '', y: 0 };
 const MOST = 5, top = g => priceSnap(g).divine * 25, X = (b, g) => Math.log(b) / Math.log(top(g)), money = (x, g) => Math.exp(x * Math.log(top(g)));
 const slotName = p => { const q = SLOTS.find(([k]) => k === P2A[p]); return q ? T(q[1], q[2]) : T('Jewel trên cây', 'Jewel on the tree'); };
 /** Các tab của bảng bên phải. Build mẫu mở ở cách chơi, nhân vật của mình mở ở việc nên làm. */
-const tabsOf = ch => isGuide(ch) ? [['read', T('Cách chơi', 'How to play')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ['do', T('Nâng thêm', 'Go further')]] : [...(ACT(ch) ? [['now', T('Bây giờ', 'Now')]] : []), ['do', T('Nâng đồ', 'Upgrades')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ...(guidesFor(ch).length || inStock(ch).length ? [['follow', T('Theo build', 'Follow')]] : [])];
+const tabsOf = ch => isGuide(ch) ? [['read', T('Cách chơi', 'How to play')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ['do', T('Nâng thêm', 'Go further')]] : [['now', T('Bây giờ', 'Now')], ['do', T('Nâng đồ', 'Upgrades')], ['skills', 'Skill'], ['gear', T('Đồ', 'Gear')], ...(guidesFor(ch).length || inStock(ch).length ? [['follow', T('Theo build', 'Follow')]] : [])];
 const tabNow = ch => { const L = tabsOf(ch), k = tab[ch.id]; return L.some(q => q[0] === k) ? k : L[0][0]; };
 const HOME = { slot: 'gear', skill: 'skills', step: 'do', check: 'do' };
 /** Mở thẳng một thứ trên màn này từ chỗ khác trong app. */

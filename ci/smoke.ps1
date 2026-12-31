@@ -125,7 +125,7 @@ Back; Part 1; Shot "9-board-gear.png"; InGame "Muc Do"
 # Tìm nút chính màu đỏ trong một cửa sổ: trả về tâm của nó
 function MainButton($r, [switch]$Last) { $rows = @(for ($y = 40; $y -lt $r.H - 12; $y += 3) { $y }); if ($Last) { [array]::Reverse($rows) }
   $i = New-Object Drawing.Bitmap $r.W, $r.H; [Drawing.Graphics]::FromImage($i).CopyFromScreen($r.X, $r.Y, 0, 0, $i.Size); $hot = { param($x, $y) if ($x -ge $r.W -or $y -ge $r.H) { return $false }; $c = $i.GetPixel($x, $y); $c.R -gt 112 -and $c.R -lt 185 -and $c.G -lt 60 -and $c.B -lt 52 -and $c.R - $c.G -gt 78 }
-  foreach ($y in $rows) { for ($x = 8; $x -lt $r.W - 30; $x += 6) { if ((& $hot $x $y) -and (& $hot $x ($y + 5)) -and (& $hot ($x + 6) $y)) { return @(($r.X + $x + 12), ($r.Y + $y + $(if ($Last) { 1 } else { 8 }))) } } }
+  foreach ($y in $rows) { for ($x = 8; $x -lt $r.W - 30; $x += 6) { if ((& $hot $x $y) -and (& $hot $x ($y + 5)) -and (& $hot ($x + 3) $y) -and (& $hot ($x + 6) $y) -and (& $hot ($x + 9) $y)) { return @(($r.X + $x + 12), ($r.Y + $y + $(if ($Last) { 1 } else { 8 }))) } } }
   Shot "error.png"; throw "Khong thay nut chinh"
 }
 # Nút Chép chuỗi lọc đồ ở vendor: chữ phải vào clipboard, bảng thu lại thành tin ngắn
